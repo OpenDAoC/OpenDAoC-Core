@@ -1143,10 +1143,12 @@ async function registerServiceCommands(): Promise<void> {
     const result = await handlers.setConfig(args.val as never);
     const activeConfig = await handlers.getConfig();
     // btmod reads btmod-weather.txt again when it changes, so a running game
-    // hears the new weather volumes within a couple of seconds.
+    // hears the new weather volumes and storm effects detail within a couple
+    // of seconds.
     await writeWeatherSoundSettings(
       activeConfig.gamePath,
       activeConfig.uiOptions.weatherSound,
+      activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
     ).catch((error) =>
       console.warn("[Weather] could not write the sound settings", error),
     );
@@ -1813,6 +1815,7 @@ async function registerServiceCommands(): Promise<void> {
     await writeWeatherSoundSettings(
       path.dirname(values[0]),
       config.uiOptions.weatherSound,
+      config.uiOptions.weatherEffectsLowCost ? "low" : "high",
     ).catch((error) =>
       console.warn("[Weather] could not write the sound settings", error),
     );

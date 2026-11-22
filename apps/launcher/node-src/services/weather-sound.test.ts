@@ -121,3 +121,16 @@ test("writeWeatherSoundSettings writes beside the game only on change", async ()
     await rm(folder, { recursive: true, force: true });
   }
 });
+
+test("merge writes the storm effects detail only when given", () => {
+  const low = mergeWeatherSoundSettings(BTMOD_FILE, defaultWeatherSound, "low");
+  assert.match(low, /^quality low$/m);
+  const high = mergeWeatherSoundSettings(low, defaultWeatherSound, "high");
+  assert.match(high, /^quality high$/m);
+  assert.doesNotMatch(high, /^quality low$/m);
+  assert.equal(high.split("\n").length, low.split("\n").length);
+  assert.doesNotMatch(
+    mergeWeatherSoundSettings(BTMOD_FILE, defaultWeatherSound),
+    /quality/,
+  );
+});

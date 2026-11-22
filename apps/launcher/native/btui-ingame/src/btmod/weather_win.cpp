@@ -96,6 +96,11 @@ struct Settings
     // Settled snow blue in the shade, from the frame's own light: off, as dark
     // characters near the camera still shaded the snow around them.
     bool snow_shade{false};
+    // Rain and snow moved by a vertex shader (off: built on the CPU, as before).
+    bool gpu_particles{true};
+    // quality low: for old GPUs. Cheaper ground and fog shaders (no wide
+    // normals, wall patches or splashes, no fog noise) and no sun shafts.
+    bool low{false};
     int debug_normals{};  // 6 roof-map coverage (red)
     bool debug{};       // log the amounts, sun and sound every 5 s
     Preview preview{Preview::kOff};
@@ -184,6 +189,7 @@ RoofMap g_roof_shared;  // the last finished map
 // Game thread: the map being built.
 RoofMap g_roof_work;
 int g_roof_next{-1};  // next cell; -1 = start a new pass
+bool g_roof_done[kRoofGrid * kRoofGrid]{};  // kept from the last map (moved along)
 float g_roof_eye_z{};
 // Under a roof: the client's own line of sight, straight up from the camera.
 float g_indoor{};
@@ -302,6 +308,13 @@ bool ApplySetting(Settings& s, const std::string& key, const std::string& value)
     if (key == "shelter") return ParseBool(value, &s.shelter);
     if (key == "blend-depth") return ParseBool(value, &s.blend_depth);
     if (key == "snow-shade") return ParseBool(value, &s.snow_shade);
+    if (key == "gpu-particles") return ParseBool(value, &s.gpu_particles);
+    if (key == "quality")
+    {
+        if (value != "low" && value != "high") return false;
+        s.low = value == "low";
+        return true;
+    }
     if (key == "debug-normals") { s.debug_normals = std::atoi(value.c_str()); return true; }
     if (key == "preview") return ParsePreview(value, &s.preview);
     return false;
@@ -351,7 +364,16 @@ void SaveSettings()
          << "shafts " << s.shafts << "\n"
          << "wet " << s.wet << "\n"
          << "cover " << s.cover << "\n"
-         << "preview " << PreviewName(s.preview) << "\n";
+         << "preview " << PreviewName(s.preview) << "\n"
+         << "quality " << (s.low ? "low" : "high") << "\n";
+    // The rest only when changed, so a /weatherfx change keeps them (debug was lost).
+    const Settings defaults;
+    if (s.debug) file << "debug on\n";
+    if (s.figures != defaults.figures) file << "figures " << (s.figures ? "on" : "off") << "\n";
+    if (s.shelter != defaults.shelter) file << "shelter " << (s.shelter ? "on" : "off") << "\n";
+    if (s.blend_depth != defaults.blend_depth) file << "blend-depth " << (s.blend_depth ? "on" : "off") << "\n";
+    if (s.snow_shade != defaults.snow_shade) file << "snow-shade " << (s.snow_shade ? "on" : "off") << "\n";
+    if (s.gpu_particles != defaults.gpu_particles) file << "gpu-particles " << (s.gpu_particles ? "on" : "off") << "\n";
     file.close();
     std::error_code error;
     g_settings_time = std::filesystem::last_write_time(path, error);
@@ -648,16 +670,17 @@ struct DeviceState
     int depth_frames{};
     bool depth_checked{};
     bool depth_failed{};
-    IDirect3DPixelShader9* fog_shader{};
-    bool fog_shader_failed{};
+    // Each full-screen shader twice: [0] the full look, [1] quality low.
+    IDirect3DPixelShader9* fog_shader[2]{};
+    bool fog_shader_failed[2]{};
     // Sun shafts: a quarter-size copy of the frame, the mask and the rays.
     IDirect3DTexture9* scene{};
     IDirect3DTexture9* rays{};
     IDirect3DTexture9* mask{};
     IDirect3DPixelShader9* ray_shader{};  // the blur
     IDirect3DPixelShader9* shaft_mask_shader{};
-    IDirect3DPixelShader9* wet_shader{};
-    IDirect3DPixelShader9* snow_shader{};
+    IDirect3DPixelShader9* wet_shader[2]{};
+    IDirect3DPixelShader9* snow_shader[2]{};
     // Full size: white where settled snow may lie, black on figures.
     IDirect3DTexture9* figure_mask{};
     // The frame before snow at 1/4, 1/16 and 1/64 size (light and shadow).
@@ -667,7 +690,7 @@ struct DeviceState
     int roof_version{-1};
     float roof_origin[2]{};
     bool figure_mask_ready{};  // this frame
-    bool wet_shader_failed{};
+    bool wet_shader_failed[2]{};
     bool ray_shader_failed{};
     UINT rays_width{};
     UINT rays_height{};
@@ -1332,8 +1355,10 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     float banks = fog.y * exp(-fog.z * world_up.w) * dist * spread;
     float3 p = eye.xyz + offset * 0.6;
     float2 n_uv = float2(dot(p, axis1.xyz), dot(p, axis2.xyz)) * axis1.w;
+#if !LOW
     float n = tex2D(noise_map, n_uv + drift.xy).a * 0.65 + tex2D(noise_map, n_uv * 2.7 + drift.zw).a * 0.35;
     banks *= lerp(1, saturate(n * 2.2 - 0.45) * 1.8, fog.w);
+#endif
     float t = exp(-(banks + fog.x * dist));
     // The world fades fully into the fog over the last seventh of the draw
     // distance, so where it stops (the game pulls it in to ~1700 units in a
@@ -1410,12 +1435,14 @@ void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     }
     DeviceState& state = g_device_state;
     if (f.fog_haze <= 0.0f && f.fog_floor <= 0.0f) return;
-    if (state.fog_shader == nullptr && !state.fog_shader_failed)
+    const int q = g_settings.low ? 1 : 0;
+    if (state.fog_shader[q] == nullptr && !state.fog_shader_failed[q])
     {
-        state.fog_shader = CompileShader(device, kFogShader, sizeof(kFogShader) - 1, "weather-fog");
-        state.fog_shader_failed = state.fog_shader == nullptr;
+        const D3D_SHADER_MACRO macros[] = {{"LOW", q ? "1" : "0"}, {nullptr, nullptr}};
+        state.fog_shader[q] = CompileShader(device, kFogShader, sizeof(kFogShader) - 1, q ? "weather-fog-low" : "weather-fog", macros);
+        state.fog_shader_failed[q] = state.fog_shader[q] == nullptr;
     }
-    if (state.fog_shader == nullptr || state.noise == nullptr) return;
+    if (state.fog_shader[q] == nullptr || state.noise == nullptr) return;
     const float drift = f.time;
     const float c[14][4] = {
         {1.0f / f.projection._11, 1.0f / f.projection._22, f.projection._33, f.projection._43},
@@ -1447,7 +1474,7 @@ void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     device->SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
     device->SetTexture(2, state.figure_mask_ready ? state.figure_mask : nullptr);
     SetPointSampler(device, 2);
-    device->SetPixelShader(state.fog_shader);
+    device->SetPixelShader(state.fog_shader[q]);
     device->SetPixelShaderConstantF(0, &c[0][0], 14);
     DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFFFFFFFFU);
     device->SetPixelShader(nullptr);
@@ -1455,6 +1482,419 @@ void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     device->SetTexture(1, nullptr);
     device->SetTexture(2, nullptr);
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+}
+
+// ---- rain and snow on the GPU ----------------------------------------------
+//
+// Building the quads on the CPU cost the D3D worker ~1 ms a frame for 9000
+// flakes and ~2 ms for 12000 drops (5070 + a fast CPU; old CPUs several times
+// that), with the GPU idle meanwhile. Now every flake and drop sits in a static
+// vertex buffer and a vertex shader moves it: the motion is the same as the
+// CPU's step by step integration, in closed form. Every flake falls at its own
+// speed for the shared fall time T and is carried by the wind at its own speed
+// times the shared wind integral A (wind direction x drift, integrated on the
+// CPU each frame), and its wobble is the integral of the CPU's sin / cos.
+// Positions are worked out relative to the eye (the eye's position wrapped by
+// the box on the CPU, in double), so the world's large coordinates never meet
+// float precision. The shared integrals restart while nothing is drawn, and
+// after an hour (a one-frame reshuffle of random flakes).
+struct ParticleVertex
+{
+    float a[4];  // h1, h2, v in the box; speed
+    float b[4];
+    float c[4];
+};
+
+constexpr int kParticleBatch = 6000;  // drops per draw: 6 vertices each, 16-bit indices
+
+constexpr char kSnowVertexShader[] = R"(
+float4x4 view_proj : register(c0); // the view's rotation x projection: eye-relative
+float4 h1 : register(c4);    // horizontal axis 1, box width
+float4 h2 : register(c5);    // horizontal axis 2, 1 / box width
+float4 upv : register(c6);   // world up, box height
+float4 eye : register(c7);   // the eye in box coordinates (wrapped), 1 / box height
+float4 acc : register(c8);   // fall time, wind integral (2), indoor clear radius
+float4 fwd : register(c9);   // view forward, radius
+float4 along : register(c10); // stretch axis, its length per unit of speed
+float4 across : register(c11); // across it, world units per pixel at unit depth
+float4 tone : register(c12); // brightness
+struct In
+{
+    float4 a : POSITION;   // h1, h2, v, speed
+    float4 b : TEXCOORD0;  // phase, length, own brightness, spin offset
+    float4 c : TEXCOORD1;  // corner x, y, u, v
+};
+struct Out
+{
+    float4 pos : POSITION;
+    float4 colour : COLOR0;
+    float2 uv : TEXCOORD0;
+};
+Out main(In i)
+{
+    Out o;
+    float speed = i.a.w;
+    float rate = 1.2 + speed * 0.01;
+    float phase = i.b.x + rate * acc.x;
+    float sp, cp, s8, c8;
+    sincos(phase, sp, cp);
+    sincos(phase * 0.8, s8, c8);
+    // The CPU's d.h += (wind * speed + sin(phase) * 22) * dt, integrated.
+    float o1 = i.a.x + speed * acc.y - 22 * cp / rate - eye.x;
+    float o2 = i.a.y + speed * acc.z + 22 * s8 / (0.8 * rate) - eye.y;
+    float ov = i.a.z - speed * acc.x - eye.z;
+    o1 -= h1.w * floor(o1 * h2.w + 0.5);
+    o2 -= h1.w * floor(o2 * h2.w + 0.5);
+    ov -= upv.w * floor(ov * eye.w + 0.5);
+    float3 to = h1.xyz * o1 + h2.xyz * o2 + upv.xyz * ov;
+    float ahead = dot(to, fwd.xyz);
+    float dist = length(to);
+    float fade = 1 - dist / fwd.w;
+    float alpha = min(1, 0.95 * fade * min(1, (dist - 15) / 60));
+    bool shown = ahead >= 15 && dist <= fwd.w && dist >= acc.w && alpha > 0.01;
+    float pixel = max(0.01, ahead * across.w);
+    float s = clamp(i.b.y * 1.1, pixel, pixel * 3.4);
+    float stretch = clamp(speed * along.w * 0.012 / max(0.5, s), 1, 2.5);
+    float sn, cs;
+    sincos(phase * 0.35 + i.b.w, sn, cs);
+    float3 ax = across.xyz * s;
+    float3 ay = along.xyz * (s * stretch);
+    float3 r = ax * cs + ay * sn;
+    float3 u = ay * cs - ax * sn;
+    float3 p = to + r * i.c.x + u * i.c.y;
+    o.pos = shown ? mul(float4(p, 1), view_proj) : float4(0, 0, -2, 1);
+    float lum = min(1, tone.x * i.b.z);
+    float a8 = min(1, alpha * (1.15 - 0.1 * stretch));
+    o.colour = float4(lum * a8, lum * a8, min(1, lum * 1.02) * a8, a8);
+    o.uv = i.c.zw;
+    return o;
+}
+)";
+
+constexpr char kRainVertexShader[] = R"(
+float4x4 view_proj : register(c0);
+float4 h1 : register(c4);
+float4 h2 : register(c5);
+float4 upv : register(c6);
+float4 eye : register(c7);
+float4 acc : register(c8);   // fall time, wind integral (2), indoor clear radius
+float4 fwd : register(c9);   // view forward, radius
+float4 fall : register(c10); // the way drops fall, world units per pixel at unit depth
+float4 colour : register(c11); // rgb, base alpha
+struct In
+{
+    float4 a : POSITION;   // h1, h2, v, speed
+    float4 b : TEXCOORD0;  // length, own brightness
+    float4 c : TEXCOORD1;  // side (-1, 0, 1), top (1) or bottom (0), lit (the bottom middle)
+};
+struct Out
+{
+    float4 pos : POSITION;
+    float4 colour : COLOR0;
+};
+Out main(In i)
+{
+    Out o;
+    float speed = i.a.w;
+    float o1 = i.a.x + speed * acc.y - eye.x;
+    float o2 = i.a.y + speed * acc.z - eye.y;
+    float ov = i.a.z - speed * acc.x - eye.z;
+    o1 -= h1.w * floor(o1 * h2.w + 0.5);
+    o2 -= h1.w * floor(o2 * h2.w + 0.5);
+    ov -= upv.w * floor(ov * eye.w + 0.5);
+    float3 bottom = h1.xyz * o1 + h2.xyz * o2 + upv.xyz * ov;
+    float ahead = dot(bottom, fwd.xyz);
+    float dist = length(bottom);
+    float fade = 1 - dist / fwd.w;
+    float near_fade = min(1, (dist - 20) / 140);
+    float alpha = colour.w * fade * max(0, near_fade) * i.b.y;
+    bool shown = ahead >= 20 && dist <= fwd.w && dist >= acc.w && alpha > 0.01;
+    float width = max(0.4, ahead * fall.w * 1.7);
+    float3 side = normalize(cross(fall.xyz, bottom)) * (width * 0.5);
+    float3 p = bottom - fall.xyz * (i.b.x * i.c.y) + side * i.c.x;
+    o.pos = shown ? mul(float4(p, 1), view_proj) : float4(0, 0, -2, 1);
+    float a = min(1, alpha * 1.35);
+    o.colour = float4(saturate(colour.rgb) * a, a) * i.c.z;
+    return o;
+}
+)";
+
+IDirect3DVertexShader9* CompileVertexShader(IDirect3DDevice9* device, const char* source, std::size_t length, const char* name)
+{
+    const HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
+    const auto compile = compiler != nullptr ? reinterpret_cast<pD3DCompile>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
+    ID3DBlob* code{};
+    ID3DBlob* errors{};
+    IDirect3DVertexShader9* shader{};
+    if (compile == nullptr || FAILED(compile(source, length, name, nullptr, nullptr, "main", "vs_2_0", 0, 0, &code, &errors)) ||
+        FAILED(device->CreateVertexShader(static_cast<const DWORD*>(code->GetBufferPointer()), &shader)))
+    {
+        shader = nullptr;
+        std::string message = std::string("shader ") + name + " unavailable";
+        if (errors != nullptr) message += std::string(": ") + static_cast<const char*>(errors->GetBufferPointer());
+        LogLine(std::wstring(message.begin(), message.end()));
+    }
+    if (code != nullptr) code->Release();
+    if (errors != nullptr) errors->Release();
+    return shader;
+}
+
+struct GpuParticles
+{
+    IDirect3DVertexDeclaration9* declaration{};
+    IDirect3DVertexShader9* snow_shader{};
+    IDirect3DVertexShader9* rain_shader{};
+    IDirect3DVertexBuffer9* snow_vertices{};
+    IDirect3DVertexBuffer9* rain_vertices{};
+    IDirect3DIndexBuffer9* snow_indices{};
+    IDirect3DIndexBuffer9* rain_indices{};
+    bool failed{};
+    bool ready{};
+    // The shared integrals (see above), device thread.
+    double snow_time{}, snow_wind[2]{};
+    double rain_time{}, rain_wind[2]{};
+} g_particles;
+
+void FreeParticles()
+{
+    GpuParticles& g = g_particles;
+    for (IUnknown** p : {reinterpret_cast<IUnknown**>(&g.declaration), reinterpret_cast<IUnknown**>(&g.snow_shader),
+             reinterpret_cast<IUnknown**>(&g.rain_shader), reinterpret_cast<IUnknown**>(&g.snow_vertices),
+             reinterpret_cast<IUnknown**>(&g.rain_vertices), reinterpret_cast<IUnknown**>(&g.snow_indices),
+             reinterpret_cast<IUnknown**>(&g.rain_indices)})
+    {
+        if (*p != nullptr) (*p)->Release();
+        *p = nullptr;
+    }
+    g.ready = false;
+    g.failed = false;
+}
+
+template <typename Fill>
+IDirect3DVertexBuffer9* MakeVertexBuffer(IDirect3DDevice9* device, std::size_t count, Fill fill)
+{
+    IDirect3DVertexBuffer9* buffer{};
+    void* data{};
+    const UINT bytes = static_cast<UINT>(count * sizeof(ParticleVertex));
+    if (FAILED(device->CreateVertexBuffer(bytes, D3DUSAGE_WRITEONLY, 0, D3DPOOL_MANAGED, &buffer, nullptr))) return nullptr;
+    if (FAILED(buffer->Lock(0, bytes, &data, 0)))
+    {
+        buffer->Release();
+        return nullptr;
+    }
+    fill(static_cast<ParticleVertex*>(data));
+    buffer->Unlock();
+    return buffer;
+}
+
+IDirect3DIndexBuffer9* MakeIndexBuffer(IDirect3DDevice9* device, int items, int vertices, const std::uint16_t* pattern, int indices)
+{
+    IDirect3DIndexBuffer9* buffer{};
+    void* data{};
+    const UINT bytes = static_cast<UINT>(items * indices * sizeof(std::uint16_t));
+    if (FAILED(device->CreateIndexBuffer(bytes, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED, &buffer, nullptr))) return nullptr;
+    if (FAILED(buffer->Lock(0, bytes, &data, 0)))
+    {
+        buffer->Release();
+        return nullptr;
+    }
+    auto* out = static_cast<std::uint16_t*>(data);
+    for (int n = 0; n < items; ++n)
+        for (int k = 0; k < indices; ++k) *out++ = static_cast<std::uint16_t>(n * vertices + pattern[k]);
+    buffer->Unlock();
+    return buffer;
+}
+
+bool PrepareParticles(IDirect3DDevice9* device)
+{
+    GpuParticles& g = g_particles;
+    if (g.ready) return true;
+    if (g.failed) return false;
+    g.failed = true;  // until everything below exists
+    const D3DVERTEXELEMENT9 elements[] = {
+        {0, 0, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0},
+        {0, 16, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0},
+        {0, 32, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 1},
+        D3DDECL_END()};
+    if (FAILED(device->CreateVertexDeclaration(elements, &g.declaration))) g.declaration = nullptr;
+    g.snow_shader = CompileVertexShader(device, kSnowVertexShader, sizeof(kSnowVertexShader) - 1, "weather-snow-vs");
+    g.rain_shader = CompileVertexShader(device, kRainVertexShader, sizeof(kRainVertexShader) - 1, "weather-rain-vs");
+    // The same seeds the CPU path uses (see DrawRain / DrawSnow).
+    DeviceState& state = g_device_state;
+    if (state.snow.empty()) Seed(state.snow, kMaxSnow, 1800.0f, 1300.0f, 70.0f, 150.0f, 2.5f, 6.0f);
+    if (state.rain.empty()) Seed(state.rain, kMaxRain, 3000.0f, 2200.0f, 1500.0f, 2100.0f, 55.0f, 110.0f);
+    g.snow_vertices = MakeVertexBuffer(device, static_cast<std::size_t>(kMaxSnow) * 4, [&](ParticleVertex* v) {
+        static const float corners[4][2] = {{-1.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, -1.0f}, {-1.0f, -1.0f}};
+        for (int i = 0; i < kMaxSnow; ++i)
+        {
+            const Drop& d = state.snow[static_cast<std::size_t>(i)];
+            const float u0 = (i & 1) ? 0.5f : 0.0f, v0 = (i & 2) ? 0.5f : 0.0f;
+            const float k = static_cast<float>(i) * 0.7548777f;
+            const float own = 0.88f + (k - std::floor(k)) * 0.25f;
+            const float spin = std::fmod(static_cast<float>(i) * 2.3999632f, 2.0f * kPi);
+            for (int c = 0; c < 4; ++c)
+                *v++ = {{d.h1, d.h2, d.v, d.speed}, {d.phase, d.length, own, spin},
+                    {corners[c][0], corners[c][1], corners[c][0] < 0.0f ? u0 : u0 + 0.5f, corners[c][1] > 0.0f ? v0 : v0 + 0.5f}};
+        }
+    });
+    g.rain_vertices = MakeVertexBuffer(device, static_cast<std::size_t>(kMaxRain) * 6, [&](ParticleVertex* v) {
+        // Top-left, top, top-right, bottom-left, bottom (lit), bottom-right.
+        static const float corners[6][3] = {{-1, 1, 0}, {0, 1, 0}, {1, 1, 0}, {-1, 0, 0}, {0, 0, 1}, {1, 0, 0}};
+        for (int i = 0; i < kMaxRain; ++i)
+        {
+            const Drop& d = state.rain[static_cast<std::size_t>(i)];
+            const float own = 0.5f + std::fmod(static_cast<float>(i) * 0.6180339f, 1.0f) * 0.9f;
+            for (int c = 0; c < 6; ++c)
+                *v++ = {{d.h1, d.h2, d.v, d.speed}, {d.length, own, 0.0f, 0.0f}, {corners[c][0], corners[c][1], corners[c][2], 0.0f}};
+        }
+    });
+    static const std::uint16_t quad[6] = {0, 1, 2, 0, 2, 3};
+    // The CPU's two quads: (top-left, top, bottom, bottom-left) and (top, top-right, bottom-right, bottom).
+    static const std::uint16_t streak[12] = {0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4};
+    g.snow_indices = MakeIndexBuffer(device, kMaxSnow, 4, quad, 6);
+    g.rain_indices = MakeIndexBuffer(device, kParticleBatch, 6, streak, 12);
+    if (g.declaration == nullptr || g.snow_shader == nullptr || g.rain_shader == nullptr || g.snow_vertices == nullptr ||
+        g.rain_vertices == nullptr || g.snow_indices == nullptr || g.rain_indices == nullptr)
+    {
+        LogLine(L"GPU rain and snow unavailable: built on the CPU");
+        FreeParticles();
+        g.failed = true;
+        return false;
+    }
+    g.failed = false;
+    g.ready = true;
+    LogLine(L"rain and snow drawn by a vertex shader");
+    return true;
+}
+
+// The shared constants of both shaders (c0..c7): the eye-relative view and projection, the box.
+void SetParticleView(IDirect3DDevice9* device, const Frame& f, const View& view, float box_h, float box_v)
+{
+    D3DMATRIX v = f.view;
+    v._41 = v._42 = v._43 = 0.0f;
+    const D3DMATRIX& p = f.projection;
+    float m[4][4]{};
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c)
+        {
+            float sum = 0.0f;
+            for (int k = 0; k < 4; ++k) sum += v.m[r][k] * p.m[k][c];
+            m[c][r] = sum;  // transposed: HLSL keeps matrices by column
+        }
+    device->SetVertexShaderConstantF(0, &m[0][0], 4);
+    const auto wrapped = [](double value, double box) { return static_cast<float>(value - box * std::floor(value / box)); };
+    const double eye_h1 = At(const_cast<Vec3&>(view.eye), view.h1_axis);
+    const double eye_h2 = At(const_cast<Vec3&>(view.eye), view.h2_axis);
+    const double eye_v = static_cast<double>(At(const_cast<Vec3&>(view.eye), view.up_axis)) * view.up_sign;
+    const float c[4][4] = {
+        {view.h1.x, view.h1.y, view.h1.z, box_h},
+        {view.h2.x, view.h2.y, view.h2.z, 1.0f / box_h},
+        {view.world_up.x, view.world_up.y, view.world_up.z, box_v},
+        {wrapped(eye_h1, box_h), wrapped(eye_h2, box_h), wrapped(eye_v, box_v), 1.0f / box_v},
+    };
+    device->SetVertexShaderConstantF(4, &c[0][0], 4);
+}
+
+void EndParticles(IDirect3DDevice9* device)
+{
+    device->SetVertexShader(nullptr);
+    device->SetFVF(kColourFvf);
+    device->SetIndices(nullptr);
+    device->SetStreamSource(0, nullptr, 0, 0);
+}
+
+// False: not drawn this way (the CPU path draws instead).
+bool DrawSnowGpu(IDirect3DDevice9* device, const Frame& f, const View& view, float pixel_scale)
+{
+    if (!PrepareParticles(device) || g_device_state.flake == nullptr) return false;
+    GpuParticles& g = g_particles;
+    const int count = std::min(kMaxSnow, static_cast<int>(kMaxSnow * std::min(1.0f, f.snow / 1.1f)));
+    if (count <= 0)
+    {
+        // Nothing falling: start the integrals again (precision).
+        g.snow_time = g.snow_wind[0] = g.snow_wind[1] = 0.0;
+        return true;
+    }
+    const float box_h = 1800.0f, box_v = 1300.0f;
+    const float drift = 0.25f + 2.2f * f.storm_wind * std::min(1.0f, f.snow);
+    g.snow_time += f.dt;
+    g.snow_wind[0] += f.wind[0] * drift * f.dt;
+    g.snow_wind[1] += f.wind[1] * drift * f.dt;
+    if (g.snow_time > 3600.0) g.snow_time = g.snow_wind[0] = g.snow_wind[1] = 0.0;
+    const float light = std::clamp((f.fog[0] + f.fog[1] + f.fog[2]) / 3.0f, 0.2f, 1.0f);
+    const float bright = std::clamp(0.65f + 0.4f * light + f.flash, 0.0f, 1.3f);
+    const float radius = box_h * 0.5f;
+    const Vec3 motion1 = view.h1 * (f.wind[0] * drift) + view.h2 * (f.wind[1] * drift) - view.world_up;
+    const Vec3 m_screen1 = view.right * Dot(motion1, view.right) + view.up * Dot(motion1, view.up);
+    const float m_len1 = std::sqrt(Dot(m_screen1, m_screen1));
+    const Vec3 along = m_len1 > 1e-4f ? m_screen1 * (1.0f / m_len1) : view.up;
+    const Vec3 across = Normalized(Cross(along, view.forward));
+    SetParticleView(device, f, view, box_h, box_v);
+    const float c[5][4] = {
+        {static_cast<float>(g.snow_time), static_cast<float>(g.snow_wind[0]), static_cast<float>(g.snow_wind[1]), f.indoor * kIndoorClear},
+        {view.forward.x, view.forward.y, view.forward.z, radius},
+        {along.x, along.y, along.z, m_len1},
+        {across.x, across.y, across.z, pixel_scale},
+        {bright, 0.0f, 0.0f, 0.0f},
+    };
+    device->SetVertexShaderConstantF(8, &c[0][0], 5);
+    UseTexture(device, g_device_state.flake);
+    device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+    device->SetVertexDeclaration(g.declaration);
+    device->SetVertexShader(g.snow_shader);
+    device->SetStreamSource(0, g.snow_vertices, 0, sizeof(ParticleVertex));
+    device->SetIndices(g.snow_indices);
+    device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, static_cast<UINT>(count) * 4, 0, static_cast<UINT>(count) * 2);
+    EndParticles(device);
+    device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    device->SetTexture(0, nullptr);
+    device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    return true;
+}
+
+bool DrawRainGpu(IDirect3DDevice9* device, const Frame& f, const View& view, float pixel_scale)
+{
+    if (!PrepareParticles(device)) return false;
+    GpuParticles& g = g_particles;
+    const int count = std::min(kMaxRain, static_cast<int>(kMaxRain * std::min(1.0f, f.rain / 0.9f)));
+    if (count <= 0)
+    {
+        g.rain_time = g.rain_wind[0] = g.rain_wind[1] = 0.0;
+        return true;
+    }
+    const float box_h = 3000.0f, box_v = 2200.0f;
+    const float slant = 0.12f + 0.3f * f.storm_wind;
+    g.rain_time += f.dt;
+    g.rain_wind[0] += f.wind[0] * slant * f.dt;
+    g.rain_wind[1] += f.wind[1] * slant * f.dt;
+    if (g.rain_time > 3600.0) g.rain_time = g.rain_wind[0] = g.rain_wind[1] = 0.0;
+    const Vec3 wind = view.h1 * (f.wind[0] * slant) + view.h2 * (f.wind[1] * slant);
+    const Vec3 fall = Normalized(view.world_up * -1.0f + wind);
+    const float light = std::clamp((f.fog[0] + f.fog[1] + f.fog[2]) / 3.0f, 0.15f, 1.0f);
+    const float bright = std::clamp(0.35f + 0.65f * light + f.flash * 0.8f, 0.0f, 1.3f);
+    const float base_alpha = std::clamp(0.2f + 0.2f * f.rain, 0.0f, 0.5f);
+    SetParticleView(device, f, view, box_h, box_v);
+    const float c[4][4] = {
+        {static_cast<float>(g.rain_time), static_cast<float>(g.rain_wind[0]), static_cast<float>(g.rain_wind[1]), f.indoor * kIndoorClear},
+        {view.forward.x, view.forward.y, view.forward.z, box_h * 0.5f},
+        {fall.x, fall.y, fall.z, pixel_scale},
+        {0.72f * bright, 0.77f * bright, 0.86f * bright, base_alpha},
+    };
+    device->SetVertexShaderConstantF(8, &c[0][0], 4);
+    device->SetTexture(0, nullptr);
+    device->SetVertexDeclaration(g.declaration);
+    device->SetVertexShader(g.rain_shader);
+    device->SetIndices(g.rain_indices);
+    device->SetStreamSource(0, g.rain_vertices, 0, sizeof(ParticleVertex));
+    for (int first = 0; first < count; first += kParticleBatch)
+    {
+        const int n = std::min(kParticleBatch, count - first);
+        // The batch's vertices through the base vertex (no stream offsets: not every old GPU has them).
+        device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, first * 6, 0, static_cast<UINT>(n) * 6, 0, static_cast<UINT>(n) * 4);
+    }
+    EndParticles(device);
+    return true;
 }
 
 // ---- figure mask -------------------------------------------------------------
@@ -1610,7 +2050,11 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     // Wet ground: evenly darker.
     float darken = wet * 0.22;
 #if !SNOW
+#if LOW
+    float splash = 0;
+#else
     float splash = (Splash(g, rain.x * 1.7) + Splash(g * 1.13 + 0.5, rain.x * 1.7 + 0.37)) * mask * (1 - smoothstep(500, 1100, dist));
+#endif
     float fresnel = pow(1 - saturate(dot(n, v)), 3);
     // A sheen of the sky at low angles.
     float3 sheen = sky.rgb * wet * fresnel * 0.14;
@@ -1628,6 +2072,10 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     // normals give every triangle its own amount of snow. A direction from
     // a wider baseline (8 px each way) runs smoothly across the faces; where
     // a tap lands on something else (an outline) the pixel's own is kept.
+#if LOW
+    // Low cost: the pixel's own direction (low-poly models show their facets).
+    float3 ns = n;
+#else
     float2 wx = dx * 8, wy = dy * 8;
     float3 qa = Offset(uv + wx, tex2D(depth_map, uv + wx).r) - p;
     float3 qb = Offset(uv - wx, tex2D(depth_map, uv - wx).r) - p;
@@ -1651,6 +2099,7 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     float clear_of_figures = min(min(tex2D(figure_map, uv + wx).r, tex2D(figure_map, uv - wx).r),
                                  min(tex2D(figure_map, uv + wy).r, tex2D(figure_map, uv - wy).r)) + rain.w;
     float3 ns = (spread < dist * 0.05 + 40 && dot(n, world_up.xyz) < 0.85 && clear_of_figures > 0.5 && planar > 0.5) ? nw : n;
+#endif
     float upness = dot(ns, world_up.xyz);
     // Sides too: snow sticks in patches on steep faces (walls, trunks,
     // leaves facing out), heavier the less steep, broken up by noise.
@@ -1658,8 +2107,12 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     // mapping stretched every patch into a diagonal streak).
     // (The wall's axis by its main direction: a per-pixel direction wobbles,
     // and large world coordinates turned that into speckle.)
+#if LOW
+    float side = 0;  // low cost: no patches on walls
+#else
     float2 sg = float2(abs(n.x) > abs(n.y) ? w.y : w.x, w.z) * 0.0357;  // 1/28
     float side = smoothstep(-0.35, 0.1, upness) * smoothstep(0.35, 0.75, tex2D(noise_map, sg * 0.15).a * 0.6 + tex2D(noise_map, sg * 0.041 + 0.37).a * 0.5 - 0.05 + 0.3 * upness);
+#endif
     float level = max(smoothstep(0.1, 0.4, upness), side * 0.5) * (z < 0.999999 ? 1 : 0);
     level *= saturate((dist - rain.z) / 150) * (1 - smoothstep(fwd.w * 0.8, fwd.w * 0.98, dist));
     // Covered: the roof map says something is over this point (a roof, an
@@ -1712,15 +2165,17 @@ void DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     DeviceState& state = g_device_state;
     // Two variants of one source (ps_2_b has too few constant registers for
     // both): rain (wet ground, splashes, glint) and snow (settled snow).
-    if (state.wet_shader == nullptr && !state.wet_shader_failed)
+    const int q = g_settings.low ? 1 : 0;
+    if (state.wet_shader[q] == nullptr && !state.wet_shader_failed[q])
     {
-        const D3D_SHADER_MACRO rain[] = {{"SNOW", "0"}, {nullptr, nullptr}};
-        const D3D_SHADER_MACRO snow[] = {{"SNOW", "1"}, {nullptr, nullptr}};
-        state.wet_shader = CompileShader(device, kWetShader, sizeof(kWetShader) - 1, "weather-wet", rain);
-        state.snow_shader = CompileShader(device, kWetShader, sizeof(kWetShader) - 1, "weather-snow", snow);
-        state.wet_shader_failed = state.wet_shader == nullptr || state.snow_shader == nullptr;
+        const char* low = q ? "1" : "0";
+        const D3D_SHADER_MACRO rain[] = {{"SNOW", "0"}, {"LOW", low}, {nullptr, nullptr}};
+        const D3D_SHADER_MACRO snow[] = {{"SNOW", "1"}, {"LOW", low}, {nullptr, nullptr}};
+        state.wet_shader[q] = CompileShader(device, kWetShader, sizeof(kWetShader) - 1, q ? "weather-wet-low" : "weather-wet", rain);
+        state.snow_shader[q] = CompileShader(device, kWetShader, sizeof(kWetShader) - 1, q ? "weather-snow-low" : "weather-snow", snow);
+        state.wet_shader_failed[q] = state.wet_shader[q] == nullptr || state.snow_shader[q] == nullptr;
     }
-    if (state.wet_shader == nullptr || state.snow_shader == nullptr || state.noise == nullptr) return;
+    if (state.wet_shader[q] == nullptr || state.snow_shader[q] == nullptr || state.noise == nullptr) return;
     ++g_count_wet;
     const float sheen[3] = {std::clamp(f.fog_rgb[0] * 1.15f + 0.05f, 0.0f, 1.0f),
         std::clamp(f.fog_rgb[1] * 1.15f + 0.05f, 0.0f, 1.0f), std::clamp(f.fog_rgb[2] * 1.15f + 0.08f, 0.0f, 1.0f)};
@@ -1847,7 +2302,7 @@ void DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
         device->SetSamplerState(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
         device->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
     }
-    device->SetPixelShader(f.snow_cover > 0.01f ? state.snow_shader : state.wet_shader);
+    device->SetPixelShader(f.snow_cover > 0.01f ? state.snow_shader[q] : state.wet_shader[q]);
     device->SetPixelShaderConstantF(0, &c[0][0], 14);
     DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFFFFFFFFU);
     device->SetPixelShader(nullptr);
@@ -1968,7 +2423,7 @@ void SetLinearClamp(IDirect3DDevice9* device, DWORD stage)
 
 void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target)
 {
-    if (!f.have_sun || f.shafts <= 0.01f) return;
+    if (!f.have_sun || f.shafts <= 0.01f || g_settings.low) return;
     const Vec3 sun{f.sun[0], f.sun[1], f.sun[2]};
     const float above = Dot(sun, view.world_up);
     const float facing = Dot(sun, view.forward);
@@ -2108,6 +2563,188 @@ bool OnBackBuffer(IDirect3DDevice9* device, D3DSURFACE_DESC* out)
     return same;
 }
 
+// ---- GPU timings (debug) -------------------------------------------------------
+// D3D9 timestamp queries around each pass, read back a few frames later (never
+// waited on), averaged into the 5 s debug line. Only while `debug` is on.
+enum GpuMark
+{
+    kMarkStart,
+    kMarkGloom,
+    kMarkFigures,
+    kMarkWet,
+    kMarkFog,
+    kMarkShafts,
+    kMarkBolt,
+    kMarkRain,
+    kMarkSnow,
+    kMarkEnd,
+    kMarkCount
+};
+constexpr const char* kMarkNames[kMarkCount] = {"start", "gloom", "figures", "wet/snow", "fog", "shafts", "bolt", "rain",
+    "flakes", "flash"};
+
+struct GpuTimerSet
+{
+    IDirect3DQuery9* disjoint{};
+    IDirect3DQuery9* frequency{};
+    IDirect3DQuery9* stamps[kMarkCount]{};
+    bool used[kMarkCount]{};
+    bool pending{};
+};
+
+struct GpuTimers
+{
+    static constexpr int kSets = 6;
+    GpuTimerSet sets[kSets];
+    int current{-1};
+    bool failed{};
+    IDirect3DDevice9* device{};
+    // Accumulated: ms per pass, frames counted, and the frame start to start
+    // period on the GPU (the GPU frame time when it runs flat out).
+    double ms[kMarkCount]{};
+    int frames{};
+    double period_ms{};
+    int periods{};
+    UINT64 last_start{};
+    UINT64 last_frequency{};
+} g_gpu;
+
+void FreeGpuTimers()
+{
+    for (GpuTimerSet& s : g_gpu.sets)
+    {
+        if (s.disjoint != nullptr) s.disjoint->Release();
+        if (s.frequency != nullptr) s.frequency->Release();
+        for (IDirect3DQuery9*& q : s.stamps)
+        {
+            if (q != nullptr) q->Release();
+            q = nullptr;
+        }
+        s = GpuTimerSet{};
+    }
+    g_gpu.current = -1;
+    g_gpu.device = nullptr;
+    g_gpu.last_start = 0;
+}
+
+// Reads back finished sets; true when the set is free to reuse.
+bool CollectGpuSet(GpuTimerSet& s)
+{
+    if (!s.pending) return true;
+    BOOL disjoint = TRUE;
+    UINT64 frequency = 0;
+    UINT64 stamps[kMarkCount]{};
+    if (s.disjoint->GetData(&disjoint, sizeof(disjoint), 0) != S_OK) return false;
+    if (s.frequency->GetData(&frequency, sizeof(frequency), 0) != S_OK) return false;
+    for (int k = 0; k < kMarkCount; ++k)
+        if (s.used[k] && s.stamps[k]->GetData(&stamps[k], sizeof(UINT64), 0) != S_OK) return false;
+    s.pending = false;
+    if (disjoint || frequency == 0 || !s.used[kMarkStart] || !s.used[kMarkEnd]) return true;
+    const double to_ms = 1000.0 / static_cast<double>(frequency);
+    UINT64 previous = stamps[kMarkStart];
+    for (int k = 1; k < kMarkCount; ++k)
+    {
+        if (!s.used[k]) continue;
+        if (stamps[k] >= previous) g_gpu.ms[k] += static_cast<double>(stamps[k] - previous) * to_ms;
+        previous = stamps[k];
+    }
+    ++g_gpu.frames;
+    if (g_gpu.last_start != 0 && g_gpu.last_frequency == frequency && stamps[kMarkStart] > g_gpu.last_start)
+    {
+        const double period = static_cast<double>(stamps[kMarkStart] - g_gpu.last_start) * to_ms;
+        if (period < 250.0)
+        {
+            g_gpu.period_ms += period;
+            ++g_gpu.periods;
+        }
+    }
+    g_gpu.last_start = stamps[kMarkStart];
+    g_gpu.last_frequency = frequency;
+    return true;
+}
+
+std::wstring GpuReport();
+
+void GpuBegin(IDirect3DDevice9* device)
+{
+    g_gpu.current = -1;
+    if (!g_settings.debug || g_gpu.failed) return;
+    if (g_gpu.device != device) FreeGpuTimers();
+    g_gpu.device = device;
+    // Oldest first, so the frame period is read in order.
+    static int next = 0;
+    for (int i = 0; i < GpuTimers::kSets; ++i) CollectGpuSet(g_gpu.sets[(next + i) % GpuTimers::kSets]);
+    static ULONGLONG next_report = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (now >= next_report)
+    {
+        if (next_report != 0) LogLine(GpuReport());
+        next_report = now + 5000;
+    }
+    GpuTimerSet& s = g_gpu.sets[next];
+    if (s.pending) return;  // still in flight: skip this frame
+    if (s.disjoint == nullptr)
+    {
+        bool ok = SUCCEEDED(device->CreateQuery(D3DQUERYTYPE_TIMESTAMPDISJOINT, &s.disjoint)) &&
+            SUCCEEDED(device->CreateQuery(D3DQUERYTYPE_TIMESTAMPFREQ, &s.frequency));
+        for (IDirect3DQuery9*& q : s.stamps) ok = ok && SUCCEEDED(device->CreateQuery(D3DQUERYTYPE_TIMESTAMP, &q));
+        if (!ok)
+        {
+            g_gpu.failed = true;
+            FreeGpuTimers();
+            LogLine(L"no GPU timestamp queries: no pass timings");
+            return;
+        }
+    }
+    g_gpu.current = next;
+    next = (next + 1) % GpuTimers::kSets;
+    std::fill(std::begin(s.used), std::end(s.used), false);
+    s.disjoint->Issue(D3DISSUE_BEGIN);
+    s.stamps[kMarkStart]->Issue(D3DISSUE_END);
+    s.used[kMarkStart] = true;
+}
+
+void MarkGpu(GpuMark mark)
+{
+    if (g_gpu.current < 0) return;
+    GpuTimerSet& s = g_gpu.sets[g_gpu.current];
+    s.stamps[mark]->Issue(D3DISSUE_END);
+    s.used[mark] = true;
+}
+
+void GpuEnd()
+{
+    if (g_gpu.current < 0) return;
+    GpuTimerSet& s = g_gpu.sets[g_gpu.current];
+    s.stamps[kMarkEnd]->Issue(D3DISSUE_END);
+    s.used[kMarkEnd] = true;
+    s.frequency->Issue(D3DISSUE_END);
+    s.disjoint->Issue(D3DISSUE_END);
+    s.pending = true;
+    g_gpu.current = -1;
+}
+
+std::wstring GpuReport()
+{
+    if (g_gpu.frames == 0) return L"debug gpu: no timings yet";
+    wchar_t line[512];
+    int at = swprintf_s(line, L"debug gpu ms a frame (%d frames, frame %.2f):", g_gpu.frames,
+        g_gpu.periods > 0 ? g_gpu.period_ms / g_gpu.periods : 0.0);
+    double total = 0.0;
+    for (int k = 1; k < kMarkCount; ++k)
+    {
+        const double ms = g_gpu.ms[k] / g_gpu.frames;
+        total += ms;
+        at += swprintf_s(line + at, std::size(line) - at, L" %hs %.3f", kMarkNames[k], ms);
+    }
+    swprintf_s(line + at, std::size(line) - at, L" | total %.3f", total);
+    std::fill(std::begin(g_gpu.ms), std::end(g_gpu.ms), 0.0);
+    g_gpu.frames = 0;
+    g_gpu.period_ms = 0.0;
+    g_gpu.periods = 0;
+    return line;
+}
+
 // Diagnostics (debug on): passes asked for, and how they ended.
 float g_proj_min[4]{1e9f, 1e9f, 1e9f, 1e9f}, g_proj_max[4]{-1e9f, -1e9f, -1e9f, -1e9f};
 std::atomic<int> g_count_ui_world{};
@@ -2127,13 +2764,20 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         if (state.noise != nullptr) state.noise->Release();
         if (state.ray_shader != nullptr) state.ray_shader->Release();
         if (state.shaft_mask_shader != nullptr) state.shaft_mask_shader->Release();
-        if (state.wet_shader != nullptr) state.wet_shader->Release();
-        if (state.snow_shader != nullptr) state.snow_shader->Release();
-        state.wet_shader = state.snow_shader = nullptr;
-        if (state.fog_shader != nullptr) state.fog_shader->Release();
+        for (int q = 0; q < 2; ++q)
+        {
+            for (IDirect3DPixelShader9** shader : {&state.wet_shader[q], &state.snow_shader[q], &state.fog_shader[q]})
+            {
+                if (*shader != nullptr) (*shader)->Release();
+                *shader = nullptr;
+            }
+            state.wet_shader_failed[q] = state.fog_shader_failed[q] = false;
+        }
         state.flake = state.noise = nullptr;
-        state.ray_shader = state.shaft_mask_shader = state.fog_shader = nullptr;
-        state.ray_shader_failed = state.fog_shader_failed = false;
+        state.ray_shader = state.shaft_mask_shader = nullptr;
+        state.ray_shader_failed = false;
+        FreeParticles();
+        FreeGpuTimers();
         state.device = device;
     }
     D3DSURFACE_DESC target{};
@@ -2195,7 +2839,9 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         const float candidate = f.projection._33 * near_plane / (f.projection._33 - 1.0f);
         if (near_plane > 0.0f && candidate > near_plane && candidate < 1e6f) far_plane = candidate;
     }
+    GpuBegin(device);
     DrawGloom(device, viewport, f.gloom, f.flash);
+    MarkGpu(kMarkGloom);
     if (depth_ready)
     {
         ++g_count_fog;
@@ -2206,25 +2852,33 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
             // The water pass marked figures: clear the bit for the next frame.
             if (f.figure_marks) device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
         }
+        MarkGpu(kMarkFigures);
         // A texture can't be read while it is the bound depth buffer.
         device->SetDepthStencilSurface(nullptr);
         DrawWet(device, f, view, target, far_plane);
+        MarkGpu(kMarkWet);
         DrawFog(device, f, view, target);
+        MarkGpu(kMarkFog);
         DrawSunShafts(device, f, view, target);
+        MarkGpu(kMarkShafts);
         device->SetDepthStencilSurface(state.depth_surface);
     }
     DrawBolt(device, f, view, far_plane, pixel_scale);
-    DrawRain(device, f, view, pixel_scale);
+    MarkGpu(kMarkBolt);
+    if (!g_settings.gpu_particles || !DrawRainGpu(device, f, view, pixel_scale)) DrawRain(device, f, view, pixel_scale);
+    MarkGpu(kMarkRain);
     {
         LARGE_INTEGER t0, t1, t2;
         QueryPerformanceCounter(&t0);
-        DrawSnow(device, f, view, pixel_scale);
+        if (!g_settings.gpu_particles || !DrawSnowGpu(device, f, view, pixel_scale)) DrawSnow(device, f, view, pixel_scale);
         QueryPerformanceCounter(&t1);
         g_snow_us += static_cast<double>(t1.QuadPart - t0.QuadPart) * 1e6 / static_cast<double>(g_frequency.QuadPart);
         ++g_snow_frames;
         (void)t2;
     }
+    MarkGpu(kMarkSnow);
     DrawFlash(device, viewport, f.flash);
+    GpuEnd();
 
     if (began) device->EndScene();
     state.block->Apply();
@@ -2271,6 +2925,9 @@ int CallLineOfSight(sym::LineOfSightFn fn, float x1, float y1, float z1, float x
 }
 
 int LineOfSight(const Vec3& a, const Vec3& b);
+// Debug: game-thread time in the roof map, frames, cells and rays.
+double g_roof_us{};
+int g_roof_frames{}, g_roof_cells{}, g_roof_rays{};
 
 // A few cells of the roof map per frame (each: one ray down the whole column,
 // then a binary search for the first thing it meets, ~9 rays).
@@ -2283,19 +2940,42 @@ void BuildRoofMap(const Vec3& eye, int cells)
         static double built_at = -1.0e9;
         const float cx = g_roof_shared.origin[0] + kRoofCell * kRoofGrid * 0.5f;
         const float cy = g_roof_shared.origin[1] + kRoofCell * kRoofGrid * 0.5f;
-        const bool moved = std::fabs(eye.x - cx) > 5.0f * kRoofCell || std::fabs(eye.y - cy) > 5.0f * kRoofCell ||
-            std::fabs(eye.z - g_roof_eye_z) > 400.0f;
-        if (g_roof_shared.version > 0 && !moved && g_clock - built_at < 30.0) return;
-        built_at = g_clock;
+        const bool moved = std::fabs(eye.x - cx) > 5.0f * kRoofCell || std::fabs(eye.y - cy) > 5.0f * kRoofCell;
+        const bool climbed = std::fabs(eye.z - g_roof_eye_z) > 400.0f;
+        const bool old = g_clock - built_at >= 30.0;
+        if (g_roof_shared.version > 0 && !moved && !climbed && !old) return;
         g_roof_work.origin[0] = std::floor(eye.x / kRoofCell) * kRoofCell - kRoofCell * kRoofGrid * 0.5f;
         g_roof_work.origin[1] = std::floor(eye.y / kRoofCell) * kRoofCell - kRoofCell * kRoofGrid * 0.5f;
-        g_roof_eye_z = eye.z;
+        std::fill(std::begin(g_roof_done), std::end(g_roof_done), false);
+        if (g_roof_shared.version > 0 && !climbed && !old)
+        {
+            // Moved along: the cells the last map already has are kept (the
+            // same rays would find the same heights), only the new strips are
+            // traced. Their columns keep the last map's height range.
+            const int di = static_cast<int>(std::lround((g_roof_work.origin[0] - g_roof_shared.origin[0]) / kRoofCell));
+            const int dj = static_cast<int>(std::lround((g_roof_work.origin[1] - g_roof_shared.origin[1]) / kRoofCell));
+            for (int j = 0; j < kRoofGrid; ++j)
+                for (int i = 0; i < kRoofGrid; ++i)
+                {
+                    const int oi = i + di, oj = j + dj;
+                    if (oi < 0 || oj < 0 || oi >= kRoofGrid || oj >= kRoofGrid) continue;
+                    g_roof_work.heights[j * kRoofGrid + i] = g_roof_shared.heights[oj * kRoofGrid + oi];
+                    g_roof_done[j * kRoofGrid + i] = true;
+                }
+        }
+        else
+        {
+            built_at = g_clock;
+            g_roof_eye_z = eye.z;
+        }
         g_roof_next = 0;
     }
     const float top = g_roof_eye_z - 1500.0f;  // up is -z
     const float bottom = g_roof_eye_z + 1500.0f;
-    for (int n = 0; n < cells && g_roof_next < kRoofGrid * kRoofGrid; ++n, ++g_roof_next)
+    for (int n = 0; n < cells && g_roof_next < kRoofGrid * kRoofGrid; ++g_roof_next)
     {
+        if (g_roof_done[g_roof_next]) continue;
+        ++n;
         const int i = g_roof_next % kRoofGrid, j = g_roof_next / kRoofGrid;
         const float x = g_roof_work.origin[0] + (static_cast<float>(i) + 0.5f) * kRoofCell;
         const float y = g_roof_work.origin[1] + (static_cast<float>(j) + 0.5f) * kRoofCell;
@@ -2335,6 +3015,7 @@ void BuildRoofMap(const Vec3& eye, int cells)
             }
         }
         g_roof_work.heights[j * kRoofGrid + i] = height;
+        ++g_roof_cells;
     }
     if (g_roof_next >= kRoofGrid * kRoofGrid)
     {
@@ -2360,6 +3041,7 @@ int LineOfSight(const Vec3& a, const Vec3& b)
         ReadOr<std::uint32_t>(game::Address(sym::SkyMode.va), 0) == 0)
         return -1;
     const auto fn = reinterpret_cast<sym::LineOfSightFn>(game::Address(sym::LineOfSight.va));
+    ++g_roof_rays;
     return CallLineOfSight(fn, a.x, a.y, a.z, b.x, b.y, b.z);
 }
 
@@ -2519,6 +3201,10 @@ void __cdecl BeforeUiScene()
                 map.version, g_device_state.roof_version, g_roof_next, found, lo, hi, -g_roof_eye_z, map.origin[0], map.origin[1]);
             LogLine(counts);
         }
+        swprintf_s(counts, L"debug roof map build: %.0f us a frame (game thread), %d cells, %d rays", g_roof_frames > 0 ? g_roof_us / g_roof_frames : 0.0, g_roof_cells, g_roof_rays);
+        LogLine(counts);
+        g_roof_us = 0;
+        g_roof_frames = g_roof_cells = g_roof_rays = 0;
         swprintf_s(counts, L"debug snow draw: %.0f us a frame, %.0f us building", g_snow_frames > 0 ? g_snow_us / g_snow_frames : 0.0, g_snow_frames > 0 ? g_snow_build_us / g_snow_frames : 0.0);
         LogLine(counts);
         g_snow_us = 0;
@@ -2621,7 +3307,15 @@ void __cdecl BeforeUiScene()
         g_roof = roof;
     }
     g_indoor = Ease(g_indoor, g_roof ? 1.0f : 0.0f, dt, 0.3f);
-    if (s.shelter && s.cover * g_snow_cover > 0.01f) BuildRoofMap(v.eye, 4);
+    if (s.shelter && s.cover * g_snow_cover > 0.01f)
+    {
+        LARGE_INTEGER r0, r1;
+        QueryPerformanceCounter(&r0);
+        BuildRoofMap(v.eye, 4);
+        QueryPerformanceCounter(&r1);
+        g_roof_us += static_cast<double>(r1.QuadPart - r0.QuadPart) * 1e6 / static_cast<double>(g_frequency.QuadPart);
+    }
+    ++g_roof_frames;
 
     // Thunderstorms: the server marks a storm with lightning (a seed). Strikes
     // come from the seed and the game clock (synced from the server), so every
@@ -2840,9 +3534,9 @@ void Status()
     }
     char line[256];
     std::snprintf(line, sizeof(line),
-        "Weather effects %s: rain %.1f, snow %.1f, haze %.1f, fog %.1f, mist %.2f, shafts %.1f, lightning %s, sound %s (volume %.1f), preview %s. Now: rain %.2f, snow %.2f, storm %.2f.",
+        "Weather effects %s: rain %.1f, snow %.1f, haze %.1f, fog %.1f, mist %.2f, shafts %.1f, lightning %s, sound %s (volume %.1f), preview %s, quality %s. Now: rain %.2f, snow %.2f, storm %.2f.",
         s.enabled ? "on" : "off", s.rain, s.snow, s.haze, s.fog, s.mist, s.shafts, s.lightning ? "on" : "off", s.sound ? "on" : "off",
-        s.volume, PreviewName(s.preview), g_rain, g_snow, g_storm);
+        s.volume, PreviewName(s.preview), s.low ? "low" : "high", g_rain, g_snow, g_storm);
     chat::Print(line);
     std::snprintf(line, sizeof(line), "Sound mix: rain %.2f, roof %.2f, wind %.2f, thunder %.2f.",
         s.rain_volume, s.roof_volume, s.wind_volume, s.thunder_volume);
@@ -2893,7 +3587,7 @@ void Command(const std::string& arguments)
     {
         chat::Print("Usage: /weatherfx [on|off|status|strike] or /weatherfx <rain|snow|haze|fog|mist|shafts|wet|cover|volume> <0..2>, "
                     "/weatherfx <rain|roof|wind|thunder>-volume <0..1>, "
-                    "/weatherfx <lightning|sound> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>");
+                    "/weatherfx <lightning|sound> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>, /weatherfx quality <high|low>");
         return;
     }
     SaveSettings();

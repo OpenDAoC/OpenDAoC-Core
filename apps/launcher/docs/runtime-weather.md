@@ -160,6 +160,8 @@ building the quads (4.3 ms a frame, ~480 ns a flake: three fmod, the stretch axi
 flake); the stretch axis is shared by every flake (wind and fall scale together with speed), so it is
 worked out once a frame, Around() wraps with floor, and vertices are written in place: 0.8 ms. A
 blizzard now runs at about the frame rate of no weather. The debug log has "snow draw" timings.
+That turned out to be ~1 ms in a peak blizzard (and rain, 12000 drops, ~2 ms), on the render thread
+with the GPU idle meanwhile; since 2026-11-22 rain and snow move on the GPU (see Cost below).
 
 Sheltered ground: a roof map built from the client's own line of sight (game thread). A 32x32 grid of
 60-unit cells around the player (+-960 units); per cell one vertical ray down the whole column, then
@@ -239,13 +241,45 @@ byte 14 the region's fog bank level (0..255), byte 15 the storm's lightning seed
   Players: `/forecast`. GM: `/weather blizzard [now|skip]`.
 - Per player, only as an accessibility choice: the launcher toggle and `/weatherfx` strengths.
 
+## Cost
+
+Measured 2026-11-22 at 3440x1440 on an RTX 5070 (another client running beside it), Cotswold at
+noon, `preview blizzard` / `preview storm` on top of a server blizzard, `debug on`
+(GPU time per pass from D3D9 timestamp queries, the "debug gpu" line every 5 s; fps from
+`perf on` in btmod-stability.txt):
+
+- Rain and snow were the cost: building the quads on the CPU took the D3D worker ~1 ms a frame in a
+  peak blizzard and ~2 ms in a thunderstorm, and the GPU waited for it (a GPU timestamp gap that is
+  really CPU time). Now every flake and drop lives in a static vertex buffer and a vs_2_0 shader
+  moves it: fall at its own speed for the shared fall time, wind at its own speed times the shared
+  wind integral, the wobble as the integral of the old sin / cos, all relative to the eye (wrapped by
+  the box in double on the CPU), so the motion and look are the CPU's. The integrals restart while
+  nothing falls and after an hour. Peak blizzard 136..164 -> 194..221 fps, thunderstorm 136..156 ->
+  182..238 fps (no weather: ~205). `gpu-particles off` brings back the CPU path (debug).
+- The full-screen passes cost 0.37..0.45 ms together: wet ground / settled snow 0.23..0.30, fog
+  0.08, figure mask 0.03, gloom 0.03 (sun shafts ~0.25 when the sun is on screen, measured
+  earlier). The settled-snow shader is 396 of ps_2_b's 512 instruction slots per pixel.
+- `quality low` (launcher: Settings > Gameplay > Weather > Low-cost storm effects) for old GPUs:
+  settled snow without the wide normals and the wall patches (241 slots), wet ground without
+  splashes (153 instead of 266), fog without its noise (76 instead of 94), no sun shafts. Passes
+  0.27..0.31 ms here, about a third less; the look on open ground is the same.
+- The roof map traced all 2304 cells again each time the player moved 5 cells: 0.3..0.6 ms a frame
+  on the game thread while walking in snow. A re-centre now keeps the cells the last map has (same
+  heights, same rays) and traces only the new strips: 20..50 us a frame. The 30 s refresh and a
+  climb of 400+ units still rebuild it all.
+- A player's GPU use jumping in storms (27% -> 93% on an RTX 3080) did not show here: GPU use stayed
+  near 40% in every case, while fps fell with the CPU-built rain and snow. With `fps-cap 1000`
+  (effectively uncapped) a fast GPU draws as many frames as the CPU allows, so anything that
+  changes the frame rate changes its use (a storm also shortens the game's draw distance). A default
+  cap belongs to the stability layer, not to the weather.
+
 ## Settings
 
 `btmod-weather.txt` beside game1127.dll (re-read every 2 s): `enabled`, `rain`, `snow`, `haze`,
 `fog`, `mist` (always-on outdoor haze, default 0.12), `shafts`, `wet`, `cover`,
 `lightning`, `sound`, `volume`, `rain-volume`, `roof-volume`, `wind-volume`, `thunder-volume`
 (see the sound section above), `debug` (pass counters and sound levels in the log every 5 s),
-`preview off|rain|storm|snow|blizzard|fog`. In game: `/weatherfx` (status), `/weatherfx on|off`,
+`preview off|rain|storm|snow|blizzard|fog`, `quality high|low` (see Cost), `gpu-particles` (debug). In game: `/weatherfx` (status), `/weatherfx on|off`,
 `/weatherfx <key> <value>`, `/weatherfx strike`. `/weatherfx` is handled in the client: in the typed-line
 hook and, for lines that reach the network another way, in a hook on SendTcp (0x42828e, opcode 0xAF).
 

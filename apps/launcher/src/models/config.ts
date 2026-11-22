@@ -316,6 +316,9 @@ export interface UiOptions extends BtuiRendererOptions {
   /** Heavy rain, snow, storm haze, lightning and thunder in DAoC's storms,
    * from the next game start. */
   weatherEffectsEnabled?: boolean;
+  /** Storm effects at low cost for old graphics cards: simpler snow and wet
+   * ground and fog, no sun shafts (btmod `quality low`). */
+  weatherEffectsLowCost?: boolean;
   /** Weather sound volumes (Settings > Sounds), written into btmod-weather.txt
    * beside the game; btmod picks them up in a running game too. */
   weatherSound?: WeatherSoundOptions;

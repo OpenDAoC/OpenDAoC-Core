@@ -57,45 +57,57 @@ function format(value: number): string {
 }
 
 /**
- * The settings file with the volume keys set: lines for them are replaced in
- * place, missing ones are added at the end, everything else stays as it was.
+ * Storm effects detail (Settings > Gameplay > Weather): "low" is btmod's
+ * low-cost mode for old graphics cards (`quality low`).
+ */
+export type WeatherQuality = "high" | "low";
+
+/**
+ * The settings file with the volume keys (and `quality`, when given) set:
+ * lines for them are replaced in place, missing ones are added at the end,
+ * everything else stays as it was.
  */
 export function mergeWeatherSoundSettings(
   text: string,
   settings: WeatherSoundSettings,
+  quality?: WeatherQuality,
 ): string {
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.length > 0 ? text.split(/\r?\n/) : [];
   if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+  const values = new Map<string, string>(
+    KEYS.map(([setting, key]) => [key, format(settings[setting])]),
+  );
+  if (quality) values.set("quality", quality);
   const written = new Set<string>();
-  const byKey = new Map(KEYS.map(([setting, key]) => [key, setting]));
   const merged = lines.map((line) => {
     const key = line.trim().split(/\s+/)[0];
-    const setting = byKey.get(key);
-    if (!setting || line.trimStart().startsWith("#")) return line;
+    const value = values.get(key);
+    if (value === undefined || line.trimStart().startsWith("#")) return line;
     written.add(key);
-    return `${key} ${format(settings[setting])}`;
+    return `${key} ${value}`;
   });
-  for (const [setting, key] of KEYS)
-    if (!written.has(key)) merged.push(`${key} ${format(settings[setting])}`);
+  for (const [key, value] of values)
+    if (!written.has(key)) merged.push(`${key} ${value}`);
   return merged.join(newline) + newline;
 }
 
 /**
- * Writes the volumes into btmod-weather.txt in the game's folder (the one
- * holding game1127.dll; nothing is written anywhere else). Leaves the file
- * alone (no new modification time, so btmod does not reload) when it already
- * holds them. Returns whether it wrote.
+ * Writes the volumes (and the storm effects detail) into btmod-weather.txt in
+ * the game's folder (the one holding game1127.dll; nothing is written anywhere
+ * else). Leaves the file alone (no new modification time, so btmod does not
+ * reload) when it already holds them. Returns whether it wrote.
  */
 export async function writeWeatherSoundSettings(
   gameFolder: string,
   settings: WeatherSoundSettings,
+  quality?: WeatherQuality,
 ): Promise<boolean> {
   if (!gameFolder.trim()) return false;
   if (!existsSync(path.join(gameFolder, "game1127.dll"))) return false;
   const file = path.join(gameFolder, WEATHER_SETTINGS_FILE);
   const current = await readFile(file, "utf8").catch(() => "");
-  const next = mergeWeatherSoundSettings(current, settings);
+  const next = mergeWeatherSoundSettings(current, settings, quality);
   if (next === current) return false;
   await writeFile(file, next, "utf8");
   return true;

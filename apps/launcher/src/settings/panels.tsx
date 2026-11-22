@@ -409,6 +409,27 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
           />
         }
       />
+      {(config.uiOptions.weatherEffectsEnabled ?? true) && (
+        <SettingRow
+          title="Low-cost storm effects"
+          description="For older graphics cards: simpler settled snow, wet ground and fog, and no sun shafts."
+          control={
+            <SettingToggle
+              checked={config.uiOptions.weatherEffectsLowCost ?? false}
+              ariaLabel="Low-cost storm effects"
+              onChange={(next) =>
+                onConfigChange({
+                  ...config,
+                  uiOptions: {
+                    ...config.uiOptions,
+                    weatherEffectsLowCost: next,
+                  },
+                })
+              }
+            />
+          }
+        />
+      )}
 
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
       <SettingRow
