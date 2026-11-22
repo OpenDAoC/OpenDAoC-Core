@@ -54,7 +54,9 @@ struct Settings
     float variety{1.0f};       // colour variety between trees
     bool smooth{true};         // anti-aliased leaf edges
     float snow{1.0f};          // snow settling on the crowns in snowfall
-    float grass{1.0f};         // grass sway (0 = still)
+    // Grass sway, off: players found moving grass distracting. Key "grass-sway"; the
+    // old "grass" line (every file saved before had "grass 1") is ignored.
+    float grass{0.0f};
     int debug{};               // 1 normals, 2 shade, 3 per-tree colour, 4 lighting
 };
 
@@ -113,7 +115,8 @@ bool ApplySetting(Settings& s, const std::string& key, const std::string& value)
     if (key == "variety") return number(&s.variety, 0.0f, 3.0f);
     if (key == "smooth") return ParseBool(value, &s.smooth);
     if (key == "snow") return number(&s.snow, 0.0f, 2.0f);
-    if (key == "grass") return number(&s.grass, 0.0f, 3.0f);
+    if (key == "grass-sway") return number(&s.grass, 0.0f, 3.0f);
+    if (key == "grass") return true;  // the old key: ignored, so saved files don't turn it back on
     if (key == "debug") { s.debug = std::clamp(std::atoi(value.c_str()), 0, 4); return true; }
     return false;
 }
@@ -156,7 +159,7 @@ void SaveSettings()
          << "variety " << s.variety << "\n"
          << "smooth " << (s.smooth ? "on" : "off") << "\n"
          << "snow " << s.snow << "\n"
-         << "grass " << s.grass << "\n";
+         << "grass-sway " << s.grass << "\n";
     file.close();
     std::error_code error;
     g_settings_time = std::filesystem::last_write_time(path, error);
@@ -791,18 +794,20 @@ struct Renderer
         float storm = 0, angle = 0.6f, rain = 0, snow = 0;
         weather::WindNow(&storm, &angle, &rain, &snow);
         storm = std::clamp(storm * s.storm, 0.0f, 1.5f);
-        // A storm (blizzards included) bends trees hard: about 6x the calm
+        // A storm (blizzards included) bends trees hard: about 5x the calm
         // lean at full strength, with deep lulls and strong gusts. Only the
         // amounts follow the storm; the speed is fixed (c14.z = 1).
+        // (Calm lean 0.012 -> 0.008, storm 6x -> 5x, branch bob 2.5 -> 1.8:
+        // players found the trees swaying too much.)
         const float hard = std::pow(std::min(storm, 1.5f), 1.2f);
-        c14[1] = 0.012f * s.wind * (1.0f + 5.0f * hard);
+        c14[1] = 0.008f * s.wind * (1.0f + 4.0f * hard);
         c14[2] = 1.0f;
         c14[3] = leaves ? 1.5f * s.flutter * (1.0f + 2.0f * storm) : 0.0f;
         c15[0] = std::cos(angle);
         c15[1] = std::sin(angle);
         c15[2] = 0;
         c15[3] = 0.75f + 0.75f * std::min(storm, 1.0f);
-        c30[1] = leaves ? 2.5f * s.branches * (1.0f + 2.5f * storm) : 0.0f;
+        c30[1] = leaves ? 1.8f * s.branches * (1.0f + 2.5f * storm) : 0.0f;
         c30[2] = std::min(storm, 1.0f);
     }
 

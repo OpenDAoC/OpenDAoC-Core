@@ -8,8 +8,9 @@
   crossing at about 600 units a second), with a little sway of their own;
   branches bob and leaves flutter harder in the gusts. The strength follows the
   weather: `weather::WindNow()` gives the eased storm strength, wind direction,
-  rain and snow, so trees bend much harder in a storm (about 6x the calm
-  lean, capped at about a quarter of a tree's height). One function
+  rain and snow, so trees bend much harder in a storm (about 5x the calm
+  lean, capped at about a quarter of a tree's height; calm lean and branch bob
+  cut by about a third on 2026-11-22, players found the sway too much). One function
   (`TreeWind`) moves every piece of a tree, so they stay together. The
   frequencies are fixed and only the amounts follow the storm: scaling time
   by the storm swept every phase whenever the storm eased, and the trees
@@ -18,7 +19,9 @@
   uv, alpha tested and blended, an unrotated unscaled matrix, quads) sway
   from the blade tops (texture v near 0), with the same gust fronts, through
   the bark's fixed-function vertex stage (`GRASS`). The big tufts right at the
-  camera are drawn another way and stay still. Setting `grass` (0 = still).
+  camera are drawn another way and stay still. Off by default since 2026-11-22
+  (players found moving grass distracting): setting `grass-sway` (0 = still); the old
+  `grass` key, saved as 1 in every existing file, is ignored.
 - **Leaves lit as a round crown.** The sunny side and the outside of the crown
   are brighter, the inside and the side away from the sun darker. Sunlight
   shines through the leaves when you look toward the sun. Each tree gets a
