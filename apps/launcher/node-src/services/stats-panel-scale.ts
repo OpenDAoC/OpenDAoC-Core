@@ -18,8 +18,8 @@ import {
 // - Legacy icons (Shrouded Isles spell and style icons with their borders
 //   painted in): the player's setting decides, off by default.
 // - Weather effects (heavy rain, snow, storm haze, lightning and thunder):
-//   the player's setting decides, on by default. They draw through the Stats
-//   panel's D3D worker, so they need the panel on too;
+//   the player's setting decides, on by default, with or without the
+//   resizable Stats panel (the DLL starts their D3D worker either way);
 //   BT_LAUNCHER_DISABLE_WEATHER=1 turns them off.
 // The switches are for recovery or comparison with the stock client.
 // BTUI_STATS_PANEL_DEV_DLL points at a locally built DLL instead of the
@@ -42,8 +42,7 @@ export function weatherEffectsAllowed(
 ): boolean {
   return (
     settings.weatherEffectsEnabled !== false &&
-    environment.BT_LAUNCHER_DISABLE_WEATHER !== "1" &&
-    statsPanelScaleAllowed(settings.statsPanelScaleEnabled, environment)
+    environment.BT_LAUNCHER_DISABLE_WEATHER !== "1"
   );
 }
 

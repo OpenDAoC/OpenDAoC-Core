@@ -34,7 +34,7 @@ test("the stats panel DLL comes from the in-game UI runtime when enabled", () =>
   );
   assert.equal(
     resolveStatsPanelDll(
-      { statsPanelScaleEnabled: false },
+      { statsPanelScaleEnabled: false, weatherEffectsEnabled: false },
       runtime,
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
       always,
@@ -79,7 +79,7 @@ test("the recovery switch turns the stats panel off", () => {
   assert.equal(statsPanelScaleAllowed(true, environment), false);
   assert.deepEqual(
     statsPanelStartExports({ statsPanelScaleEnabled: true }, environment),
-    [CHARACTER_SELECT_START_EXPORT],
+    [CHARACTER_SELECT_START_EXPORT, WEATHER_START_EXPORT],
   );
 });
 
@@ -94,7 +94,7 @@ test("each runtime patch that is on gets its start export", () => {
   );
   assert.deepEqual(
     statsPanelStartExports({ statsPanelScaleEnabled: false }, {}),
-    [CHARACTER_SELECT_START_EXPORT],
+    [CHARACTER_SELECT_START_EXPORT, WEATHER_START_EXPORT],
   );
   assert.deepEqual(
     statsPanelStartExports(
@@ -105,7 +105,7 @@ test("each runtime patch that is on gets its start export", () => {
   );
   assert.deepEqual(
     statsPanelStartExports(
-      { statsPanelScaleEnabled: false },
+      { statsPanelScaleEnabled: false, weatherEffectsEnabled: false },
       {
         BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1",
       },
@@ -124,7 +124,11 @@ test("legacy icons are on only when the player turns them on", () => {
   );
   assert.deepEqual(
     statsPanelStartExports(
-      { statsPanelScaleEnabled: false, legacyIconsEnabled: true },
+      {
+        statsPanelScaleEnabled: false,
+        legacyIconsEnabled: true,
+        weatherEffectsEnabled: false,
+      },
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
     ),
     [LEGACY_ICONS_START_EXPORT],
@@ -141,7 +145,7 @@ test("legacy icons are on only when the player turns them on", () => {
   );
 });
 
-test("weather effects are on by default and need the stats panel", () => {
+test("weather effects are on by default, with or without the stats panel", () => {
   assert.equal(weatherEffectsAllowed({}, {}), true);
   assert.equal(
     weatherEffectsAllowed({ weatherEffectsEnabled: false }, {}),
@@ -151,10 +155,20 @@ test("weather effects are on by default and need the stats panel", () => {
     weatherEffectsAllowed({}, { BT_LAUNCHER_DISABLE_WEATHER: "1" }),
     false,
   );
-  // They draw through the panel's D3D worker.
+  // The DLL starts their D3D worker itself: the panel is not needed (players
+  // who turned it off lost weather, trees and water).
   assert.equal(
     weatherEffectsAllowed({ statsPanelScaleEnabled: false }, {}),
-    false,
+    true,
+  );
+  assert.equal(
+    resolveStatsPanelDll(
+      { statsPanelScaleEnabled: false },
+      runtime,
+      { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
+      always,
+    ),
+    path.join(runtime, "btui_stats_panel.dll"),
   );
   assert.deepEqual(
     statsPanelStartExports(

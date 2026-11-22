@@ -1756,11 +1756,46 @@ bool HookRealDevice(IDirect3DDevice9* device)
     *g_panel.set_pixel_shader = reinterpret_cast<void*>(&SetPixelShaderRecord);
     return CreateThread(nullptr, 0, &Worker, nullptr, 0, nullptr) != nullptr;
 }
+// Without the Stats panel: hooks of the queue's own on the three methods the
+// panel hooks, doing nothing but call through, so recording works the same.
+void* g_own_set_sampler{};
+void* g_own_set_texture{};
+void* g_own_set_pixel_shader{};
+
+HRESULT __stdcall OwnSetSampler(Device* device, DWORD sampler, D3DSAMPLERSTATETYPE type, DWORD value)
+{
+    return reinterpret_cast<SamplerFn>(g_own_set_sampler)(device, sampler, type, value);
+}
+
+HRESULT __stdcall OwnSetTexture(Device* device, DWORD stage, IDirect3DBaseTexture9* texture)
+{
+    return reinterpret_cast<TextureFn>(g_own_set_texture)(device, stage, texture);
+}
+
+HRESULT __stdcall OwnSetPixelShader(Device* device, IDirect3DPixelShader9* shader)
+{
+    return reinterpret_cast<PixelShaderFn>(g_own_set_pixel_shader)(device, shader);
+}
 }  // namespace
 
 void AdoptPanelHooks(const PanelPassthroughs& passthroughs)
 {
     g_panel = passthroughs;
+}
+
+bool HookDeviceWithoutPanel(LogFunction log, void** vtable)
+{
+    if (g_panel.set_sampler_state != nullptr) return true;  // the panel's hooks are in
+    if (vtable == nullptr) return false;
+    static Patcher patcher("d3d-queue-device", log);
+    patcher.HookExternal("IDirect3DDevice9::SetSamplerState", vtable[69], &OwnSetSampler, &g_own_set_sampler);
+    patcher.HookExternal("IDirect3DDevice9::SetTexture", vtable[65], &OwnSetTexture, &g_own_set_texture);
+    patcher.HookExternal("IDirect3DDevice9::SetPixelShader", vtable[107], &OwnSetPixelShader, &g_own_set_pixel_shader);
+    if (!patcher.Commit()) return false;
+    g_panel = {&g_own_set_sampler, &g_own_set_texture, &g_own_set_pixel_shader,
+        reinterpret_cast<void*>(&OwnSetSampler), reinterpret_cast<void*>(&OwnSetTexture),
+        reinterpret_cast<void*>(&OwnSetPixelShader)};
+    return true;
 }
 
 void BeforePresent(void* device)

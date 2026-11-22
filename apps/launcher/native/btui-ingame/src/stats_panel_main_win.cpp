@@ -11,8 +11,11 @@
 // - BtuiStartLegacyIcons: Shrouded Isles spell and style icons, borders
 //   painted in, instead of composed ones (legacy_icons_win.cpp).
 // - BtuiStartWeather: heavy rain, snow, storm haze, lightning and thunder in
-//   the server's storms (btmod/weather_win.cpp); draws through the D3D worker
-//   BtuiStartStatsPanel starts.
+//   the server's storms (btmod/weather_win.cpp), plus the tree and water
+//   effects. They draw through the D3D worker (btmod::d3d_queue), which the
+//   shared startup below installs for either export: weather works with the
+//   resizable Stats panel off (it used to need it, and players who turned the
+//   panel off lost weather, trees and water without a word).
 #include "character_select_win.h"
 #include "legacy_icons_win.h"
 #include "stats_window_scale_win.h"
@@ -45,6 +48,11 @@ constexpr std::size_t kSetPixelShaderVtableIndex = 107;
 
 HMODULE g_module{};
 std::atomic_bool g_started{};
+// What the startup thread installs: set by the start exports, which the
+// launcher's entry hook calls back to back before the game creates its
+// renderer, so the thread (waiting for d3d9.dll) sees both.
+std::atomic_bool g_want_panel{};
+std::atomic_bool g_want_weather{};
 
 void Log(const wchar_t* message)
 {
@@ -130,8 +138,13 @@ DWORD WINAPI Initialize(void*)
                 return 1U;
             }
             btmod::stability::Install(&Log, device_vtable);
-            const bool panel = btui::stats_window::Install(&Log, methods);
-            if (panel && btmod::stability::WantsD3dQueue())
+            // The panel when asked for; the D3D worker for the panel (only if
+            // its hooks went in, as before) or, without the panel, for weather.
+            const bool want_panel = g_want_panel.load();
+            const bool panel = want_panel && btui::stats_window::Install(&Log, methods);
+            const bool queue = want_panel ? panel
+                                          : g_want_weather.load() && btmod::d3d_queue::HookDeviceWithoutPanel(&Log, device_vtable);
+            if (queue && btmod::stability::WantsD3dQueue())
             {
                 btmod::d3d_queue::Install(&Log, device_vtable, !btmod::stability::OwnsPresent());
                 btmod::d3d_queue::InstallImpostors(&Log);
@@ -143,16 +156,22 @@ DWORD WINAPI Initialize(void*)
     Log(L"Stats window scale: timed out waiting for game1127.dll and d3d9.dll.");
     return 2U;
 }
+// The shared startup thread, once for whichever export comes first.
+void StartGraphics()
+{
+    if (g_started.exchange(true)) return;
+    const HANDLE thread = CreateThread(nullptr, 0, Initialize, nullptr, 0, nullptr);
+    if (thread != nullptr) CloseHandle(thread);
+    else g_started.store(false);
+}
 }  // namespace
 
 // Called once by the launcher's entry hook, on the game's main thread before
 // its own startup code runs; the work happens on a thread of its own.
 extern "C" __declspec(dllexport) void WINAPI BtuiStartStatsPanel()
 {
-    if (g_started.exchange(true)) return;
-    const HANDLE thread = CreateThread(nullptr, 0, Initialize, nullptr, 0, nullptr);
-    if (thread != nullptr) CloseHandle(thread);
-    else g_started.store(false);
+    g_want_panel.store(true);
+    StartGraphics();
 }
 
 // Called once by the launcher's entry hook, on the game's main thread before
@@ -176,11 +195,12 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartLegacyIcons()
 
 // Called once by the launcher's entry hook, on the game's main thread before
 // its own startup code runs. Hooks the UI scene begin; drawing starts once the
-// Stats panel's D3D worker has the device.
+// D3D worker has the device (started here too, so the Stats panel is optional).
 extern "C" __declspec(dllexport) void WINAPI BtuiStartWeather()
 {
     static std::atomic_bool started{};
     if (started.exchange(true)) return;
+    g_want_weather.store(true);
     const MH_STATUS status = MH_Initialize();
     if (status != MH_OK && status != MH_ERROR_ALREADY_INITIALIZED)
     {
@@ -191,6 +211,8 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartWeather()
     // The classic trees ride along: their wind follows the weather's.
     btmod::trees::Install(&Log);
     btmod::water::Install(&Log);
+    // Their D3D worker, when the Stats panel didn't already start it.
+    StartGraphics();
 }
 
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)

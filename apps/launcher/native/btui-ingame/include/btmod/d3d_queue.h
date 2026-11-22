@@ -29,6 +29,11 @@ struct PanelPassthroughs
 // work on the game thread. Before Install.
 void AdoptPanelHooks(const PanelPassthroughs& passthroughs);
 
+// With the Stats panel off (weather, trees and water still on): pass-through
+// hooks of the queue's own on the same three device methods. Before Install;
+// nothing to do when the panel's hooks are already in.
+bool HookDeviceWithoutPanel(LogFunction log, void** device_vtable);
+
 // hook_present: false when the caller owns the Present hook and calls
 // BeforePresent itself. Needs AdoptPanelHooks to have run.
 bool Install(LogFunction log, void** device_vtable, bool hook_present);
