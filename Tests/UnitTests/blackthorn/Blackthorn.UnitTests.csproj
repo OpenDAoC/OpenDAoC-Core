@@ -24,6 +24,7 @@
         <ProjectReference Include="..\..\..\GameServer\GameServer.csproj" Name="GameServer" />
     </ItemGroup>
     <ItemGroup>
+        <EmbeddedResource Include="../../../GameServer/database/prefill_bestiary_species.sql" LogicalName="BestiarySpecies.Prefill.sql" />
         <Using Include="Xunit" />
         <Compile Include="../../Benchmarks/QuestIndicatorBenchmark/QuestIndicatorFixture.cs" Link="Fixtures/QuestIndicatorFixture.cs" />
     </ItemGroup>

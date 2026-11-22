@@ -58,6 +58,7 @@ enum Op : std::uint32_t
     kDrawIndexed,
     kDrawUp,
     kDrawIndexedRaw,  // a depth-only redraw: never filtered
+    kHighlight,       // a highlighted figure's draw is next: run the highlight handler
 };
 
 using Device = IDirect3DDevice9;
@@ -135,7 +136,8 @@ bool OnPrimaryTarget()
 }
 TagHandler g_tag_handler{};
 std::atomic<DrawFilter> g_draw_filter{};
-ResetHandler g_reset_handler{};
+// Up to four features clean up before a reset (weather, monster corpses...).
+ResetHandler g_reset_handlers[4]{};
 PresentHandler g_present_handler{};
 // The last fog colour the game set (it keeps it matched to the sky).
 DWORD g_game_fog_colour{0xFF808080U};
@@ -145,6 +147,8 @@ std::atomic<IDirect3DSurface9*> g_depth_to{};
 // Set around btmod's own passes, on the thread drawing them (the worker, while
 // the game thread records the next frame): their states are not the game's.
 thread_local bool t_external_draw{};
+// c0-c3 as the game last set them (SetFigureHighlight replays them grown).
+float g_track_wvp[16]{};
 
 // The render states btmod changes for a moment (depth-only redraws). The game set some of them once at start-up, before these hooks,
 // and its renderer never sets them again, so they are never guessed: a state
@@ -841,11 +845,18 @@ HRESULT __stdcall SetIndices(Device* device, IDirect3DIndexBuffer9* buffer)
     return D3D_OK;
 }
 
+// c0-c3 as last set (a highlighted draw replays them scaled).
+void TrackWvp(UINT start, const float* data, UINT count)
+{
+    for (UINT r = start; r < start + count && r < 4; ++r) std::memcpy(g_track_wvp + r * 4, data + (r - start) * 4, 16);
+}
+
 HRESULT __stdcall SetVsConstantF(Device* device, UINT start, const float* data, UINT count)
 {
     if (!Recording())
     {
         Sync();
+        if (start < 4 && !t_external_draw) TrackWvp(start, data, count);
         return d.set_vs_constant_f(device, start, data, count);
     }
     auto* const w = Reserve(kVsConstantF, 16 + count * 16);
@@ -862,6 +873,7 @@ HRESULT __stdcall SetVsConstantF(Device* device, UINT start, const float* data, 
         MultiplyInPlace(matrix, g_redirect_crop);
         for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) registers[c * 4 + r] = matrix[r * 4 + c];
     }
+    if (start < 4 && !t_external_draw) TrackWvp(start, reinterpret_cast<const float*>(w + 4), count);
     return D3D_OK;
 }
 
@@ -1066,6 +1078,13 @@ void EndDepthOnly(Device* device)
 {
     EmitStateTag(device, kRestoreStatesTag);
 }
+
+// Highlighted figures (SetFigureHighlight): inside a picked figure's draw on
+// the back buffer, with its c0-c3 as last set and its bound on screen.
+FigureQuery g_highlight_query{};
+HighlightHandler g_highlight_handler{};
+int g_in_highlight{};
+float g_highlight_screen[4]{};
 
 // Figure marks: inside the game's skinned draw, on the back buffer.
 bool g_figure_marks{};
@@ -1353,6 +1372,24 @@ void EndPlateMark(Device* device)
     EmitStateTag(device, kRestoreStencilTag);
 }
 
+bool WantsHighlight()
+{
+    // Solid parts only (a figure's glow planes are blended and write no depth).
+    return g_highlight_handler != nullptr && g_in_highlight > 0 && !t_external_draw && OnPrimaryTarget() &&
+        g_track_render[D3DRS_ZWRITEENABLE] == TRUE && g_track_render[D3DRS_ALPHABLENDENABLE] != TRUE;
+}
+
+Highlight MakeHighlight(const DrawCall& call)
+{
+    Highlight highlight{call};
+    std::memcpy(highlight.wvp, g_track_wvp, sizeof(highlight.wvp));
+    highlight.center_x = g_highlight_screen[0];
+    highlight.center_y = g_highlight_screen[1];
+    highlight.half_x = g_highlight_screen[2];
+    highlight.half_y = g_highlight_screen[3];
+    return highlight;
+}
+
 HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, UINT minimum, UINT vertices, UINT start, UINT count)
 {
     ++g_draws;
@@ -1360,6 +1397,12 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     if (!Recording())
     {
         Sync();
+        if (WantsHighlight())
+        {
+            t_external_draw = true;
+            g_highlight_handler(device, MakeHighlight({true, type, base, minimum, vertices, start, count}));
+            t_external_draw = false;
+        }
         if (Filtered(device, {true, type, base, minimum, vertices, start, count})) return D3D_OK;
         return d.draw_indexed(device, type, base, minimum, vertices, start, count);
     }
@@ -1372,6 +1415,13 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     const bool depth_too = !plate_mark && WantsBlendDepth(count);
     const bool mark = WantsFigureMark();
     if (mark) BeginFigureMark(device);
+    if (WantsHighlight())
+    {
+        const Highlight highlight = MakeHighlight({true, type, base, minimum, vertices, start, count});
+        auto* const h = Reserve(kHighlight, 8 + static_cast<std::uint32_t>(sizeof(Highlight)));
+        h[1] = Word(device);
+        std::memcpy(h + 2, &highlight, sizeof(Highlight));
+    }
     auto* const w = Reserve(kDrawIndexed, 32);
     w[1] = Word(device);
     w[2] = type;
@@ -1447,7 +1497,8 @@ HRESULT __stdcall ResetHook(Device* device, D3DPRESENT_PARAMETERS* parameters)
     const bool was_enabled = g_enabled;
     g_enabled = false;
     // With recording off, so whatever it sets on the device happens now.
-    if (g_reset_handler != nullptr) g_reset_handler();
+    for (const ResetHandler handler : g_reset_handlers)
+        if (handler != nullptr) handler();
     const HRESULT result = g.reset(device, parameters);
     // A reset makes a new back buffer.
     IDirect3DSurface9* back{};
@@ -1525,6 +1576,16 @@ void Execute(const std::uint32_t* w, std::uint32_t op)
             g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]);
         break;
     case kDrawIndexedRaw: g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]); break;
+    case kHighlight:
+        if (g_highlight_handler != nullptr)
+        {
+            Highlight highlight;
+            std::memcpy(&highlight, w + 2, sizeof(Highlight));
+            t_external_draw = true;
+            g_highlight_handler(device, highlight);
+            t_external_draw = false;
+        }
+        break;
     default: break;
     }
 }
@@ -1886,6 +1947,12 @@ void SetExternalDraw(bool external)
     t_external_draw = external;
 }
 
+void SetFigureHighlight(FigureQuery query, HighlightHandler handler)
+{
+    g_highlight_handler = handler;
+    g_highlight_query = query;
+}
+
 void SetBlendDepth(bool on)
 {
     g_blend_depth = on;
@@ -1942,7 +2009,15 @@ HRESULT DrawUnfiltered(IDirect3DDevice9* device, const DrawCall& call)
 
 void SetResetHandler(ResetHandler handler)
 {
-    g_reset_handler = handler;
+    for (ResetHandler& slot : g_reset_handlers)
+    {
+        if (slot == handler) return;
+        if (slot == nullptr)
+        {
+            slot = handler;
+            return;
+        }
+    }
 }
 
 void SetPresentHandler(PresentHandler handler)
@@ -2367,6 +2442,24 @@ void DrawFigurePart(Original original, std::uint8_t* renderer, void* geometry, A
     impostor.rendered = true;
 }
 
+// Whether this figure part belongs to a highlighted figure (SetFigureHighlight);
+// keeps its bound on screen for the draws inside.
+bool HighlightPart(std::uint8_t* renderer, void* geometry)
+{
+    if (g_highlight_query == nullptr || geometry == nullptr || !OnPrimaryTarget()) return false;
+    if (g_setup_frame != g_frame) SetUpFrame(renderer);
+    const int figure = FigureOfGeometry(Word(geometry));
+    if (figure <= 0 || figure >= kMaxFigures || !g_highlight_query(figure)) return false;
+    const std::uint8_t* const root = FigureRootTable()[figure];
+    Projected p;
+    if (root == nullptr || !Project(renderer, root, p)) return false;
+    g_highlight_screen[0] = p.x;
+    g_highlight_screen[1] = p.y;
+    g_highlight_screen[2] = p.half_x;
+    g_highlight_screen[3] = p.half_y;
+    return true;
+}
+
 void __fastcall SkinnedDrawHook(std::uint8_t* renderer, void*, void* geometry, void* data, void* skin, void* state, void* bound)
 {
     probe::Scope probe_scope(probe::kSkinnedDraw);
@@ -2375,6 +2468,12 @@ void __fastcall SkinnedDrawHook(std::uint8_t* renderer, void*, void* geometry, v
         InFigure() { ++g_in_figure; }
         ~InFigure() { --g_in_figure; }
     } in_figure;
+    struct InHighlight
+    {
+        bool on;
+        explicit InHighlight(bool picked) : on(picked) { if (on) ++g_in_highlight; }
+        ~InHighlight() { if (on) --g_in_highlight; }
+    } in_highlight(HighlightPart(renderer, geometry));
     DrawFigurePart(reinterpret_cast<void(__fastcall*)(std::uint8_t*, void*, void*, void*, void*, void*, void*)>(g_skinned_draw), renderer, geometry, data, skin, state, bound);
 }
 
@@ -2412,7 +2511,10 @@ void __fastcall RigidDrawHook(std::uint8_t* renderer, void*, void* geometry, voi
         part = figure > 0 && figure < kMaxFigures;
     }
     if (part) ++g_in_figure;
+    const bool highlight = HighlightPart(renderer, geometry);
+    if (highlight) ++g_in_highlight;
     DrawFigurePart(reinterpret_cast<void(__fastcall*)(std::uint8_t*, void*, void*, void*, void*, void*, void*, void*)>(g_rigid_draw), renderer, geometry, a, b, c, e, f);
+    if (highlight) --g_in_highlight;
     if (part) --g_in_figure;
 }
 

@@ -16,11 +16,14 @@
 //   shared startup below installs for either export: weather works with the
 //   resizable Stats panel off (it used to need it, and players who turned the
 //   panel off lost weather, trees and water without a word).
+// - BtuiStartMonsterCorpses: a monster's body stays on the ground and
+//   answers a right-click (btmod/monster_corpse_win.cpp).
 #include "character_select_win.h"
 #include "legacy_icons_win.h"
 #include "stats_window_scale_win.h"
 
 #include "btmod/d3d_queue.h"
+#include "btmod/monster_corpse.h"
 #include "btmod/stability.h"
 #include "btmod/water.h"
 #include "btmod/weather.h"
@@ -213,6 +216,22 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartWeather()
     btmod::water::Install(&Log);
     // Their D3D worker, when the Stats panel didn't already start it.
     StartGraphics();
+}
+
+// Called once by the launcher's entry hook, on the game's main thread before
+// its own startup code runs: a named monster's body stays on the ground and
+// answers a right-click (the server sends the body; see btmod/monster_corpse.h).
+extern "C" __declspec(dllexport) void WINAPI BtuiStartMonsterCorpses()
+{
+    static std::atomic_bool started{};
+    if (started.exchange(true)) return;
+    const MH_STATUS status = MH_Initialize();
+    if (status != MH_OK && status != MH_ERROR_ALREADY_INITIALIZED)
+    {
+        Log(L"Monster corpses: MinHook unavailable.");
+        return;
+    }
+    btmod::monster_corpse::Install(&Log);
 }
 
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)

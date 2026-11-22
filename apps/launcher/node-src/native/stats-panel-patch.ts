@@ -19,6 +19,7 @@ export const STATS_PANEL_START_EXPORT = "_BtuiStartStatsPanel@0";
 export const CHARACTER_SELECT_START_EXPORT = "_BtuiStartCharacterSelect@0";
 export const LEGACY_ICONS_START_EXPORT = "_BtuiStartLegacyIcons@0";
 export const WEATHER_START_EXPORT = "_BtuiStartWeather@0";
+export const MONSTER_CORPSES_START_EXPORT = "_BtuiStartMonsterCorpses@0";
 
 /**
  * The entry point's first seven bytes, which the hook moves into the stub:

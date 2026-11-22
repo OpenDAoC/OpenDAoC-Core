@@ -123,3 +123,19 @@ data	SunLight	0x020892c8				the sun, an NiDirectionalLight: world direction the 
 data	Lighting	0x00f50b58				lighting block: fog colour, start, end, ambient, sun
 fn	LineOfSight	0x00465b4b	6		int __cdecl(float x1, float y1, float z1, float x2, float y2, float z2)	client line of sight between two world points (render space, up is -z); returns a bool in AL (mask 0xFF): 1 = clear, 0 = blocked or no scene; used for the server's 0xD0 CheckLOS
 data	LosPicker	0x00c92efc				the scene picker LineOfSight uses (null: no zone loaded)
+# Monster corpses (btmod monster corpses: a monster's body stays on the ground and can be right-clicked)
+data	ObjectCount	0x00aa4c5c				number of object slots in use (indices 0..count-1 for ObjectAt)
+fn	ObjectAt	0x00435afa	6			object slot by index: ECX = index, returns the object in EAX (a dummy for a bad index); kind +0xda6 (0 player, 2 NPC, 4 ?, 7 corpse), in use +0x1946, server object id +0x1a48, corpse timer ms +0x1838, figure +0x1764
+fn	ObjectIndexById	0x0041174d	6		int __cdecl(unsigned object_id)	index of the object with this server id, -1 if none; skips kinds 4 and 7 (corpses)
+fn	ObjectDelete	0x00431a09	6		void __cdecl(int index)	removes an object slot at once (no fade)
+call	RemoveObjectCall	0x004109f3	5	0x004169f1		0xA2 RemoveObject in the packet dispatcher: EAX = payload (id, type shorts byteswapped), dispatcher frame EBP: packet length [ebp+0x18]; type 0 on an NPC turns it into a client-only corpse (kind 7, id zeroed, 20 s timer) via 0x4317fa
+fn	NpcCreatePacket	0x00414159	6		void __cdecl(const unsigned short* payload)	0xDA NPCCreate handler; payload +0 = server id (already byteswapped)
+fn	ObjectTick	0x00432c60	6		void __cdecl(int index)	per object per frame (object loop 0x42fcce), for every slot in use; the corpse timer 0x432e22 runs after it, only while +0x1838 is set (a corpse sinks in its last 3 s and goes at 0)
+code	RightClickPlayerKind	0x0043c15e	9			cmp word [eax+0xda6],bx (0 = player); jne 0x43c1ba: right-click on the picked object (EAX), kind 0 branch selects it and sends 0x7A interact; 0x43c167 = select+interact, 0x43c1ba = nothing
+fn	CorpseFromNpc	0x004317fa	6		void __cdecl(int index)	turns a dead NPC (kind 2 with a figure) into the client-only corpse: kind 7, id zeroed, timer 20000, death pose; RemoveObject plays the monster's death sound (monster sounds slot 4) just before calling it
+fn	WorldPick	0x00465fbd	6			what lies under a screen point: ECX = x, EAX = y (window client pixels), then cdecl (self figure, self figure, int* kind out, int* flag out, mount figure, mount figure, flags 0); returns a figure id when kind is 1 (find the object whose +0x1764 matches), the click handler 0x43b02c uses it
+fn	UiHitTest	0x0047fb2f	6		void __cdecl(int x, int y, int* control, int* window)	UI window/control under a point in UI space (x * UiWidth / WindowWidth); *window != 0 when a window is there
+data	WindowWidth	0x0167be68				window client width in pixels (UI space conversion: UiWidth * x / WindowWidth)
+data	WindowHeight	0x0167be6c				window client height in pixels
+data	ArrowCursor	0x00aa5a6c				HCURSOR of arrow.cur, the normal pointer (SetCursor; the window class cursor is 0, so a SetCursor sticks until the game sets another)
+call	ObjectLoopCall	0x00443715	5	0x0042fcce		the world loop's one call of the object loop (push [0x104a7f0] before it): a once-per-frame point between frames, with the scene complete (monster corpses pick under the mouse here; ObjectLoop's entry is hooked by stability)

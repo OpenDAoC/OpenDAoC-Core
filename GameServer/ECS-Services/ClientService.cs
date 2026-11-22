@@ -1047,6 +1047,10 @@ namespace DOL.GS
 
         private static void UpdateObjectForPlayerInternal(GamePlayer player, GameObject gameObject, bool udp = true)
         {
+            // [BT] Never for a monster's body (see UpdateNpcs).
+            if (gameObject is MonsterCorpse)
+                return;
+
             player.Out.SendObjectUpdate(gameObject, udp);
             OnObjectCreateOrUpdateForPlayer(player, gameObject);
         }
@@ -1088,6 +1092,11 @@ namespace DOL.GS
 
             if (npc.Inventory != null)
                 player.Out.SendLivingEquipmentUpdate(npc);
+
+            // [BT] A monster's body: removed as dead right away, which lays it down
+            // (btmod monster corpses keep it, with its id, for the seconds it has left).
+            if (npc is MonsterCorpse)
+                player.Out.SendObjectRemove(npc);
 
             // Dirty fix preventing the client from losing its target when its a NPC.
             if (player.TargetObject == npc)
@@ -1211,6 +1220,10 @@ namespace DOL.GS
             {
                 if (!npcUpdateCache.TryGetValue(npcInRange, out CachedNpcValues cachedNpcValues))
                     CreateNpcForPlayerInternal(player, npcInRange);
+                // [BT] A body lying on the ground is a client-side corpse: position updates would
+                // miss it (the client's id lookup skips corpses) and make it ask for the NPC again.
+                else if (npcInRange is MonsterCorpse)
+                    continue;
                 else if (GameServiceUtils.ShouldTick(cachedNpcValues.LastUpdateTime + Properties.WORLD_NPC_UPDATE_INTERVAL))
                 {
                     if (npcInRange is GameSiegeBuildSite)

@@ -28,7 +28,7 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&dig", ePrivLevel.Player, "View loot from the last monster you killed", "/dig")]
+    [CmdAttribute("&dig", ePrivLevel.Player, "Dig through a monster's remains: its possible loot, and it goes into your bestiary (target its body, or the last monster you killed)", "/dig")]
     public class DigCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -39,6 +39,13 @@ namespace DOL.GS.Commands
 
             if (player == null)
                 return;
+
+            // [BT] A body on the ground, targeted: dig through that one (as right-clicking it does).
+            if (player.TargetObject is MonsterCorpse targetedBody && targetedBody.IsVisibleTo(player))
+            {
+                targetedBody.Interact(player);
+                return;
+            }
 
             // Check if player has killed a monster recently
             string lastMobKill = player.TempProperties.GetProperty<string>("last_mob_kill");
@@ -53,6 +60,16 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage("You are too far away from your last mob kill.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
+            StartDig(player, lastMobKill, player.TempProperties.GetProperty<string>("last_mob_kill_name"));
+        }
+
+        /// <summary>
+        /// Digs through the remains of a monster with this loot list: the same as /dig after killing it.
+        /// Used by /dig and by right-clicking a monster's body (MonsterCorpse): digging a body adds
+        /// its species to the player's bestiary, and the bodies of that species sink for them.
+        /// </summary>
+        public static void StartDig(GamePlayer player, string lootListId, string mobName, MonsterCorpse body = null)
+        {
             // Check if player is already digging
             if (player.TempProperties.GetProperty<ECSGameTimer>("dig_timer") != null)
             {
@@ -67,7 +84,11 @@ namespace DOL.GS.Commands
             
             ECSGameTimer digTimer = new ECSGameTimer(player, new ECSGameTimer.ECSTimerCallback(DigTimerCallback), 3000);
             player.TempProperties.SetProperty("dig_timer", digTimer);
-            player.TempProperties.SetProperty("dig_loot_list", lastMobKill);
+            player.TempProperties.SetProperty("dig_loot_list", lootListId);
+            player.TempProperties.SetProperty("dig_mob_name", mobName);
+
+            if (body != null)
+                player.TempProperties.SetProperty("dig_body", body);
         }
 
         /// <summary>
@@ -84,7 +105,11 @@ namespace DOL.GS.Commands
 
             // Get the loot list ID
             string lootListId = player.TempProperties.GetProperty<string>("dig_loot_list");
+            string mobName = player.TempProperties.GetProperty<string>("dig_mob_name");
+            MonsterCorpse body = player.TempProperties.GetProperty<MonsterCorpse>("dig_body");
             player.TempProperties.RemoveProperty("dig_loot_list");
+            player.TempProperties.RemoveProperty("dig_mob_name");
+            player.TempProperties.RemoveProperty("dig_body");
 
             if (string.IsNullOrEmpty(lootListId))
             {
@@ -93,23 +118,36 @@ namespace DOL.GS.Commands
             }
 
             // Show the loot window
-            if (ShowLootWindow(player, lootListId))
+            if (ShowLootWindow(player, lootListId, mobName))
+            {
                 QuestDirectorNpcBehaviorService.Progress(player, new QuestDirectorObjectiveSignal("use-command", "dig"));
+
+                // [BT] Digging a body discovers its species. Then this body, and any other of the
+                // species in sight, sinks into the ground for this player (others still see them).
+                if (body != null)
+                {
+                    Bestiary.Discover(player, body.Name);
+                    body.SinkFor(player);
+                    MonsterCorpse.SinkAllFor(player, body.Name);
+                }
+            }
             return 0;
         }
 
         /// <summary>
         /// Shows the loot window to the player. Returns true when the window was shown.
         /// </summary>
-        private static bool ShowLootWindow(GamePlayer player, string lootListId)
+        private static bool ShowLootWindow(GamePlayer player, string lootListId, string mobName)
         {
             try
             {
                 // Get the loot templates for this loot list
-                var lootTemplates = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId).Values.ToList();
+                // Either source may have nothing for this list (null).
+                var lootTemplates = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId)?.Values.ToList() ?? new List<DbLootTemplate>();
 
                 var staticLoot = LootGeneratorTemplate.GetLootTemplatesForName(lootListId);
-                lootTemplates.AddRange(staticLoot);
+                if (staticLoot != null)
+                    lootTemplates.AddRange(staticLoot);
 
                 List<string> lootInfo = new List<string>();
                 lootInfo.Add("This shows the possible loot from the creature you killed.");
@@ -145,9 +183,6 @@ namespace DOL.GS.Commands
                 // Check if mob is rare and can drop exploration kill items
                 if (Properties.MOB_DEATH_TRACKING_ENABLED)
                 {
-                    
-                    // Get the mob name that was stored when killed
-                    string mobName = player.TempProperties.GetProperty<string>("last_mob_kill_name");
                     
                     if (!string.IsNullOrEmpty(mobName))
                     {

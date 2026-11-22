@@ -882,6 +882,8 @@ namespace DOL.GS.PacketHandler
 
 			if (obj is GamePlayer)
 				oType = 2;
+			else if (obj is MonsterCorpse)
+				oType = 0; // [BT] always dead (its first create goes out before its health is set)
 			else if (obj is GameNPC npc)
 				oType = npc.Health > 0 ? 1 : 0;
 
@@ -891,6 +893,31 @@ namespace DOL.GS.PacketHandler
 			{
 				pak.WriteShort(obj.ObjectID);
 				pak.WriteShort((ushort) oType);
+
+				// [BT] Monster bodies (btmod monster corpses; stock clients read only the
+				// first 4 bytes). "BTNC" + seconds: lay this body down and keep it (0 = its
+				// time is up, or this player dug through it). "BTNR": this monster's body was
+				// just laid down in its place.
+				if (obj is MonsterCorpse corpse)
+				{
+					// Gone for this player once they dug it or have the species in their bestiary.
+					bool staying = corpse.ObjectState == GameObject.eObjectState.Active &&
+						(m_gameClient.Player == null || corpse.IsVisibleTo(m_gameClient.Player));
+					pak.WriteByte((byte) 'B');
+					pak.WriteByte((byte) 'T');
+					pak.WriteByte((byte) 'N');
+					pak.WriteByte((byte) 'C');
+					pak.WriteShort(staying ? corpse.SecondsLeft : (ushort) 0);
+				}
+				else if (obj is GameNPC replaced && replaced.IsReplacedByMonsterCorpseFor(m_gameClient.Player))
+				{
+					pak.WriteByte((byte) 'B');
+					pak.WriteByte((byte) 'T');
+					pak.WriteByte((byte) 'N');
+					pak.WriteByte((byte) 'R');
+					pak.WriteShort(0);
+				}
+
 				SendTCP(pak);
 			}
 		}

@@ -1566,6 +1566,12 @@ namespace DOL.GS.ServerProperties
 		public static int SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL;
 
 		/// <summary>
+		/// How long a monster's body stays on the ground after it dies
+		/// </summary>
+		[ServerProperty("world", "monster_corpse_duration", "Seconds a monster's body stays on the ground after death, for players who have not discovered its species in their bestiary (never longer than its respawn); right-clicking it digs through it like /dig and discovers the species. 0 = no bodies.", 120)]
+		public static int MONSTER_CORPSE_DURATION;
+
+		/// <summary>
 		/// Weapon damage cap for epic encounters that use melee weapons
 		/// </summary>
 		[ServerProperty("npc", "set_epic_encounter_weapon_damage_cap", "Maximum damage cap multipler for epic encounters that use melee weapons", 1.5)]

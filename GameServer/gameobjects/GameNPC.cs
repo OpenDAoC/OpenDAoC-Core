@@ -3027,6 +3027,11 @@ namespace DOL.GS
             return list;
 		}
 		private bool m_isNamed = false;
+		private MonsterCorpse m_monsterCorpse;
+
+		/// <summary>[BT] This monster died and this player sees its body lying in its place.</summary>
+		public bool IsReplacedByMonsterCorpseFor(GamePlayer player) =>
+			m_monsterCorpse is { ObjectState: eObjectState.Active } corpse && player != null && corpse.IsVisibleTo(player);
 		public virtual string GetFirstKillTrackingKey(GamePlayer player) => Name;
 
 		public virtual bool IsNamed
@@ -4617,6 +4622,12 @@ namespace DOL.GS
 
 			ClearXPGainers();
 			LastKilledTime = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds();
+
+			// [BT] Monsters leave a body on the ground for players who have not discovered them in
+			// their bestiary yet (spawned before this NPC leaves the world so clients see both models
+			// fall together).
+			m_monsterCorpse = MonsterCorpse.TrySpawnFor(this);
+
 			Delete();
 			TempProperties.RemoveAllProperties();
 			StartRespawn();
@@ -4980,6 +4991,13 @@ namespace DOL.GS
 
             if (IsAlive || ObjectState == eObjectState.Active)
 				return 0;
+
+			// [BT] Clear this monster's body before it stands up again.
+			MonsterCorpse corpse = m_monsterCorpse;
+			m_monsterCorpse = null;
+
+			if (corpse?.ObjectState == eObjectState.Active)
+				corpse.Delete();
 
 			var savedEchoCamp = EchoCamp; // save before clearing — restore after AddToWorld if camp is still active
 			EchoCamp = null;

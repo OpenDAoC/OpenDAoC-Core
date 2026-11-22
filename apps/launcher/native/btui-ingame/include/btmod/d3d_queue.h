@@ -120,11 +120,27 @@ using DrawFilter = bool (*)(IDirect3DDevice9* device, const DrawCall& call);
 void SetDrawFilter(DrawFilter filter);
 // Draws the call as given, unfiltered (for a filter that changed the state).
 HRESULT DrawUnfiltered(IDirect3DDevice9* device, const DrawCall& call);
+// Highlighted figures: every solid draw of a figure the query picks (game
+// thread, figure = the object's +0x1764) gets the handler called right before
+// it, on the device thread, with the game's state for that draw bound. wvp is
+// the draw's c0-c3 (transpose(world * view * projection)); center/half are the
+// figure's bound on screen in NDC. The handler draws what it likes and must put
+// back every state it changes. Needs InstallImpostors (its figure draw hooks).
+struct Highlight
+{
+    DrawCall call;
+    float wvp[16];
+    float center_x, center_y, half_x, half_y;
+};
+using FigureQuery = bool (*)(int figure);
+using HighlightHandler = void (*)(IDirect3DDevice9* device, const Highlight& highlight);
+void SetFigureHighlight(FigureQuery query, HighlightHandler handler);
 // The game's lights 0..n-1 as the device has them (GetLight does not answer
 // on this device). Only valid on the device thread, inside a draw filter.
 int DeviceLights(const D3DLIGHT9** lights, const BOOL** enabled);
 
 // Runs before the device is reset (free state blocks and default-pool resources).
+// Each feature adds its own (up to four).
 using ResetHandler = void (*)();
 void SetResetHandler(ResetHandler handler);
 

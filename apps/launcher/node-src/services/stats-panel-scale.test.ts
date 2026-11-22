@@ -4,10 +4,12 @@ import test from "node:test";
 import {
   CHARACTER_SELECT_START_EXPORT,
   LEGACY_ICONS_START_EXPORT,
+  MONSTER_CORPSES_START_EXPORT,
   STATS_PANEL_START_EXPORT,
   WEATHER_START_EXPORT,
 } from "../native/stats-panel-patch.ts";
 import {
+  monsterCorpsesAllowed,
   resolveStatsPanelDll,
   statsPanelScaleAllowed,
   statsPanelStartExports,
@@ -36,7 +38,10 @@ test("the stats panel DLL comes from the in-game UI runtime when enabled", () =>
     resolveStatsPanelDll(
       { statsPanelScaleEnabled: false, weatherEffectsEnabled: false },
       runtime,
-      { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
+      {
+        BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1",
+        BT_LAUNCHER_DISABLE_MONSTER_CORPSES: "1",
+      },
       always,
     ),
     undefined,
@@ -79,7 +84,11 @@ test("the recovery switch turns the stats panel off", () => {
   assert.equal(statsPanelScaleAllowed(true, environment), false);
   assert.deepEqual(
     statsPanelStartExports({ statsPanelScaleEnabled: true }, environment),
-    [CHARACTER_SELECT_START_EXPORT, WEATHER_START_EXPORT],
+    [
+      CHARACTER_SELECT_START_EXPORT,
+      WEATHER_START_EXPORT,
+      MONSTER_CORPSES_START_EXPORT,
+    ],
   );
 });
 
@@ -90,24 +99,34 @@ test("each runtime patch that is on gets its start export", () => {
       STATS_PANEL_START_EXPORT,
       CHARACTER_SELECT_START_EXPORT,
       WEATHER_START_EXPORT,
+      MONSTER_CORPSES_START_EXPORT,
     ],
   );
   assert.deepEqual(
     statsPanelStartExports({ statsPanelScaleEnabled: false }, {}),
-    [CHARACTER_SELECT_START_EXPORT, WEATHER_START_EXPORT],
+    [
+      CHARACTER_SELECT_START_EXPORT,
+      WEATHER_START_EXPORT,
+      MONSTER_CORPSES_START_EXPORT,
+    ],
   );
   assert.deepEqual(
     statsPanelStartExports(
       { statsPanelScaleEnabled: true },
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
     ),
-    [STATS_PANEL_START_EXPORT, WEATHER_START_EXPORT],
+    [
+      STATS_PANEL_START_EXPORT,
+      WEATHER_START_EXPORT,
+      MONSTER_CORPSES_START_EXPORT,
+    ],
   );
   assert.deepEqual(
     statsPanelStartExports(
       { statsPanelScaleEnabled: false, weatherEffectsEnabled: false },
       {
         BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1",
+        BT_LAUNCHER_DISABLE_MONSTER_CORPSES: "1",
       },
     ),
     [],
@@ -120,7 +139,11 @@ test("legacy icons are on only when the player turns them on", () => {
       { statsPanelScaleEnabled: true, weatherEffectsEnabled: false },
       {},
     ),
-    [STATS_PANEL_START_EXPORT, CHARACTER_SELECT_START_EXPORT],
+    [
+      STATS_PANEL_START_EXPORT,
+      CHARACTER_SELECT_START_EXPORT,
+      MONSTER_CORPSES_START_EXPORT,
+    ],
   );
   assert.deepEqual(
     statsPanelStartExports(
@@ -131,7 +154,7 @@ test("legacy icons are on only when the player turns them on", () => {
       },
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
     ),
-    [LEGACY_ICONS_START_EXPORT],
+    [LEGACY_ICONS_START_EXPORT, MONSTER_CORPSES_START_EXPORT],
   );
   // Legacy icons alone still need the DLL.
   assert.equal(
@@ -175,6 +198,25 @@ test("weather effects are on by default, with or without the stats panel", () =>
       { statsPanelScaleEnabled: true, weatherEffectsEnabled: true },
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
     ),
-    [STATS_PANEL_START_EXPORT, WEATHER_START_EXPORT],
+    [
+      STATS_PANEL_START_EXPORT,
+      WEATHER_START_EXPORT,
+      MONSTER_CORPSES_START_EXPORT,
+    ],
+  );
+});
+
+test("monster corpses are always on, with a recovery switch", () => {
+  assert.equal(monsterCorpsesAllowed({}), true);
+  assert.equal(
+    monsterCorpsesAllowed({ BT_LAUNCHER_DISABLE_MONSTER_CORPSES: "1" }),
+    false,
+  );
+  assert.deepEqual(
+    statsPanelStartExports(
+      { statsPanelScaleEnabled: false, weatherEffectsEnabled: false },
+      { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
+    ),
+    [MONSTER_CORPSES_START_EXPORT],
   );
 });

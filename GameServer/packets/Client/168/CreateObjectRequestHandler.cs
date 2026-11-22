@@ -25,6 +25,11 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (obj == null || !client.Player.IsWithinRadius(obj, WorldMgr.VISIBILITY_DISTANCE))
                 return;
 
+            // [BT] A monster's body is a corpse on the client, which its id lookup skips:
+            // creating it again would make it fall again.
+            if (obj is MonsterCorpse)
+                return;
+
             ClientService.CreateObjectForPlayer(client.Player, obj);
         }
     }

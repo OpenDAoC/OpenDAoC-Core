@@ -616,6 +616,8 @@ namespace DOL.Database.Handlers
                 return MySqlDbType.Double;
             if (typeof(double).IsAssignableFrom(type))
                 return MySqlDbType.Double;
+            if (type == typeof(byte[]))
+                return MySqlDbType.Blob;
             if (typeof(object).IsAssignableFrom(type)) // [BT]
                 return MySqlDbType.JSON;
 

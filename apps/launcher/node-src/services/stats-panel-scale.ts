@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   CHARACTER_SELECT_START_EXPORT,
   LEGACY_ICONS_START_EXPORT,
+  MONSTER_CORPSES_START_EXPORT,
   STATS_PANEL_START_EXPORT,
   WEATHER_START_EXPORT,
 } from "../native/stats-panel-patch.ts";
@@ -21,6 +22,9 @@ import {
 //   the player's setting decides, on by default, with or without the
 //   resizable Stats panel (the DLL starts their D3D worker either way);
 //   BT_LAUNCHER_DISABLE_WEATHER=1 turns them off.
+// - Monster corpses (a monster's body stays on the ground and answers a
+//   right-click; the server sends the body): always on;
+//   BT_LAUNCHER_DISABLE_MONSTER_CORPSES=1 turns it off.
 // The switches are for recovery or comparison with the stock client.
 // BTUI_STATS_PANEL_DEV_DLL points at a locally built DLL instead of the
 // runtime's. Changes apply at the next start.
@@ -44,6 +48,12 @@ export function weatherEffectsAllowed(
     settings.weatherEffectsEnabled !== false &&
     environment.BT_LAUNCHER_DISABLE_WEATHER !== "1"
   );
+}
+
+export function monsterCorpsesAllowed(
+  environment: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return environment.BT_LAUNCHER_DISABLE_MONSTER_CORPSES !== "1";
 }
 
 export function characterSelectPatchAllowed(
@@ -76,6 +86,9 @@ export function statsPanelStartExports(
       : []),
     ...(weatherEffectsAllowed(settings, environment)
       ? [WEATHER_START_EXPORT]
+      : []),
+    ...(monsterCorpsesAllowed(environment)
+      ? [MONSTER_CORPSES_START_EXPORT]
       : []),
   ];
 }

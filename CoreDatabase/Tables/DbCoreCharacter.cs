@@ -9,6 +9,14 @@ namespace DOL.Database
 	[DataTable(TableName = "DOLCharacters")]
 	public class DbCoreCharacter : DataObject
 	{
+		private byte[] m_bestiary;
+		[DataElement(AllowDbNull = true)]
+		public byte[] Bestiary
+		{
+			get => m_bestiary;
+			set { m_bestiary = value; Dirty = true; }
+		}
+
 		private string m_accountName;
 		private int m_accountSlot;
 		private byte m_specSwapId;

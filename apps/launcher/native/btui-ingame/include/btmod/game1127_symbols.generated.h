@@ -325,5 +325,56 @@ inline constexpr FunctionSymbol LineOfSight{"LineOfSight", 0x00465b4bU, {0x55, 0
 // the scene picker LineOfSight uses (null: no zone loaded)
 inline constexpr DataSymbol LosPicker{"LosPicker", 0x00c92efcU};
 
+// number of object slots in use (indices 0..count-1 for ObjectAt)
+inline constexpr DataSymbol ObjectCount{"ObjectCount", 0x00aa4c5cU};
+
+// object slot by index: ECX = index, returns the object in EAX (a dummy for a bad index); kind +0xda6 (0 player, 2 NPC, 4 ?, 7 corpse), in use +0x1946, server object id +0x1a48, corpse timer ms +0x1838, figure +0x1764
+inline constexpr FunctionSymbol ObjectAt{"ObjectAt", 0x00435afaU, {0x85, 0xc9, 0x7c, 0x16, 0x81, 0xf9}, 6};
+
+// index of the object with this server id, -1 if none; skips kinds 4 and 7 (corpses)
+using ObjectIndexByIdFn = int(__cdecl*)(unsigned object_id);
+inline constexpr FunctionSymbol ObjectIndexById{"ObjectIndexById", 0x0041174dU, {0x56, 0x33, 0xf6, 0x39, 0x35, 0x5c}, 6};
+
+// removes an object slot at once (no fade)
+using ObjectDeleteFn = void(__cdecl*)(int index);
+inline constexpr FunctionSymbol ObjectDelete{"ObjectDelete", 0x00431a09U, {0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24}, 6};
+
+// 0xA2 RemoveObject in the packet dispatcher: EAX = payload (id, type shorts byteswapped), dispatcher frame EBP: packet length [ebp+0x18]; type 0 on an NPC turns it into a client-only corpse (kind 7, id zeroed, 20 s timer) via 0x4317fa
+inline constexpr CallSiteSymbol RemoveObjectCall{"RemoveObjectCall", 0x004109f3U, 0x004169f1U, {0xe8, 0xf9, 0x5f, 0x00, 0x00}, 5};
+
+// 0xDA NPCCreate handler; payload +0 = server id (already byteswapped)
+using NpcCreatePacketFn = void(__cdecl*)(const unsigned short* payload);
+inline constexpr FunctionSymbol NpcCreatePacket{"NpcCreatePacket", 0x00414159U, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x70}, 6};
+
+// per object per frame (object loop 0x42fcce), for every slot in use; the corpse timer 0x432e22 runs after it, only while +0x1838 is set (a corpse sinks in its last 3 s and goes at 0)
+using ObjectTickFn = void(__cdecl*)(int index);
+inline constexpr FunctionSymbol ObjectTick{"ObjectTick", 0x00432c60U, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c}, 6};
+
+// cmp word [eax+0xda6],bx (0 = player); jne 0x43c1ba: right-click on the picked object (EAX), kind 0 branch selects it and sends 0x7A interact; 0x43c167 = select+interact, 0x43c1ba = nothing
+inline constexpr CodeSymbol RightClickPlayerKind{"RightClickPlayerKind", 0x0043c15eU, {0x66, 0x39, 0x98, 0xa6, 0x0d, 0x00, 0x00, 0x75, 0x53}, 9};
+
+// turns a dead NPC (kind 2 with a figure) into the client-only corpse: kind 7, id zeroed, timer 20000, death pose; RemoveObject plays the monster's death sound (monster sounds slot 4) just before calling it
+using CorpseFromNpcFn = void(__cdecl*)(int index);
+inline constexpr FunctionSymbol CorpseFromNpc{"CorpseFromNpc", 0x004317faU, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c}, 6};
+
+// what lies under a screen point: ECX = x, EAX = y (window client pixels), then cdecl (self figure, self figure, int* kind out, int* flag out, mount figure, mount figure, flags 0); returns a figure id when kind is 1 (find the object whose +0x1764 matches), the click handler 0x43b02c uses it
+inline constexpr FunctionSymbol WorldPick{"WorldPick", 0x00465fbdU, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x10}, 6};
+
+// UI window/control under a point in UI space (x * UiWidth / WindowWidth); *window != 0 when a window is there
+using UiHitTestFn = void(__cdecl*)(int x, int y, int* control, int* window);
+inline constexpr FunctionSymbol UiHitTest{"UiHitTest", 0x0047fb2fU, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c}, 6};
+
+// window client width in pixels (UI space conversion: UiWidth * x / WindowWidth)
+inline constexpr DataSymbol WindowWidth{"WindowWidth", 0x0167be68U};
+
+// window client height in pixels
+inline constexpr DataSymbol WindowHeight{"WindowHeight", 0x0167be6cU};
+
+// HCURSOR of arrow.cur, the normal pointer (SetCursor; the window class cursor is 0, so a SetCursor sticks until the game sets another)
+inline constexpr DataSymbol ArrowCursor{"ArrowCursor", 0x00aa5a6cU};
+
+// the world loop's one call of the object loop (push [0x104a7f0] before it): a once-per-frame point between frames, with the scene complete (monster corpses pick under the mouse here; ObjectLoop's entry is hooked by stability)
+inline constexpr CallSiteSymbol ObjectLoopCall{"ObjectLoopCall", 0x00443715U, 0x0042fcceU, {0xe8, 0xb4, 0xc5, 0xfe, 0xff}, 5};
+
 }  // namespace sym
 }  // namespace btmod::game1127
