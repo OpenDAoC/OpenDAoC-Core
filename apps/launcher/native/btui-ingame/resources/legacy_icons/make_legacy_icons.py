@@ -303,14 +303,12 @@ PICTURE_SHEETS = (
 ).split()
 
 
-def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: Path) -> tuple[list[tuple[str, int]], list[tuple[int, int]], list[tuple[int, int, str]]]:
-    """Spells SI never had (custom_icons.json) get the picture the cata+
-    client's classic icon set draws for them: client spells.csv id -> icons.csv
-    row -> baseIconId -> that cell of icons/classic/<sheet>.bmp, as it is (the
-    classic pictures have their frames painted in; the modern tier border is
-    not added). Packed, one cell per distinct picture, into 24-bit BT<n>.bmp.
-    Returns the sheets, (icon, cell) and (client spell id, icon, name); these
-    icons are numbered from 2200."""
+def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: Path, si_heals) -> tuple[list[tuple[str, int]], list[tuple[int, int]], list[tuple[int, int, str]]]:
+    """Pack explicit spell pictures from the later client's classic icon sheets.
+    Resolve each spell to its base picture and apply the optional SI rank frame.
+    Return the sheet dimensions, packed cells, and spell-to-icon assignments.
+    Custom icon IDs start at 2200.
+    """
     from PIL import Image  # only needed here
 
     spell_rows = client_table(client["spells.csv"], 1 << 30)
@@ -318,7 +316,8 @@ def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: 
                if len(row) > 2 and row[0].strip().isdigit()}
     files = {p.stem.upper(): p for p in classic.iterdir() if p.suffix.lower() == ".bmp"}
     entries = json.loads(CUSTOM.read_text(encoding="utf8")) if CUSTOM.exists() else []
-    order: dict[int, int] = {}  # baseIconId -> index
+    frame_columns = {"neutral": 5, "green": 6, "blue": 7, "yellow": 8, "purple": 9}
+    order: dict[tuple[int, str | None], int] = {}  # (base picture, optional SI frame) -> index
     spells: dict[int, tuple[int, str]] = {}
     for entry in entries:
         if entry["icon"] not in spell_rows:
@@ -329,7 +328,7 @@ def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: 
         if sheet not in files:
             raise SystemExit(f"spell {entry['spellId']} ({entry['name']}): icons.csv row {row} draws picture {base}, "
                              f"which has no classic version in {classic}")
-        spells[entry["icon"]] = (SI_ICONS + order.setdefault(base, len(order)), entry["name"])
+        spells[entry["icon"]] = (SI_ICONS + order.setdefault((base, entry.get("frame")), len(order)), entry["name"])
     bases = list(order)
     out_sheets: list[tuple[str, int]] = []
     cells: list[tuple[int, int]] = []
@@ -338,12 +337,19 @@ def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: 
         chunk = bases[start:start + 100]
         index = first_sheet + len(out_sheets)
         rows = [b""] * (((len(chunk) + 9) // 10) * 32)
-        for cell, base in enumerate(chunk):
+        for cell, (base, frame) in enumerate(chunk):
             sheet = PICTURE_SHEETS[base // 100]
             if sheet not in opened:
                 opened[sheet] = Image.open(files[sheet]).convert("RGB")
             x, y = base % 10 * 32, base % 100 // 10 * 32
-            rgb = opened[sheet].crop((x, y, x + 32, y + 32)).tobytes()
+            picture = opened[sheet].crop((x, y, x + 32, y + 32))
+            if frame is not None:
+                # The SI Major heal line supplies unmarked, rank-colored frames.
+                left = frame_columns[frame] * 32
+                framed = si_heals.crop((left, 64, left + 32, 96))
+                framed.paste(picture.crop((3, 3, 29, 29)), (3, 3))
+                picture = framed
+            rgb = picture.tobytes()
             for line_y in range(32):
                 line = rgb[line_y * 96:(line_y + 1) * 96]
                 rows[(cell // 10) * 32 + line_y] += bytes(b for px in range(32) for b in (line[px * 3 + 2], line[px * 3 + 1], line[px * 3]))
@@ -374,13 +380,38 @@ def main() -> None:
     si = {"spells": icons(mpk["spells.csv"], 20000), "styles": icons(mpk["styles.csv"], 1000)}
     client = read_mpk(args.client / "gamedata.mpk")
     drawn = drawn_icons(si, client, blank)
+    # SI mixes artwork within the Healer's two single-target heal lines.
+    # Preserve each rank's frame while selecting the matching unmarked glyph.
+    spell_icons = dict(enumerate((825, 825, 826, 826, 827, 827, 828, 828), 3051))
+    spell_icons.update(enumerate((820, 820, 821, 821, 822, 823, 824), 3061))
+    # Five single-target Shaman diseases use the red spiral from SPL4_B.
+    # Later clients added the last three ranks under new spell IDs.
+    spell_icons.update({3421: 940, 3422: 941, 15242: 942, 15243: 943, 15244: 944})
+    # The AF sheet alternates gray and colored frames. These shared shield
+    # IDs are the ones the server sends for Hibernian caster AF buffs.
+    spell_icons.update({5: 1003, 7: 1005, 26: 1007, 9: 1009})
+    spell_icons.update({4322: 1268, 4323: 1269})  # 30 and 41 absorption
+    # Only the area ranks use the oval ground marker. The first two ranks
+    # of each area debuff keep their original frame tiers.
+    spell_icons.update(dict(enumerate((1566, 1567, 1567, 1568, 1569), 4164)))
+    spell_icons.update(dict(enumerate((316, 316, 317, 318, 319), 4383)))
+    spell_icons.update(dict(enumerate((1591, 1592, 1593, 1594), 4372)))
+    client_spells = client_table(client["spells.csv"], 20000)
+    spells = {spell: (icon, name) for spell, icon, name in si["spells"]}
+    for spell, icon in spell_icons.items():
+        spells[spell] = (icon, client_spells[spell][0])
+        drawn.add(icon)
+    si["spells"] = [(spell, icon, name) for spell, (icon, name) in sorted(spells.items())]
 
     out = args.btclient / SHEET_FOLDER
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.bmp"):
         old.unlink()
     si_sheets, si_cells = pack_si(out, sheets, drawn)
-    bt_sheets, bt_cells, custom = pack_custom(out, len(si_sheets), client, args.classic / "icons" / "classic")
+    from PIL import Image
+    with Image.open(args.si / "icons" / "SPL3_B.bmp") as source:
+        si_heals = source.convert("RGB")
+    bt_sheets, bt_cells, custom = pack_custom(out, len(si_sheets), client, args.classic / "icons" / "classic", si_heals)
     all_sheets = si_sheets + bt_sheets
     cells = sorted(si_cells + bt_cells)
 
