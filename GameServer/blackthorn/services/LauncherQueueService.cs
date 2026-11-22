@@ -38,6 +38,11 @@ namespace DOL.GS
             public string Token { get; init; }
             public QueueStateUpdateMessage Message { get; set; }
             public bool IsQueueReset { get; init; }
+
+            // Set when the entry was dropped for being stale. The launcher may still be showing a
+            // queue position, so it is told the entry is gone once it is reachable again.
+            public bool IsStaleRemoval { get; init; }
+            public DateTime CreatedAtUtc { get; init; } = DateTime.UtcNow;
         }
 
         private readonly struct DisconnectClassification
@@ -111,6 +116,7 @@ namespace DOL.GS
                 PruneExpiredReconnectReservationsUnsafe();
                 RemoveStaleEntriesUnsafe();
                 RevalidateReadyEntriesUnsafe();
+                _queueResetNotifications.Remove(accountName);
 
                 if (bypassQueue || !IsQueueEnabled)
                 {
@@ -216,6 +222,13 @@ namespace DOL.GS
                 else
                 {
                     snapshot = CreateNotAdmittedSnapshotUnsafe(token);
+                }
+
+                if (publishPromotions && !snapshot.InQueue && !snapshot.ReadyToEnter &&
+                    _queueResetNotifications.TryGetValue(accountName, out QueueNotification pendingReset) &&
+                    pendingReset.IsStaleRemoval)
+                {
+                    _queueResetNotifications.Remove(accountName);
                 }
             }
 
@@ -1177,8 +1190,51 @@ namespace DOL.GS
 
             foreach (string accountName in _staleAccountNames)
             {
+                string token = _entries.TryGetValue(accountName, out QueueEntry staleEntry) ? staleEntry.Token : null;
                 RemoveEntryUnsafe(accountName);
+
+                // Nothing else tells the launcher its entry is gone, so it would keep showing
+                // its last queue position forever. Deliver a "not queued" state when it is back.
+                if (IsQueueEnabled && !string.IsNullOrWhiteSpace(token))
+                {
+                    _queueResetNotifications[accountName] = new QueueNotification
+                    {
+                        AccountName = accountName,
+                        Token = token,
+                        Message = CreateNotAdmittedSnapshotUnsafe(token),
+                        IsQueueReset = true,
+                        IsStaleRemoval = true
+                    };
+                }
             }
+
+            PruneStaleRemovalNotificationsUnsafe();
+        }
+
+        private void PruneStaleRemovalNotificationsUnsafe()
+        {
+            if (_queueResetNotifications.Count == 0)
+            {
+                return;
+            }
+
+            DateTime cutoff = DateTime.UtcNow.AddSeconds(-Math.Max(30, Properties.LOGIN_QUEUE_STALE_SECONDS));
+            _staleAccountNames.Clear();
+
+            foreach (QueueNotification notification in _queueResetNotifications.Values)
+            {
+                if (notification.IsStaleRemoval && notification.CreatedAtUtc < cutoff)
+                {
+                    _staleAccountNames.Add(notification.AccountName);
+                }
+            }
+
+            foreach (string accountName in _staleAccountNames)
+            {
+                _queueResetNotifications.Remove(accountName);
+            }
+
+            _staleAccountNames.Clear();
         }
 
         private void RemoveEntryUnsafe(string accountName)
@@ -1423,7 +1479,8 @@ namespace DOL.GS
                     LoginAdmissionCapacity = loginAdmissionCapacity,
                     ActiveClients = activeClients,
                     Capacity = capacity,
-                    GrantExpiresAtUtc = grantExpiresAtUtc
+                    GrantExpiresAtUtc = grantExpiresAtUtc,
+                    GrantRemainingMs = GetGrantRemainingMs(grantExpiresAtUtc)
                 };
 
                 notifications ??= new List<QueueNotification>();
@@ -1438,9 +1495,11 @@ namespace DOL.GS
 
             foreach (QueueNotification notification in _queueResetNotifications.Values)
             {
-                if (string.IsNullOrWhiteSpace(notification.Token) ||
-                    !BlackthornWebSocket.HasActiveLauncherConnection(notification.Token) ||
-                    _queueNotificationsInFlight.Contains(notification.AccountName))
+                bool reachable = !string.IsNullOrWhiteSpace(notification.Token) &&
+                    (BlackthornWebSocket.HasActiveLauncherConnection(notification.Token) ||
+                     (notification.IsStaleRemoval && LauncherHubConnectionStore.HasConnectionsForAccount(notification.AccountName)));
+
+                if (!reachable || _queueNotificationsInFlight.Contains(notification.AccountName))
                 {
                     continue;
                 }
@@ -1468,7 +1527,8 @@ namespace DOL.GS
 
             foreach (string accountName in accounts)
             {
-                if (!_queueResetNotifications.TryGetValue(accountName, out QueueNotification notification))
+                if (!_queueResetNotifications.TryGetValue(accountName, out QueueNotification notification) ||
+                    notification.IsStaleRemoval)
                 {
                     continue;
                 }
@@ -1507,6 +1567,7 @@ namespace DOL.GS
                 ActiveClients = activeClients,
                 Capacity = Properties.MAX_PLAYERS,
                 GrantExpiresAtUtc = entry.GrantExpiresAtUtc,
+                GrantRemainingMs = GetGrantRemainingMs(entry.GrantExpiresAtUtc),
             };
         }
 
@@ -1545,6 +1606,7 @@ namespace DOL.GS
                 ActiveClients = GetEffectiveClientCount(),
                 Capacity = Properties.MAX_PLAYERS,
                 GrantExpiresAtUtc = grantExpiresAtUtc,
+                GrantRemainingMs = GetGrantRemainingMs(grantExpiresAtUtc),
             };
         }
 
@@ -1749,8 +1811,19 @@ namespace DOL.GS
                 LoginAdmissionCapacity = snapshot.LoginAdmissionCapacity,
                 ActiveClients = snapshot.ActiveClients,
                 Capacity = snapshot.Capacity,
-                GrantExpiresAtUtc = snapshot.GrantExpiresAtUtc
+                GrantExpiresAtUtc = snapshot.GrantExpiresAtUtc,
+                GrantRemainingMs = snapshot.GrantRemainingMs
             };
+        }
+
+        private static long? GetGrantRemainingMs(DateTime? grantExpiresAtUtc)
+        {
+            if (grantExpiresAtUtc is not DateTime expiresAtUtc)
+            {
+                return null;
+            }
+
+            return Math.Max(0L, (long)(expiresAtUtc - DateTime.UtcNow).TotalMilliseconds);
         }
 
 		private static bool IsQueueEnabled => Properties.ENABLE_LOGIN_QUEUE;

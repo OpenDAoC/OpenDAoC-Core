@@ -137,6 +137,10 @@ export interface LauncherQueueSnapshot {
   activeClients: number;
   capacity: number;
   grantExpiresAtUtc: string | null;
+  // Local Date.now() time at which the grant runs out, worked out from the
+  // server's remaining milliseconds when the snapshot arrived. Null when the
+  // server did not send a remaining time.
+  grantDeadlineMs?: number | null;
 }
 
 export type LauncherQueueFlowState =
@@ -145,6 +149,11 @@ export type LauncherQueueFlowState =
   | "queued"
   | "ready_to_enter"
   | "launching";
+
+// While waiting, ask the server for the queue state now and then. Pushes can
+// be missed (a dropped connection, a removed entry), and without this the
+// launcher would show its last queue position forever.
+const QUEUE_REFRESH_INTERVAL_MS = 20_000;
 
 export interface LauncherQueueState {
   flowState: LauncherQueueFlowState;
@@ -156,7 +165,7 @@ export interface LauncherQueueState {
 const readQueueField = (payload: any, camelName: string, pascalName: string) =>
   payload?.[camelName] ?? payload?.[pascalName];
 
-const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
+export const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
   if (!payload || typeof payload !== "object") {
     return null;
   }
@@ -191,6 +200,15 @@ const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
           Number.isFinite(grantExpiresAtUtc.getTime())
         ? grantExpiresAtUtc.toISOString()
         : null;
+  const grantRemainingMs = Number(
+    readQueueField(payload, "grantRemainingMs", "GrantRemainingMs"),
+  );
+  const grantDeadlineMs =
+    normalizedGrantExpiresAtUtc &&
+    readQueueField(payload, "grantRemainingMs", "GrantRemainingMs") != null &&
+    Number.isFinite(grantRemainingMs)
+      ? Date.now() + Math.max(0, grantRemainingMs)
+      : null;
 
   return {
     queueEnabled,
@@ -210,6 +228,7 @@ const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
     activeClients: numberField("activeClients", "ActiveClients"),
     capacity: numberField("capacity", "Capacity"),
     grantExpiresAtUtc: normalizedGrantExpiresAtUtc,
+    grantDeadlineMs,
   };
 };
 
@@ -232,11 +251,18 @@ const queueGrantIsExpired = (
     return false;
   }
 
-  const expiresAt = Date.parse(snapshot.grantExpiresAtUtc);
-  return !Number.isFinite(expiresAt) || expiresAt <= now;
+  // Never compare grantExpiresAtUtc with this PC's clock: a clock that is a
+  // few minutes fast made every grant look expired on arrival, leaving the
+  // player waiting while the server held their slot. Older servers send no
+  // remaining time; the game login re-checks the grant, so trust it then.
+  if (snapshot.grantDeadlineMs == null) {
+    return false;
+  }
+
+  return snapshot.grantDeadlineMs <= now;
 };
 
-const queueSnapshotAllowsGameLogin = (
+export const queueSnapshotAllowsGameLogin = (
   snapshot: LauncherQueueSnapshot | null,
 ) => {
   if (!snapshot || !snapshot.readyToEnter || snapshot.position !== 0) {
@@ -391,6 +417,20 @@ export function useLoginActions({
   useEffect(() => {
     queueStateRef.current = queueState;
   }, [queueState]);
+
+  const pollQueueState =
+    queueState.flowState === "queued" ||
+    (queueState.flowState === "ready_to_enter" && queueState.wasQueued);
+  useEffect(() => {
+    if (!pollQueueState) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      void signalRService.refreshQueueState();
+    }, QUEUE_REFRESH_INTERVAL_MS);
+    return () => window.clearInterval(intervalId);
+  }, [pollQueueState]);
 
   const shouldSuppressErrorMessage = (message: string) =>
     message.trim().toLowerCase() === "invalid access token";

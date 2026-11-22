@@ -1189,6 +1189,8 @@ export class SignalRService {
         Capacity?: number;
         grantExpiresAtUtc?: string | Date | null;
         GrantExpiresAtUtc?: string | Date | null;
+        grantRemainingMs?: number | null;
+        GrantRemainingMs?: number | null;
       }) => {
         console.info("[SignalR] QueueStateUpdated received", message);
         handleServerMessage({
@@ -1218,6 +1220,8 @@ export class SignalRService {
             capacity: Number(message.capacity ?? message.Capacity ?? 0),
             grantExpiresAtUtc:
               message.grantExpiresAtUtc ?? message.GrantExpiresAtUtc ?? null,
+            grantRemainingMs:
+              message.grantRemainingMs ?? message.GrantRemainingMs ?? null,
           },
         });
       },
@@ -1747,6 +1751,20 @@ export class SignalRService {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
+    }
+  }
+
+  /** Asks the server to send this launcher its current queue state. */
+  async refreshQueueState(): Promise<void> {
+    const connection = this.connection;
+    if (!connection || connection.state !== HubConnectionState.Connected) {
+      return;
+    }
+
+    try {
+      await connection.invoke("RefreshQueueState");
+    } catch (error) {
+      console.warn("[SignalR] queue state refresh failed", { error });
     }
   }
 

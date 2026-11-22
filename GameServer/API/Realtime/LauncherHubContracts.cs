@@ -351,6 +351,12 @@ namespace DOL.GS.API.Realtime
         public int ActiveClients { get; set; }
         public int Capacity { get; set; }
         public System.DateTime? GrantExpiresAtUtc { get; set; }
+
+        /// <summary>
+        /// Milliseconds left on the grant when the snapshot was built. Launchers time the grant from
+        /// this rather than comparing GrantExpiresAtUtc with their own clock, which may be wrong.
+        /// </summary>
+        public long? GrantRemainingMs { get; set; }
     }
 
     public sealed class BTChatTabUpdateMessage
