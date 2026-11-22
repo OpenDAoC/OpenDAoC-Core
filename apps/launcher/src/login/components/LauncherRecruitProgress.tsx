@@ -10,6 +10,8 @@ interface RecruitTier {
 interface RecruitStatus {
   code: string;
   qualifyingLevel: number;
+  bonusDaysPerRecruit: number;
+  maxBonusDays: number;
   qualifiedCount: number;
   tiers: RecruitTier[];
 }
@@ -88,9 +90,19 @@ export default function LauncherRecruitProgress() {
         aria-hidden="true"
       />
       <div className="li-recruit-progress-heading">
-        <div>
+        <div className="li-recruit-help" tabIndex={0} aria-describedby="li-recruit-reward-help">
           <span className="li-home-eyebrow">Recruit a friend</span>
-          <strong>Invite a Friend</strong>
+          <strong>Invite a Friend <span aria-hidden="true">ⓘ</span></strong>
+          <div className="li-recruit-help-text" id="li-recruit-reward-help" role="tooltip">
+            When your friend first reaches level {status?.qualifyingLevel ?? 10}, you
+            both get 7 days of improved rested bonuses across your accounts. Each
+            additional qualifying friend adds {status?.bonusDaysPerRecruit ?? 7} days
+            to your bonus, up to {status?.maxBonusDays ?? 30} days remaining.
+            <p>While rested, earn an extra 100% on eligible XP, realm points and
+              bounty points (normally 50%).</p>
+            <p>While logged out, your rested pool refills twice as fast, with
+              the same maximum.</p>
+          </div>
         </div>
         {status && (
           <div className="li-recruit-progress-count">
