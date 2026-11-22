@@ -2707,20 +2707,60 @@ bool CollectGpuSet(GpuTimerSet& s)
 
 std::wstring GpuReport();
 
+// /weatherfx cost: GPU timings for one 5 s window, shown in chat (the game
+// thread prints g_cost_text once g_cost_ready is set).
+std::atomic<ULONGLONG> g_cost_until{};   // timing on until then (ms tick)
+std::atomic<bool> g_cost_restart{};      // start a fresh 5 s window
+std::atomic<bool> g_cost_ready{};
+std::mutex g_cost_mutex;
+std::string g_cost_text;
+
 void GpuBegin(IDirect3DDevice9* device)
 {
     g_gpu.current = -1;
-    if (!g_settings.debug || g_gpu.failed) return;
+    const ULONGLONG now = GetTickCount64();
+    const bool cost = now < g_cost_until.load();
+    if ((!g_settings.debug && !cost) || g_gpu.failed) return;
     if (g_gpu.device != device) FreeGpuTimers();
     g_gpu.device = device;
     // Oldest first, so the frame period is read in order.
     static int next = 0;
     for (int i = 0; i < GpuTimers::kSets; ++i) CollectGpuSet(g_gpu.sets[(next + i) % GpuTimers::kSets]);
     static ULONGLONG next_report = 0;
-    const ULONGLONG now = GetTickCount64();
+    if (g_cost_restart.exchange(false))
+    {
+        GpuReport();  // drop what was gathered before the request
+        next_report = now + 5000;
+    }
     if (now >= next_report)
     {
-        if (next_report != 0) LogLine(GpuReport());
+        if (next_report != 0)
+        {
+            if (cost && g_gpu.frames > 0)
+            {
+                // Chat: the passes that cost something, then the GPU frame time.
+                const double frames = g_gpu.frames;
+                const auto ms = [&](int k) { return g_gpu.ms[k] / frames; };
+                double total = 0.0;
+                for (int k = 1; k < kMarkCount; ++k) total += ms(k);
+                const double period = g_gpu.periods > 0 ? g_gpu.period_ms / g_gpu.periods : 0.0;
+                char text[320];
+                std::snprintf(text, sizeof(text),
+                    "Weather GPU cost: %.2f ms a frame (snow/wet ground %.2f, fog %.2f, sun shafts %.2f, rain %.2f, snowflakes %.2f, "
+                    "other %.2f), quality %s. A frame every %.1f ms (%.0f fps).",
+                    total, ms(kMarkWet), ms(kMarkFog), ms(kMarkShafts), ms(kMarkRain), ms(kMarkSnow),
+                    ms(kMarkGloom) + ms(kMarkFigures) + ms(kMarkBolt) + ms(kMarkEnd), g_settings.low ? "low" : "high", period,
+                    period > 0.0 ? 1000.0 / period : 0.0);
+                {
+                    std::scoped_lock lock(g_cost_mutex);
+                    g_cost_text = text;
+                }
+                g_cost_ready = true;
+                g_cost_until = 0;
+            }
+            const std::wstring report = GpuReport();
+            if (g_settings.debug || cost) LogLine(report);
+        }
         next_report = now + 5000;
     }
     GpuTimerSet& s = g_gpu.sets[next];
@@ -3143,6 +3183,31 @@ void __cdecl BeforeUiScene()
         LoadSettings();
     }
     const Settings s = g_settings;
+    {
+        // /weatherfx cost: the device thread has measured (or nothing was drawn).
+        static ULONGLONG cost_deadline = 0;
+        if (g_cost_ready.exchange(false))
+        {
+            std::string text;
+            {
+                std::scoped_lock lock(g_cost_mutex);
+                text = g_cost_text;
+            }
+            chat::Print(text.c_str());
+            cost_deadline = 0;
+        }
+        else if (g_cost_until.load() != 0 && cost_deadline == 0)
+        {
+            cost_deadline = g_cost_until.load() + 1000;
+        }
+        else if (cost_deadline != 0 && ms > cost_deadline)
+        {
+            cost_deadline = 0;
+            g_cost_until = 0;
+            chat::Print(g_gpu.failed ? "Weather GPU cost: this graphics card has no GPU timers."
+                                     : "Weather GPU cost: no weather drawn here right now (indoors, or weather off), nothing to measure.");
+        }
+    }
 
     float rain_target = 0.0f, snow_target = 0.0f, storm_target = 0.0f;
     ApplyServerSnow(s.enabled);
@@ -3641,6 +3706,14 @@ void Command(const std::string& arguments)
         chat::Print("Recording 8 s of weather sound.");
         return;
     }
+    else if (first == "cost")
+    {
+        // GPU time per effect over the next 5 s, printed here (no log digging).
+        g_cost_until = GetTickCount64() + 7000;
+        g_cost_restart = true;
+        chat::Print("Measuring the weather's GPU cost for 5 seconds...");
+        return;
+    }
     else if (first == "strike")
     {
         D3DMATRIX view{}, projection{};
@@ -3657,11 +3730,14 @@ void Command(const std::string& arguments)
     {
         chat::Print("Usage: /weatherfx [on|off|status|strike] or /weatherfx <rain|snow|haze|fog|mist|shafts|wet|cover|volume> <0..2>, "
                     "/weatherfx <rain|roof|wind|thunder>-volume <0..1>, "
-                    "/weatherfx <lightning|sound> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>, /weatherfx quality <high|low>");
+                    "/weatherfx <lightning|sound> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>, /weatherfx quality <high|low>, /weatherfx cost");
         return;
     }
     SaveSettings();
     Status();
+    if (first == "debug")
+        chat::Print(g_settings.debug ? "Weather debug on: timings go to btui-stats-panel.log every 5 s. /weatherfx cost shows the GPU cost here."
+                                     : "Weather debug off.");
 }
 // The 0x92 Weather handler: read Blackthorn's effects short before the game
 // handles the packet (ESI = payload, already byteswapped except that short).

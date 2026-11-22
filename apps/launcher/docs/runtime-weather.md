@@ -288,7 +288,7 @@ noon, `preview blizzard` / `preview storm` on top of a server blizzard, `debug o
 `lightning`, `sound`, `volume`, `rain-volume`, `roof-volume`, `wind-volume`, `thunder-volume`
 (see the sound section above), `debug` (pass counters and sound levels in the log every 5 s),
 `preview off|rain|storm|snow|blizzard|fog`, `quality high|low` (see Cost), `gpu-particles` (debug). In game: `/weatherfx` (status), `/weatherfx on|off`,
-`/weatherfx <key> <value>`, `/weatherfx strike`. `/weatherfx` is handled in the client: in the typed-line
+`/weatherfx <key> <value>`, `/weatherfx strike`, `/weatherfx cost` (GPU time per effect over 5 s, printed in chat: for players to report without digging in the log; `debug on` only writes to btui-stats-panel.log). `/weatherfx` is handled in the client: in the typed-line
 hook and, for lines that reach the network another way, in a hook on SendTcp (0x42828e, opcode 0xAF).
 
 ## Testing
