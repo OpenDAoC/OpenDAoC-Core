@@ -166,6 +166,7 @@ DARK_PATCHES = [
     (655, 90, 684, 382),  # the + column
     (22, 556, 112, 598), (690, 556, 780, 598),  # cancel, next
 ]
+PLUS_COLUMN = (655, 90, 684, 382)
 STONE_PATCHES = [
     ((205, 6, 302, 28), (312, 0)),  # name label
     ((156, 396, 184, 420), (0, 24)), ((156, 445, 184, 469), (0, 24)),  # face rows' + over the wall
@@ -182,6 +183,11 @@ def clean_background(path):
         dark = patch[lum <= np.percentile(lum, 50)]
         fill = np.median(dark, 0) if len(dark) else np.zeros(3)
         patch[lum > max(np.percentile(lum, 50) + 12, 30)] = fill
+    # The + column's old arrows leave dim specks under that threshold, which
+    # show between the attribute rows: that ground is plain black, so all of
+    # it goes to the fill.
+    x0, y0, x1, y1 = PLUS_COLUMN
+    img[y0:y1, x0:x1] = np.median(img[y0:y1, x0:x1].reshape(-1, 3), 0)
     return Image.fromarray(img, "RGB")
 
 

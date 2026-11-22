@@ -166,6 +166,33 @@ constexpr int kStatCount = 8;
 // the creation screen keeps them (0x59c46e; 0x245bbc8 is what is left).
 constexpr std::uintptr_t kRaisedStatsVa = 0x0245bba8U;
 
+// Lowering a starting stat. A race stat above kStatLowerFloor may be taken down
+// to it, kMaxLoweredPoints in all, each point one more to spend (the server's
+// CharacterStatValidator holds the same rule). 1.127 has no such thing: its
+// minus (0x59b2c1) only takes back points put in, and its plus (0x59b0e1)
+// compares the points put in unsigned. Both are called from the attributes
+// window's command loop (0x59cdbd) as stdcall (screen, stat index); those two
+// calls are redirected, and a lowered stat is kept as negative points put in,
+// which the create packet sends as is (each stat a byte, start + raised).
+constexpr std::uintptr_t kStatPlusCallVa = 0x0059ce42U;
+constexpr std::uintptr_t kStatPlusVa = 0x0059b0e1U;
+constexpr std::uintptr_t kStatMinusCallVa = 0x0059ce50U;
+constexpr std::uintptr_t kStatMinusVa = 0x0059b2c1U;
+// Rewrites every attribute's value and the points left (stdcall, the screen).
+constexpr std::uintptr_t kStatRefreshVa = 0x0059a8b0U;
+// Puts every point back (30 left, nothing put in).
+constexpr std::uintptr_t kStatResetVa = 0x0059c521U;
+constexpr std::uintptr_t kPointsLeftVa = 0x0245bbc8U;
+// The chosen race's starting stats, eight ints in the screen.
+constexpr std::uintptr_t kStartingStatsOffset = 0x64U;
+constexpr int kStatLowerFloor = 60;
+constexpr int kMaxLoweredPoints = 10;
+
+// How far below its start a stat may be lowered.
+int MaxLowering(int start) { return std::clamp(start - kStatLowerFloor, 0, kMaxLoweredPoints); }
+// What the game's plus charges for the next point (0x59b0e1).
+int NextPointCost(int raised) { return raised >= 15 ? 3 : raised >= 10 ? 2 : 1; }
+
 // One page: the race and class step only lasts until its first frame. 1.127
 // goes on to the face and attributes step (0x59c806, stdcall, the screen) once
 // the server has checked the name; here it goes on at once, and the name is
@@ -233,8 +260,17 @@ constexpr float kPointsBoxLeft = 637.0f;
 constexpr float kPointsBoxTop = 50.0f;
 constexpr float kPointsBoxRight = 733.0f;
 constexpr float kPointsBoxBottom = 72.0f;
-constexpr float kStatFirstCentre = 100.0f;
-constexpr float kStatPitch = 39.0f;
+constexpr float kStatFirstCentre = 122.0f;
+constexpr float kStatPitch = 36.0f;
+// Re-allocate (points still to be freed by lowering stats over 60), a row of
+// its own between Points Left and the attributes: the word, then its box.
+constexpr float kReallocTop = 79.0f;
+constexpr float kReallocWordCentre = 668.0f;
+constexpr float kReallocBoxLeft = 722.0f;
+constexpr float kReallocBoxRight = 758.0f;
+constexpr float kReallocBoxTop = 80.0f;
+constexpr float kReallocBoxBottom = 100.0f;
+constexpr float kReallocLeft = 622.0f;
 constexpr float kStatMinusX = 611.0f;
 constexpr float kStatValueCentre = 646.0f;
 constexpr float kStatPlusX = 664.0f;
@@ -268,6 +304,7 @@ constexpr D3DCOLOR kHoverColour = 0xFFFFF200U;
 constexpr D3DCOLOR kSelectedColour = 0xFFFF0000U;
 constexpr D3DCOLOR kDisabledColour = 0xFF757575U;
 constexpr D3DCOLOR kRaisedColour = 0xFFE8C46AU;
+constexpr D3DCOLOR kLoweredColour = 0xFFD8907AU;
 constexpr D3DCOLOR kFrameOuter = 0xFF5D5E5DU;
 constexpr D3DCOLOR kFrameInner = 0xFF232425U;
 constexpr D3DCOLOR kBoxFill = 0xFF000000U;
@@ -533,6 +570,9 @@ struct Model
     std::array<std::string, kStatCount> values;
     // How far each attribute has been raised with the points.
     std::array<int, kStatCount> raised{};
+    // The race's starting stats and the points left to spend.
+    std::array<int, kStatCount> start{};
+    int left{};
     int size_index{-1};
     const Control* size_left{};
     const Control* size_right{};
@@ -705,6 +745,8 @@ Model ReadModel(std::uintptr_t screen, int state)
         for (int i = 0; i < kStatCount; ++i)
             model.values[static_cast<std::size_t>(i)] = LabelText(model.stats.Find(kFirstStatValueId + i, kLabelVtable));
         ReadGame(kRaisedStatsVa, &model.raised);
+        ReadGame(screen + kStartingStatsOffset, &model.start);
+        ReadGame(kPointsLeftVa, &model.left);
     }
     if (model.description.empty())
         if (const Control* text = model.main.Find(kClassTextId, kTextAreaVtable))
@@ -1036,13 +1078,18 @@ void PlateButton(Scene& s, const ArtRect& rect, const std::string& word, Look lo
 }
 
 // SI's + and - (row 0 plus, row 1 minus; normal, lit, white, red).
-void Icon(Scene& s, const ArtRect& rect, bool plus, bool enabled)
+// The arrow art is grey already: a dead attribute arrow (nothing it could do)
+// is faded out (a dark tint breaks the + into pieces) rather than greyed,
+// to read at a glance against the usual disabled grey.
+constexpr D3DCOLOR kDeadArrowColour = 0x48A0A0A0U;
+
+void Icon(Scene& s, const ArtRect& rect, bool plus, bool enabled, D3DCOLOR disabled_colour = 0xFF707070U)
 {
     int column = 0;
     if (enabled && rect.Contains(s.cursor_x, s.cursor_y)) column = s.pressed ? 3 : 1;
     const float row = plus ? 0.0f : 32.0f;
     Image(s, s.buttons, rect, static_cast<float>(column) * 32.0f, row, static_cast<float>(column + 1) * 32.0f,
-        row + 32.0f, enabled ? 0xFFFFFFFFU : 0xFF707070U);
+        row + 32.0f, enabled ? 0xFFFFFFFFU : disabled_colour);
 }
 
 void BoxFrame(Scene& s, const ArtRect& rect, D3DCOLOR fill)
@@ -1284,6 +1331,58 @@ constexpr D3DCOLOR kTipNameColour = 0xFFE8C46AU;
 constexpr D3DCOLOR kTipClosedColour = 0xFF6E6E6EU;
 constexpr D3DCOLOR kTipReasonColour = 0xFFB0574CU;
 
+struct TipPiece
+{
+    character_select_text::Rendered text;
+    D3DCOLOR colour;
+    float gap_after;
+};
+
+character_select_text::Rendered TipText(Scene& s, const std::string& text, character_select_text::Face face, float height)
+{
+    const int width = static_cast<int>((kTipWidth - 2.0f * kTipPadding) * s.map.scale);
+    return character_select_text::Render(s.device, Widen(text), face,
+        std::max(8, static_cast<int>(std::lround(height * s.map.scale))), width, true);
+}
+
+float TipHeight(const Scene& s, const std::vector<TipPiece>& pieces)
+{
+    float height = 2.0f * kTipPadding * s.map.scale;
+    for (const TipPiece& piece : pieces)
+        height += static_cast<float>(piece.text.height) + piece.gap_after * s.map.scale;
+    return height;
+}
+
+// A tooltip box holding `pieces`, its top left at (left, top) in window pixels.
+void DrawTip(Scene& s, const std::vector<TipPiece>& pieces, float left, float top)
+{
+    const float right = left + std::round(kTipWidth * s.map.scale);
+    const float bottom = top + std::round(TipHeight(s, pieces));
+    const float e = std::max(1.0f, std::round(s.map.scale));
+    const auto quad = [&](float a, float b, float c, float d, D3DCOLOR colour) {
+        AppendQuad(s.tip_back.plain, a - 0.5f, b - 0.5f, c - 0.5f, d - 0.5f, colour);
+    };
+    quad(left, top, right, bottom, kTipFill);
+    quad(left, top, right, top + e, kFrameOuter);
+    quad(left, bottom - e, right, bottom, kFrameOuter);
+    quad(left, top, left + e, bottom, kFrameOuter);
+    quad(right - e, top, right, bottom, kFrameOuter);
+    quad(left + e, top + e, right - e, top + 2 * e, kFrameInner);
+    quad(left + e, top + e, left + 2 * e, bottom - e, kFrameInner);
+
+    float y = top + std::round(kTipPadding * s.map.scale);
+    const float x = left + std::round(kTipPadding * s.map.scale);
+    for (const TipPiece& piece : pieces)
+    {
+        if (piece.text.texture == nullptr) continue;
+        std::vector<Vertex> q;
+        AppendQuad(q, x - 0.5f, y - 0.5f, x + static_cast<float>(piece.text.width) - 0.5f,
+            y + static_cast<float>(piece.text.height) - 0.5f, piece.colour);
+        s.tip_text.textured.emplace_back(piece.text.texture, std::move(q));
+        y += static_cast<float>(piece.text.height) + std::round(piece.gap_after * s.map.scale);
+    }
+}
+
 // Beside a hovered base class plate: what it becomes at level 5.
 void ClassTooltip(Scene& s, const Model& m)
 {
@@ -1294,18 +1393,10 @@ void ClassTooltip(Scene& s, const Model& m)
     const ClassTip* tip = FindClassTip(m.realm, hovered->text);
     if (tip == nullptr) return;
 
-    struct Piece
-    {
-        character_select_text::Rendered text;
-        D3DCOLOR colour;
-        float gap_after;
-    };
-    const int width = static_cast<int>((kTipWidth - 2.0f * kTipPadding) * s.map.scale);
     const auto render = [&](const std::string& text, character_select_text::Face face, float height) {
-        return character_select_text::Render(s.device, Widen(text), face,
-            std::max(8, static_cast<int>(std::lround(height * s.map.scale))), width, true);
+        return TipText(s, text, face, height);
     };
-    std::vector<Piece> pieces;
+    std::vector<TipPiece> pieces;
     pieces.push_back({render(std::string(tip->base) + " becomes, at level 5:", character_select_text::Face::Name,
                           kTipTitleHeight),
         kTipTitleColour, kTipLineGap * 1.5f});
@@ -1329,39 +1420,69 @@ void ClassTooltip(Scene& s, const Model& m)
                 kTipLineGap});
         }
     }
-    float height = 2.0f * kTipPadding * s.map.scale;
-    for (const Piece& piece : pieces)
-        height += static_cast<float>(piece.text.height) + piece.gap_after * s.map.scale;
-
     // Right of the left column (never over a plate), kept inside the 600 rows.
     const float left = s.map.X(kColumnB + kPlateWidth + kTipGap);
     float top = s.map.Y(hovered->rect.top);
-    top = std::min(top, s.map.Y(600.0f) - height - s.map.scale * 4.0f);
-    const float right = left + std::round(kTipWidth * s.map.scale);
-    const float bottom = top + std::round(height);
-    const float e = std::max(1.0f, std::round(s.map.scale));
-    const auto quad = [&](float a, float b, float c, float d, D3DCOLOR colour) {
-        AppendQuad(s.tip_back.plain, a - 0.5f, b - 0.5f, c - 0.5f, d - 0.5f, colour);
-    };
-    quad(left, top, right, bottom, kTipFill);
-    quad(left, top, right, top + e, kFrameOuter);
-    quad(left, bottom - e, right, bottom, kFrameOuter);
-    quad(left, top, left + e, bottom, kFrameOuter);
-    quad(right - e, top, right, bottom, kFrameOuter);
-    quad(left + e, top + e, right - e, top + 2 * e, kFrameInner);
-    quad(left + e, top + e, left + 2 * e, bottom - e, kFrameInner);
+    top = std::min(top, s.map.Y(600.0f) - TipHeight(s, pieces) - s.map.scale * 4.0f);
+    DrawTip(s, pieces, left, top);
+}
 
-    float y = top + std::round(kTipPadding * s.map.scale);
-    const float x = left + std::round(kTipPadding * s.map.scale);
-    for (const Piece& piece : pieces)
+// The Re-allocate row: points that can still be freed by lowering stats over
+// the floor. Always shown on the attributes step; greyed at 0, as for a race
+// with no stat over the floor (`eligible` false).
+struct Realloc
+{
+    bool shown{};
+    bool eligible{};
+    int left{};
+    int lowered{};
+};
+
+Realloc ReallocOf(const Model& m)
+{
+    Realloc r;
+    int room = 0;
+    for (int i = 0; i < kStatCount; ++i)
     {
-        if (piece.text.texture == nullptr) continue;
-        std::vector<Vertex> q;
-        AppendQuad(q, x - 0.5f, y - 0.5f, x + static_cast<float>(piece.text.width) - 0.5f,
-            y + static_cast<float>(piece.text.height) - 0.5f, piece.colour);
-        s.tip_text.textured.emplace_back(piece.text.texture, std::move(q));
-        y += static_cast<float>(piece.text.height) + std::round(piece.gap_after * s.map.scale);
+        const int raised = m.raised[static_cast<std::size_t>(i)];
+        r.lowered += std::max(0, -raised);
+        room += MaxLowering(m.start[static_cast<std::size_t>(i)]) - std::max(0, -raised);
     }
+    r.shown = m.state != kStateRaceClass;
+    r.eligible = room + r.lowered > 0;
+    r.left = std::max(0, std::min(kMaxLoweredPoints - r.lowered, room));
+    return r;
+}
+
+ArtRect ReallocRect() { return {kReallocLeft, kReallocTop, kReallocBoxRight, kReallocBoxBottom + 2.0f}; }
+
+// Left of a hovered Re-allocate row: how lowering stats works.
+void ReallocTooltip(Scene& s, const Model& m)
+{
+    const Realloc r = ReallocOf(m);
+    if (!r.shown || !ReallocRect().Contains(s.cursor_x, s.cursor_y)) return;
+    using character_select_text::Face;
+    std::vector<TipPiece> pieces;
+    pieces.push_back({TipText(s, "Re-allocate", Face::Name, kTipTitleHeight), kTipTitleColour, kTipLineGap * 1.5f});
+    pieces.push_back({TipText(s,
+                          "A stat that starts above 60 can be lowered, down to 60. Each point taken off is one more "
+                          "point to spend on other stats, at the usual cost.",
+                          Face::Body, kTipBodyHeight),
+        kBodyColour, kTipLineGap});
+    pieces.push_back({TipText(s, "Up to 10 points in all", Face::Name, kTipNameHeight), kTipNameColour, 1.0f});
+    pieces.push_back({TipText(s,
+                          "Press - on a stat at its starting value to take a point from it, and + to give it back. "
+                          "Lowered stats show in red.",
+                          Face::Body, kTipBodyHeight),
+        kBodyColour, kTipLineGap});
+    const std::string count = !r.eligible ? "This race has no stat above 60, so it has nothing to re-allocate."
+        : r.left > 0     ? std::to_string(r.left) + (r.left == 1 ? " point" : " points") + " can still be freed."
+        : r.lowered >= kMaxLoweredPoints ? "All 10 are taken. Raise a lowered stat to free one again."
+                                         : "Every stat over 60 is already down to 60.";
+    pieces.push_back(
+        {TipText(s, count, Face::Body, kTipBodyHeight), r.left > 0 ? kTipNameColour : kTipClosedColour, 0.0f});
+    // Left of the attributes, its top level with the row.
+    DrawTip(s, pieces, s.map.X(kReallocLeft - kTipGap - kTipWidth), s.map.Y(kReallocTop));
 }
 
 void BuildOverlay(Scene& s, const Model& m)
@@ -1402,22 +1523,48 @@ void BuildOverlay(Scene& s, const Model& m)
     BoxFrame(s, {kPointsBoxLeft, kPointsBoxTop, kPointsBoxRight, kPointsBoxBottom}, kBoxFill);
     Text(s, Widen(m.points), character_select_text::Face::Name, 17.0f, (kPointsBoxLeft + kPointsBoxRight) * 0.5f,
         kPointsBoxTop + 1.0f, kSelectedColour, kPointsBoxRight - kPointsBoxLeft, true);
+    // Re-allocate: the points that can still be freed by lowering stats over
+    // the floor, for races that have any such stat. Hovering it shows a
+    // tooltip (ReallocTooltip).
+    const Realloc realloc = ReallocOf(m);
+    const int lowered = realloc.lowered;
+    const int can_lower = realloc.left;
+    const bool show_realloc = realloc.shown;
+    const bool realloc_hover = show_realloc && ReallocRect().Contains(s.cursor_x, s.cursor_y);
+    if (show_realloc)
+    {
+        // Gold while points can be freed, grey at 0 (and for a race with none).
+        Word(s, "Re-allocate", kReallocWordCentre, kReallocTop,
+            realloc_hover ? kHoverColour : can_lower > 0 ? kRaisedColour : kDisabledColour);
+        BoxFrame(s, {kReallocBoxLeft, kReallocBoxTop, kReallocBoxRight, kReallocBoxBottom}, kBoxFill);
+        Text(s, std::to_wstring(can_lower), character_select_text::Face::Name, 15.0f,
+            (kReallocBoxLeft + kReallocBoxRight) * 0.5f, kReallocBoxTop + 1.0f,
+            can_lower > 0 ? kRaisedColour : kDisabledColour, kReallocBoxRight - kReallocBoxLeft, true);
+    }
     for (int i = 0; i < kStatCount; ++i)
     {
         const bool enabled = !first_step;
-        Icon(s, StatMinus(i), false, enabled);
-        Icon(s, StatPlus(i), true, enabled);
+        // Arrows light only where a click does something.
+        const int put_in = m.raised[static_cast<std::size_t>(i)];
+        const bool can_minus = put_in > 0 ||
+            (put_in - 1 >= -MaxLowering(m.start[static_cast<std::size_t>(i)]) && lowered < kMaxLoweredPoints);
+        const bool can_plus = put_in < 0 ? m.left >= 1 : m.left >= NextPointCost(put_in);
+        Icon(s, StatMinus(i), false, enabled && can_minus, enabled ? kDeadArrowColour : 0xFF707070U);
+        Icon(s, StatPlus(i), true, enabled && can_plus, enabled ? kDeadArrowColour : 0xFF707070U);
         const float cy = kStatFirstCentre + kStatPitch * static_cast<float>(i);
         // Raised attributes stand out in gold, their value and their name.
         const bool raised = enabled && m.raised[static_cast<std::size_t>(i)] > 0;
+        // Lowered ones (taken below the race's start for points) in a dull red.
+        const bool lowered = enabled && m.raised[static_cast<std::size_t>(i)] < 0;
         Text(s, Widen(m.values[static_cast<std::size_t>(i)]), character_select_text::Face::Name, 17.0f,
-            kStatValueCentre, cy - 10.0f, raised ? kRaisedColour : kNormalColour, 30.0f, true);
+            kStatValueCentre, cy - 10.0f, raised ? kRaisedColour : lowered ? kLoweredColour : kNormalColour, 30.0f,
+            true);
         const ArtRect word = StatWord(i);
         const bool lit = enabled && word.Contains(s.cursor_x, s.cursor_y);
         const float column = lit ? 1.0f : 0.0f;
         Image(s, s.stat_words, word, column * kStatWordWidth * kTextScale, static_cast<float>(i) * kStatWordHeight * kTextScale,
             (column + 1.0f) * kStatWordWidth * kTextScale, static_cast<float>(i + 1) * kStatWordHeight * kTextScale,
-            lit ? kHoverColour : raised ? kRaisedColour : enabled ? kNormalColour : 0xFFB0B0B0U);
+            lit ? kHoverColour : raised ? kRaisedColour : lowered ? kLoweredColour : enabled ? kNormalColour : 0xFFB0B0B0U);
     }
 
     // The description of what was last chosen.
@@ -1442,6 +1589,7 @@ void BuildOverlay(Scene& s, const Model& m)
         PlateButton(s, Plate(kSizeLefts[i], kSizeTop), kSizeWords[i], look);
     }
     ClassTooltip(s, m);
+    ReallocTooltip(s, m);
 }
 
 using CommandFn = void(__thiscall*)(std::uintptr_t window, std::uintptr_t control);
@@ -1729,10 +1877,13 @@ void Typing(const Frame& frame)
     g_typing_leave_in = 2;
 }
 
+void KeepLoweringLegal(std::uintptr_t screen);
+
 void OnePage(const Frame& frame)
 {
     Typing(frame);
     if (g_typing_screen == frame.screen) return;
+    if (frame.state == kStateCustomize) KeepLoweringLegal(frame.screen);
     if (frame.state == kStateRaceClass && g_one_page_screen != frame.screen)
     {
         g_one_page_screen = frame.screen;
@@ -1742,6 +1893,101 @@ void OnePage(const Frame& frame)
         return;
     }
     if (frame.state == kStateCustomize && g_refresh_in > 0 && --g_refresh_in == 0) CallFaceStep(frame.screen);
+}
+
+// --- Lowering starting stats --------------------------------------------------
+
+using StatCommand = void(__stdcall*)(std::uintptr_t screen, int index);
+using StatRefresh = void(__stdcall*)(std::uintptr_t screen);
+
+int* RaisedStats() { return reinterpret_cast<int*>(kRaisedStatsVa); }
+int* PointsLeft() { return reinterpret_cast<int*>(kPointsLeftVa); }
+
+int StartingStat(std::uintptr_t screen, int index)
+{
+    int value{};
+    ReadGame(screen + kStartingStatsOffset + static_cast<std::uintptr_t>(index) * 4U, &value);
+    return value;
+}
+
+// The fewest points a stat may have put in: minus how far it may be lowered.
+int LeastRaised(std::uintptr_t screen, int index)
+{
+    return -MaxLowering(StartingStat(screen, index));
+}
+
+int LoweredPoints()
+{
+    int total = 0;
+    for (int i = 0; i < kStatCount; ++i) total += std::max(0, -RaisedStats()[i]);
+    return total;
+}
+
+bool ValidStatIndex(int index) { return index >= 0 && index < kStatCount; }
+
+void __stdcall OnStatMinus(std::uintptr_t screen, int index)
+{
+    const auto native = reinterpret_cast<StatCommand>(kStatMinusVa);
+    if (!ValidStatIndex(index) || RaisedStats()[index] > 0)
+    {
+        native(screen, index);
+        return;
+    }
+    // Nothing put in to take back: the game's own minus then only shows the
+    // attribute's description, which it is still asked to do.
+    int& raised = RaisedStats()[index];
+    const int kept = raised;
+    raised = 0;
+    native(screen, index);
+    raised = kept;
+    if (raised - 1 < LeastRaised(screen, index) || LoweredPoints() >= kMaxLoweredPoints) return;
+    --raised;
+    ++*PointsLeft();
+    reinterpret_cast<StatRefresh>(kStatRefreshVa)(screen);
+}
+
+void __stdcall OnStatPlus(std::uintptr_t screen, int index)
+{
+    const auto native = reinterpret_cast<StatCommand>(kStatPlusVa);
+    if (!ValidStatIndex(index) || RaisedStats()[index] >= 0)
+    {
+        native(screen, index);
+        return;
+    }
+    // Raising a lowered stat gives back the one point lowering it freed. The
+    // game's plus, with no points left to spend, only shows the description.
+    int& points = *PointsLeft();
+    const int kept = points;
+    points = 0;
+    native(screen, index);
+    points = kept;
+    if (points < 1) return;
+    ++RaisedStats()[index];
+    --points;
+    reinterpret_cast<StatRefresh>(kStatRefreshVa)(screen);
+}
+
+// A new race can start a lowered stat lower than the floor (Troll Strength
+// lowered, then Briton chosen): that lowering is undone, the points it freed
+// taken back, or every point put back if they were spent.
+void KeepLoweringLegal(std::uintptr_t screen)
+{
+    bool changed = false;
+    for (int i = 0; i < kStatCount; ++i)
+    {
+        int& raised = RaisedStats()[i];
+        const int least = LeastRaised(screen, i);
+        if (raised >= least) continue;
+        *PointsLeft() -= least - raised;
+        raised = least;
+        changed = true;
+    }
+    if (*PointsLeft() < 0 || LoweredPoints() > kMaxLoweredPoints)
+    {
+        reinterpret_cast<void(__cdecl*)()>(kStatResetVa)();
+        changed = true;
+    }
+    if (changed) reinterpret_cast<StatRefresh>(kStatRefreshVa)(screen);
 }
 
 void __cdecl AfterFrameBegin(std::uintptr_t screen)
@@ -2441,7 +2687,9 @@ bool Install(LogFunction log)
     if (!IsCallTo(kFrameBeginCallVa, kFrameBeginVa) || !IsCallTo(kUiPassBeginCallVa, kUiPassBeginVa) ||
         !IsCallTo(kUiPassEndCallVa, kUiPassEndVa) || !HasBytes(kCustomizeDrawVa, kWindowDrawBytes) ||
         !HasBytes(kWindowDrawVa, kWindowDrawBytes) || !HasBytes(kCameraUpdateVa, kCameraUpdateBytes) ||
-        !IsCallTo(kLastTablesCallVa, kLastTablesVa) || !IsCallTo(kNamePassedCallVa, kFaceStepVa) || !ReadCode(kCustomizeVtableCommandVa, &command) ||
+        !IsCallTo(kLastTablesCallVa, kLastTablesVa) || !IsCallTo(kNamePassedCallVa, kFaceStepVa) ||
+        !IsCallTo(kStatPlusCallVa, kStatPlusVa) || !IsCallTo(kStatMinusCallVa, kStatMinusVa) ||
+        !ReadCode(kCustomizeVtableCommandVa, &command) ||
         command != kCustomizeCommandVa)
     {
         log(L"Character creation: unexpected game code; not installed.");
@@ -2454,6 +2702,8 @@ bool Install(LogFunction log)
         !PatchCall(kWindowDrawVa, reinterpret_cast<const void*>(&WindowDrawStub)) ||
         !PatchCall(kLastTablesCallVa, reinterpret_cast<const void*>(&LastTablesStub)) ||
         !PatchCall(kNamePassedCallVa, reinterpret_cast<const void*>(&NamePassedStub)) ||
+        !PatchCall(kStatPlusCallVa, reinterpret_cast<const void*>(&OnStatPlus)) ||
+        !PatchCall(kStatMinusCallVa, reinterpret_cast<const void*>(&OnStatMinus)) ||
         !PatchPointer(kCustomizeVtableCommandVa, reinterpret_cast<const void*>(&CustomizeCommandStub)))
     {
         log(L"Character creation: could not patch the game.");

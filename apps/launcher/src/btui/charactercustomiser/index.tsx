@@ -1,6 +1,6 @@
 import "./../shared.css";
 import BTUIWindow from "../components/BTUIWindow";
-import { BTPanel, BTTextButton } from "../design-system";
+import { BTPanel, BTTextButton, BTTooltip } from "../design-system";
 import { WindowType } from "../../util";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import {
@@ -83,11 +83,56 @@ const toStats = (source?: PlayerBaseStats): Stats | undefined => {
   return isUsable ? converted : undefined;
 };
 
+const DEFAULT_STAT_LOWER_FLOOR = 60;
+
+const reallocateHelp = (status: string, open: boolean) => (
+  <div className="w-[230px] space-y-[6px]">
+    <div>
+      A stat that starts above 60 can be lowered, down to 60, to free up to 10
+      points in all. Spend them on other stats at the usual cost.
+    </div>
+    <div>
+      Press ◀ on a stat at its starting value to take a point from it; ▶ gives
+      it back. Lowered stats show in red.
+    </div>
+    <div className={open ? "text-btgold" : "text-neutral-500"}>{status}</div>
+  </div>
+);
+
+/** Points taken off starting stats, in all. */
+const getLoweredPoints = (stats: Stats, floor: Stats) =>
+  STAT_ORDER.reduce(
+    (total, stat) => total + Math.max(0, floor[stat] - stats[stat]),
+    0,
+  );
+
+/** Points spent, less the points freed by lowering starting stats. */
 const getSpentPoints = (stats: Stats, floor: Stats) =>
   STAT_ORDER.reduce(
     (total, stat) => total + getAllocationCost(stats[stat] - floor[stat]),
     0,
-  );
+  ) - getLoweredPoints(stats, floor);
+
+/** The lowest this stat may go: its starting value, or down to the lowering floor. */
+const getStatMinimum = (
+  start: number,
+  lowerFloor: number,
+  maxLowered: number,
+) => (start > lowerFloor ? Math.max(lowerFloor, start - maxLowered) : start);
+
+const isLegalDistribution = (
+  stats: Stats,
+  floor: Stats,
+  maxPoints: number,
+  lowerFloor: number,
+  maxLowered: number,
+) =>
+  STAT_ORDER.every(
+    (stat) =>
+      stats[stat] >= getStatMinimum(floor[stat], lowerFloor, maxLowered),
+  ) &&
+  getLoweredPoints(stats, floor) <= maxLowered &&
+  getSpentPoints(stats, floor) === maxPoints;
 
 function CharacterCustomiser() {
   const { playerInfo } = usePlayerInfo();
@@ -141,8 +186,13 @@ function CharacterCustomiser() {
           info?.maxSpendablePoints ?? DEFAULT_MAX_SPENDABLE_POINTS;
         const currentIsLegal =
           !!current &&
-          STAT_ORDER.every((stat) => current[stat] >= floor[stat]) &&
-          getSpentPoints(current, floor) === maxPoints;
+          isLegalDistribution(
+            current,
+            floor,
+            maxPoints,
+            info?.statLowerFloor ?? DEFAULT_STAT_LOWER_FLOOR,
+            info?.maxLoweredPoints ?? 0,
+          );
 
         setBaseStats(floor);
         setStats(currentIsLegal ? current : floor);
@@ -167,8 +217,47 @@ function CharacterCustomiser() {
   const costText = purchaseInfo?.costText ?? "";
   const canAfford = purchaseInfo ? purchaseInfo.canAfford : true;
 
+  // Older servers send no lowering limits and do not accept lowered stats.
+  const statLowerFloor =
+    purchaseInfo?.statLowerFloor ?? DEFAULT_STAT_LOWER_FLOOR;
+  const maxLoweredPoints = purchaseInfo?.maxLoweredPoints ?? 0;
+
+  // Points still to be freed by lowering stats over the floor, or null for a
+  // server that does not allow lowering. A race with nothing over the floor
+  // shows 0, greyed.
+  const loweredPoints = getLoweredPoints(stats, baseStats);
+  const loweringRoom = STAT_ORDER.reduce(
+    (total, stat) =>
+      total +
+      Math.max(
+        0,
+        stats[stat] -
+          getStatMinimum(baseStats[stat], statLowerFloor, maxLoweredPoints),
+      ) -
+      Math.max(0, stats[stat] - baseStats[stat]),
+    0,
+  );
+  const canLowerPoints =
+    maxLoweredPoints > 0
+      ? Math.max(0, Math.min(maxLoweredPoints - loweredPoints, loweringRoom))
+      : null;
+  const reallocateStatus =
+    loweringRoom + loweredPoints === 0
+      ? "This race has no stat above 60, so it has nothing to re-allocate."
+      : canLowerPoints
+        ? `${canLowerPoints} ${canLowerPoints === 1 ? "point" : "points"} can still be freed.`
+        : loweredPoints >= maxLoweredPoints
+          ? `All ${maxLoweredPoints} are taken. Raise a lowered stat to free one again.`
+          : "Every stat over 60 is already down to 60.";
+
   const spentPoints = getSpentPoints(stats, baseStats);
   const remainingPoints = maxSpendablePoints - spentPoints;
+
+  const canLower = (current: Stats, stat: StatKey) =>
+    current[stat] > baseStats[stat] ||
+    (current[stat] - 1 >=
+      getStatMinimum(baseStats[stat], statLowerFloor, maxLoweredPoints) &&
+      getLoweredPoints(current, baseStats) < maxLoweredPoints);
 
   const updateStat = (stat: StatKey, delta: number) => {
     setSaveMessage("");
@@ -182,8 +271,8 @@ function CharacterCustomiser() {
       };
       const nextSpentPoints = getSpentPoints(nextStats, baseStats);
 
-      // Prevent going lower than base or spending beyond available points.
-      if (nextValue < baseStats[stat]) {
+      // Prevent going lower than allowed or spending beyond available points.
+      if (delta < 0 && !canLower(current, stat)) {
         return current;
       }
       if (delta > 0 && nextSpentPoints > maxSpendablePoints) {
@@ -292,6 +381,32 @@ function CharacterCustomiser() {
           <div className="shrink-0 text-center ysabeauBold text-[15px] text-white outlineText">
             {isUnlocked ? `${remainingPoints} Points Remaining` : "Locked"}
           </div>
+          {isUnlocked && canLowerPoints !== null && (
+            <BTTooltip
+              tooltip={reallocateHelp(reallocateStatus, canLowerPoints > 0)}
+              placement="bottom"
+            >
+              <div
+                className="mx-auto mt-[6px] flex w-fit shrink-0 cursor-help items-center gap-2"
+                aria-label={`Re-allocate ${canLowerPoints}`}
+              >
+                <span
+                  className={`text-[13px] ${
+                    canLowerPoints > 0 ? "text-btgold" : "text-neutral-500"
+                  }`}
+                >
+                  Re-allocate
+                </span>
+                <span
+                  className={`ysabeauBold min-w-[26px] border border-neutral-600 bg-black/70 px-[6px] text-center text-[13px] leading-[18px] ${
+                    canLowerPoints > 0 ? "text-btgold" : "text-neutral-500"
+                  }`}
+                >
+                  {canLowerPoints}
+                </span>
+              </div>
+            </BTTooltip>
+          )}
 
           {!isUnlocked ? (
             <div className="flex min-h-0 flex-1 items-start justify-center px-2 pt-2">
@@ -309,11 +424,14 @@ function CharacterCustomiser() {
                   {STAT_ORDER.map((stat) => {
                     const value = stats[stat];
                     const hasAllocatedPoints = value > baseStats[stat];
-                    const canDecrease = value > baseStats[stat];
+                    const isLowered = value < baseStats[stat];
+                    const canDecrease = canLower(stats, stat);
                     const currentlyAllocated = value - baseStats[stat];
-                    const costToAddOne =
-                      getAllocationCost(currentlyAllocated + 1) -
-                      getAllocationCost(currentlyAllocated);
+                    // Raising a lowered stat takes back the one point it freed.
+                    const costToAddOne = isLowered
+                      ? 1
+                      : getAllocationCost(currentlyAllocated + 1) -
+                        getAllocationCost(currentlyAllocated);
                     const canIncrease = remainingPoints >= costToAddOne;
 
                     return (
@@ -352,7 +470,9 @@ function CharacterCustomiser() {
                           className={`pl-4 text-sm ${
                             hasAllocatedPoints
                               ? "ysabeauBold text-btgold"
-                              : "text-neutral-200"
+                              : isLowered
+                                ? "text-red-300"
+                                : "text-neutral-200"
                           }`}
                         >
                           {stat}

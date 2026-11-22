@@ -10,6 +10,14 @@ namespace DOL.GS
         private const int CostThreshold1 = 10;
         private const int CostThreshold2 = 15;
 
+        // A race stat above StatLowerFloor may be lowered (down to the floor, never below it), up to
+        // MaxLoweredPoints in all. Each point taken off is one more point to spend with the normal costs.
+        public const int StatLowerFloor = 60;
+        public const int MaxLoweredPoints = 10;
+
+        /// <summary>How far below the race's starting value this stat may go.</summary>
+        public static int GetMaxLowering(int raceAmount) => Math.Clamp(raceAmount - StatLowerFloor, 0, MaxLoweredPoints);
+
         public static bool Validate(DbCoreCharacter character, out int distributedPoints)
         {
             Dictionary<eStat, int> stats = new()
@@ -127,6 +135,7 @@ namespace DOL.GS
             ArgumentNullException.ThrowIfNull(raceStats);
 
             distributedPoints = 0;
+            int lowered = 0;
 
             foreach (var entry in raceStats)
             {
@@ -146,13 +155,23 @@ namespace DOL.GS
 
                 if (above < 0)
                 {
-                    return false;
+                    if (-above > GetMaxLowering(raceAmount))
+                        return false;
+
+                    lowered -= above;
+                    continue;
                 }
 
                 distributedPoints += above;
                 distributedPoints += Math.Max(0, above - CostThreshold1);
                 distributedPoints += Math.Max(0, above - CostThreshold2);
             }
+
+            if (lowered > MaxLoweredPoints)
+                return false;
+
+            // Points spent, less the points freed by lowering: always the 30-point budget when legal.
+            distributedPoints -= lowered;
             return distributedPoints == PointDistributionBudget;
         }
 

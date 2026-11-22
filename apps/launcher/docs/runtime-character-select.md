@@ -259,3 +259,24 @@ arch background) are in `character_screen_win.cpp`.
 - Install checks every patched byte first; on a mismatch it logs
   `Character creation: unexpected game code; not installed.` and creation stays
   stock (character select is unaffected).
+
+### Lowering a starting stat
+
+A race stat above 60 may be taken down to 60, 10 points in all, each point
+one more to spend at the usual 1/2/3 costs (server rule:
+`CharacterStatValidator.StatLowerFloor` / `MaxLoweredPoints`, also used by
+the launcher's Attributes respec window). 1.127's attribute minus (0x59b2c1)
+only takes back points put in, and its plus (0x59b0e1) compares them
+unsigned, so the attributes window's two calls (0x59ce42 plus, 0x59ce50 minus,
+stdcall screen + stat index) go through `OnStatPlus` / `OnStatMinus`. A
+lowered stat is kept as negative points put in (0x245bba8); the create packet
+sends start + raised as a byte, so it arrives lowered. Lowered values draw in
+dull red. A race change that leaves a lowered stat under the floor undoes that
+lowering and takes its points back (every point is put back if they were spent).
+Attribute arrows light only where a click does something (a dead one is
+faded out), and a Re-allocate row under Points Left (its own row, so the
+attributes start lower and sit closer together) counts the points still to be
+freed: gold while points can be freed, grey at 0 (as it always is for a race with no stat over 60); hovering it shows a tooltip (the
+class tips' box, shared as DrawTip) explaining the rule. The background's + column is painted out fully
+(`PLUS_COLUMN` in `make_art.py`): its dim remnants used to hide under the
+old row spacing.

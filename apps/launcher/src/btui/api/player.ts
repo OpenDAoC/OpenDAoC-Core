@@ -157,6 +157,10 @@ export interface PlayerBaseStatsInfo {
   canAfford: boolean;
   inCapitalCity: boolean;
   maxSpendablePoints: number;
+  /** Starting stats above this may be lowered to it, for more points to spend. */
+  statLowerFloor?: number;
+  /** How many points may be taken off starting stats in all (0 or missing: none). */
+  maxLoweredPoints?: number;
   /** The race's stats before any creation points were spent: the floor. */
   startingStats?: PlayerBaseStats;
   /** The character's current distribution: the floor plus spent points. */

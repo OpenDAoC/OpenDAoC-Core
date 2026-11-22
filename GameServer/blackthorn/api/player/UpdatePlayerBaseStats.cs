@@ -260,6 +260,9 @@ namespace DOL.GS
                 canAfford = money >= cost,
                 inCapitalCity = Player.CurrentRegion.IsCapitalCity,
                 maxSpendablePoints = CharacterStatValidator.PointDistributionBudget,
+                // Stats above the floor may be lowered to it, this many points in all, for more points to spend.
+                statLowerFloor = CharacterStatValidator.StatLowerFloor,
+                maxLoweredPoints = CharacterStatValidator.MaxLoweredPoints,
                 startingStats = raceStats == null ? null : new
                 {
                     strength = RaceStat(eStat.STR),
