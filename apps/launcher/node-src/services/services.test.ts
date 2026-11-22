@@ -452,8 +452,10 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
     charPatch: ["0x10"],
     buttonPatch: ["0x20"],
     monsterRange: 2500,
+    disableRuntimePatches: true,
   });
   await assert.rejects(result.game, /exit code 53.*missing 32-bit runtime/);
+  assert.equal(launchEnvironment?.BT_LAUNCHER_DISABLE_RUNTIME_PATCHES, "1");
   assert.equal(launchEnvironment?.BT_LAUNCHER_MONSTER_RANGE, "2500");
   assert.equal(launchEnvironment?.BT_LAUNCHER_CHAR_PATCHES, "0x10");
   assert.equal(launchEnvironment?.BT_LAUNCHER_BUTTON_PATCHES, "0x20");

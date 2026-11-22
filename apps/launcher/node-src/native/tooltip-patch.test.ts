@@ -164,3 +164,32 @@ test("tooltip startup failure terminates child without resuming", async () => {
   assert.equal(resumed, false);
   assert.equal(terminated, true);
 });
+
+test("a server-disabled launch resumes the game without opening it for patches", async () => {
+  const f = fixture();
+  let resumed = false;
+  let opened = 0;
+  f.api.createSuspendedProcess = () => ({
+    processId: 42,
+    processHandle: 2,
+    threadHandle: 3,
+  });
+  f.api.openProcess = () => ++opened;
+  f.api.resumeThread = () => { resumed = true; };
+  f.api.pollProcessExit = () => 0;
+  const launch = await launchWindowsGameSuspended(f.api, {
+    gamePath: "game1127.dll",
+    ip: "127.0.0.1",
+    port: 10300,
+    account: "test",
+    password: "test",
+    iconPath: "",
+    disableRuntimePatches: true,
+    statsPanelDllPath: "btui_stats_panel.dll",
+    monsterRange: 1200,
+  });
+  assert.equal(await launch.exit, 0);
+  assert.equal(resumed, true);
+  assert.equal(opened, 0);
+  assert.deepEqual(f.writes, []);
+});

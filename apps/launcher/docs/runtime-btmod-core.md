@@ -10,6 +10,14 @@ Code: `native/btui-ingame/include/btmod`, `native/btui-ingame/src/btmod`,
 CMake target `btmod_core` (static, links MinHook). First user:
 `btui_stats_panel` (docs/runtime-stats-panel-scale.md).
 
+## Server setting
+
+The Blackthorn server property `disable_btmod_runtime_patches` defaults to
+`false`. Set it to `true` to skip btmod and optional runtime patches on the
+next game launch. Restart the game to discard patches from a previous launch.
+The launcher reads this setting from `char-select-mempatches`. This requires
+a launcher that supports the setting, including its bundled helper on Wine.
+
 ## Pieces
 
 | Piece | What it does |

@@ -509,6 +509,7 @@ export class LinuxGamePatcher {
       buttonPatch?: readonly string[];
       monsterRange?: number;
       startupPatchApplied?: boolean;
+      disableRuntimePatches?: boolean;
       runtimePatchesApplied?: boolean;
     },
   ): Promise<void> {
@@ -535,7 +536,7 @@ export class LinuxGamePatcher {
     // The bundled Wine-side launcher can apply the complete runtime set while
     // DAoC is still suspended. That path avoids Linux /proc/<pid>/mem and is
     // required on systems where Yama blocks Electron from tracing Wine.
-    if (patches.runtimePatchesApplied) return;
+    if (patches.disableRuntimePatches || patches.runtimePatchesApplied) return;
 
     try {
       await this.applyPostLaunchPatches(

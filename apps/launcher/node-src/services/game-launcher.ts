@@ -35,6 +35,7 @@ export interface DaocLaunchRequest {
   statsPanelScaleEnabled?: boolean;
   legacyIconsEnabled?: boolean;
   weatherEffectsEnabled?: boolean;
+  disableRuntimePatches?: boolean;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
   monsterRange?: number;
@@ -125,6 +126,7 @@ export class GameLauncher {
         env: {
           ...process.env,
           ...environment,
+          BT_LAUNCHER_DISABLE_RUNTIME_PATCHES: request.disableRuntimePatches ? "1" : "0",
           ...(request.winePrefix?.trim()
             ? { WINEPREFIX: request.winePrefix.trim() }
             : {}),
@@ -172,6 +174,7 @@ export class GameLauncher {
         env: {
           ...process.env,
           ...environment,
+          BT_LAUNCHER_DISABLE_RUNTIME_PATCHES: request.disableRuntimePatches ? "1" : "0",
           ...(request.winePrefix?.trim()
             ? { WINEPREFIX: request.winePrefix.trim() }
             : {}),
@@ -317,6 +320,7 @@ export class GameLauncher {
                 !request.customCommand?.trim(),
             );
             await patcher.patchGame(record.pid, {
+              ...(request.disableRuntimePatches ? { disableRuntimePatches: true } : {}),
               charPatch: request.charPatch,
               buttonPatch: request.buttonPatch,
               ...(request.monsterRange === undefined

@@ -58,6 +58,7 @@ export function useLoginAuth({
     const response = await httpGet("char-select-mempatches");
     console.log("getMemEdits", response);
     return {
+      disableRuntimePatches: response.disableRuntimePatches,
       charSelectCombos: response.charSelectCombos,
       classButtons: response.classButtons,
     };
@@ -208,6 +209,7 @@ export function useLoginAuth({
         }
         await invoke("run_command", {
           args,
+          disableRuntimePatches: memEdits.disableRuntimePatches,
           charSelectCombos: memEdits.charSelectCombos,
           classButtons: memEdits.classButtons,
         });

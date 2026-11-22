@@ -952,7 +952,8 @@ int wmain(int argc, wchar_t** argv) {
         CloseHandle(child.hProcess);
         return 2;
     }
-    if (!patch_runtime(child.hProcess)) {
+    if (environment_value(L"BT_LAUNCHER_DISABLE_RUNTIME_PATCHES") != L"1" &&
+        !patch_runtime(child.hProcess)) {
         std::wcerr << L"Failed to apply the DAoC runtime patches.\n";
         TerminateProcess(child.hProcess, 2);
         CloseHandle(child.hThread);

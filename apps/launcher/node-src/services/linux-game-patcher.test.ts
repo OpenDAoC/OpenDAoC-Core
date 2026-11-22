@@ -362,4 +362,9 @@ test("Wine-side runtime patching skips the Linux /proc memory pass", async () =>
     startupPatchApplied: true,
     runtimePatchesApplied: true,
   });
+  await new LinuxGamePatcher({ memory }).patchGame(PID, {
+    startupPatchApplied: true,
+    disableRuntimePatches: true,
+    monsterRange: 1200,
+  });
 });

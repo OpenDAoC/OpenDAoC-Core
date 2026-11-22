@@ -36,6 +36,7 @@ export interface NativeGameLaunchRequest {
   character?: string;
   realm?: string;
   iconPath: string;
+  disableRuntimePatches?: boolean;
   monsterRange?: number;
   charSelectOffsets?: readonly unknown[];
   classButtonOffsets?: readonly unknown[];
@@ -173,25 +174,27 @@ export async function launchWindowsGameSuspended(
   );
   let resumed = false;
   try {
-    // Reserve the tooltip's fixed address before relocatable draw-distance
-    // allocations can occupy it.
-    applyTooltipStartupPatch(api, process.processId);
-    if (globalThis.process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH !== "1")
-      applyDrawDistanceStartupPatch(api, process.processId);
-    applyInstrumentScaleStartupPatch(api, process.processId);
-    if (request.statsPanelDllPath)
-      try {
-        applyStatsPanelStartupPatch(
-          api,
-          process.processId,
-          request.statsPanelDllPath,
-          request.statsPanelStartExports,
-        );
-      } catch (error) {
-        // Optional: without it the game keeps its stock Stats panel and
-        // character select list.
-        console.warn("DAoC stats panel patch failed", error);
-      }
+    if (!request.disableRuntimePatches) {
+      // Reserve the tooltip's fixed address before relocatable draw-distance
+      // allocations can occupy it.
+      applyTooltipStartupPatch(api, process.processId);
+      if (globalThis.process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH !== "1")
+        applyDrawDistanceStartupPatch(api, process.processId);
+      applyInstrumentScaleStartupPatch(api, process.processId);
+      if (request.statsPanelDllPath)
+        try {
+          applyStatsPanelStartupPatch(
+            api,
+            process.processId,
+            request.statsPanelDllPath,
+            request.statsPanelStartExports,
+          );
+        } catch (error) {
+          // Optional: without it the game keeps its stock Stats panel and
+          // character select list.
+          console.warn("DAoC stats panel patch failed", error);
+        }
+    }
     if (!usesEmbeddedRsaKey(request.gamePath)) {
       try {
         applyEncryptionPatch(api, process.processId);
@@ -202,73 +205,77 @@ export async function launchWindowsGameSuspended(
         );
       }
     }
-    await applyGameStartupBranding(api, process.processId, request.iconPath);
-    applyClassicIconsDefaultPatch(api, process.processId);
-    if (request.allowManyInstances)
-      applyMultipleInstancesPatch(api, process.processId);
-    applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
-    applyNpcUpdateTimeoutPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
-    applyWorldEntryDelayPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
-    if (!applyWorldEntryAcceleration(api, process.processId))
-      console.warn(
-        "World-entry acceleration skipped for incompatible client code.",
-      );
-    applySpellEffectsDisplayMessagePatch(
-      api,
-      process.processId,
-      FIXED_GAME_IMAGE_BASE,
-    );
-    applyMinimapZoneTitlePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
-    applyRealmWarRelicMapPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
-    // The image is mapped before a suspended process is returned, but the
-    // loader has not populated Toolhelp's module list yet. Client 1.127 is a
-    // fixed-base 32-bit image, as required by the absolute startup patches.
-    applyNameplateTablePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
-    try {
-      applySiegeVehiclePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
-    } catch (error) {
-      // Keep this optional runtime adjustment best-effort, like the Linux
-      // patcher, so a supported client can still launch if its collision
-      // state was changed by another tool.
-      console.warn("DAoC siege vehicle patch failed", error);
-    }
-    if (request.monsterRange !== undefined)
-      try {
-        applyNameplatePatch(
-          api,
-          process.processId,
-          request.monsterRange,
-          FIXED_GAME_IMAGE_BASE,
+    if (!request.disableRuntimePatches) {
+      await applyGameStartupBranding(api, process.processId, request.iconPath);
+      applyClassicIconsDefaultPatch(api, process.processId);
+      if (request.allowManyInstances)
+        applyMultipleInstancesPatch(api, process.processId);
+      applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+      applyNpcUpdateTimeoutPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+      applyWorldEntryDelayPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+      if (!applyWorldEntryAcceleration(api, process.processId))
+        console.warn(
+          "World-entry acceleration skipped for incompatible client code.",
         );
+      applySpellEffectsDisplayMessagePatch(
+        api,
+        process.processId,
+        FIXED_GAME_IMAGE_BASE,
+      );
+      applyMinimapZoneTitlePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+      applyRealmWarRelicMapPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+      // The image is mapped before a suspended process is returned, but the
+      // loader has not populated Toolhelp's module list yet. Client 1.127 is a
+      // fixed-base 32-bit image, as required by the absolute startup patches.
+      applyNameplateTablePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+      try {
+        applySiegeVehiclePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
       } catch (error) {
-        console.warn("DAoC nameplate distance patch failed", error);
+        // Keep this optional runtime adjustment best-effort, like the Linux
+        // patcher, so a supported client can still launch if its collision
+        // state was changed by another tool.
+        console.warn("DAoC siege vehicle patch failed", error);
       }
+      if (request.monsterRange !== undefined)
+        try {
+          applyNameplatePatch(
+            api,
+            process.processId,
+            request.monsterRange,
+            FIXED_GAME_IMAGE_BASE,
+          );
+        } catch (error) {
+          console.warn("DAoC nameplate distance patch failed", error);
+        }
+    }
     api.resumeThread(process.threadHandle);
     resumed = true;
     api.closeHandle(process.threadHandle);
-    void applyLiveGameBranding(api, process.processId, request.iconPath).catch(
-      (error) => console.warn("DAoC live branding failed", error),
-    );
-    void (async () => {
-      const deadline = Date.now() + 30_000;
-      do {
-        try {
-          applyCharacterSelectPatches(
-            api,
-            process.processId,
-            request.charSelectOffsets ?? [],
-            request.classButtonOffsets ?? [],
-          );
-          return;
-        } catch (error) {
-          if (Date.now() >= deadline) {
-            console.error("DAoC character-select patches failed", error);
+    if (!request.disableRuntimePatches) {
+      void applyLiveGameBranding(api, process.processId, request.iconPath).catch(
+        (error) => console.warn("DAoC live branding failed", error),
+      );
+      void (async () => {
+        const deadline = Date.now() + 30_000;
+        do {
+          try {
+            applyCharacterSelectPatches(
+              api,
+              process.processId,
+              request.charSelectOffsets ?? [],
+              request.classButtonOffsets ?? [],
+            );
             return;
+          } catch (error) {
+            if (Date.now() >= deadline) {
+              console.error("DAoC character-select patches failed", error);
+              return;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1_000));
           }
-          await new Promise((resolve) => setTimeout(resolve, 1_000));
-        }
-      } while (true);
-    })();
+        } while (true);
+      })();
+    }
     const exit = waitForExit(api, process.processHandle).finally(() =>
       api.closeHandle(process.processHandle),
     );

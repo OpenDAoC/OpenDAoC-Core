@@ -985,6 +985,8 @@ async function registerServiceCommands(): Promise<void> {
       ? Number(candidates[0].ProcessId)
       : undefined;
   };
+  // Wait for the selected serverâ€™s launch settings before patching a running client.
+  let runtimePatchesAllowed = false;
   let launcherOwnedDaocPid: number | undefined;
   const launcherOwnedNameplatePid = async (): Promise<number> => {
     if (launcherOwnedDaocPid === undefined)
@@ -1016,7 +1018,7 @@ async function registerServiceCommands(): Promise<void> {
     return result;
   };
   const applyConfiguredNameplatePatch = async (reason: string) => {
-    if (context.platform !== "win32") return;
+    if (!runtimePatchesAllowed || context.platform !== "win32") return;
     try {
       const config = await handlers.getConfig();
       const options = config.uiOptions.nameplateDistancePatch;
@@ -1065,14 +1067,10 @@ async function registerServiceCommands(): Promise<void> {
     pid: number,
     request: LinuxRuntimePatchRequest,
   ): Promise<void> => {
-    const operation = linuxRuntimePatchQueue.then(
-      async () => {
-        await handlers.patchLinuxGame(pid, request);
-      },
-      async () => {
-        await handlers.patchLinuxGame(pid, request);
-      },
-    );
+    const apply = async () => {
+      if (runtimePatchesAllowed) await handlers.patchLinuxGame(pid, request);
+    };
+    const operation = linuxRuntimePatchQueue.then(apply, apply);
     linuxRuntimePatchQueue = operation.then(
       () => undefined,
       () => undefined,
@@ -1083,7 +1081,7 @@ async function registerServiceCommands(): Promise<void> {
     reason: string,
     request: LinuxRuntimePatchRequest = pendingLinuxRuntimePatch ?? {},
   ): Promise<void> => {
-    if (context.platform !== "linux") return;
+    if (!runtimePatchesAllowed || context.platform !== "linux") return;
     const process = findDaocProcess(await context.processes.list());
     if (!process) {
       console.info("[LinuxPatch] no game1127.dll process found", { reason });
@@ -1108,6 +1106,7 @@ async function registerServiceCommands(): Promise<void> {
       );
   });
   stopNameplatePatchListener = onGameActivityChanged((activity) => {
+    if (activity === "stopped") runtimePatchesAllowed = false;
     if (activity === "running")
       void applyConfiguredNameplatePatch("game activity became running");
   });
@@ -1541,6 +1540,7 @@ async function registerServiceCommands(): Promise<void> {
     }
   });
   registerCommand("apply_nameplate_distance_patch", async (args) => {
+    if (!runtimePatchesAllowed) return null;
     const monsterRange =
       typeof args.monsterRange === "number" ? args.monsterRange : 1200;
     if (context.platform === "linux") {
@@ -1558,6 +1558,7 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand(
     "apply_nameplate_distance_patch_for_client_state",
     async (args) => {
+      if (!runtimePatchesAllowed) return null;
       const clientState = Number(args.clientState);
       if (!handlers.shouldApplyNameplateForClientState(clientState))
         return null;
@@ -1647,6 +1648,8 @@ async function registerServiceCommands(): Promise<void> {
           : Boolean(findDaocProcess(await context.processes.list()))
         : await handlers.isCamelotExeRunning();
     const config = await handlers.getConfig();
+    const disableRuntimePatches = args.disableRuntimePatches === true;
+    runtimePatchesAllowed = !disableRuntimePatches;
     const linuxPatchRequest = {
       charPatch: Array.isArray(args.charSelectCombos)
         ? args.charSelectCombos.filter(
@@ -1831,6 +1834,7 @@ async function registerServiceCommands(): Promise<void> {
           launchWindowsGameSuspended(nativeApi, {
             gamePath: values[0],
             ip: values[1],
+            disableRuntimePatches,
             port: 10300,
             account: values[2],
             password: values[3],
@@ -1902,6 +1906,7 @@ async function registerServiceCommands(): Promise<void> {
       handlers.launchDaoc({
         gamePath: values[0],
         ip: values[1],
+        disableRuntimePatches,
         port: 10300,
         account: values[2],
         password: values[3],
@@ -2448,7 +2453,7 @@ void app
     // Live coordinates are wanted by both BTUI backends: in game they reach the
     // CEF surfaces over the relay, and in companion mode the windows are
     // ordinary Electron renderers listening for the same event. What both must
-    // avoid is the reader attaching while DAoC is still loading — resolving the
+    // avoid is the reader attaching while DAoC is still loading â€” resolving the
     // player state means a synchronous read of the whole game module and a scan
     // over it, and doing that repeatedly against a half-started game is what
     // made Windows report the launcher as hung. So it follows the game rather
