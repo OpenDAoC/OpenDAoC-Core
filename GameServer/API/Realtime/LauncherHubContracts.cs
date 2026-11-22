@@ -222,6 +222,9 @@ namespace DOL.GS.API.Realtime
         public string CharacterName { get; set; }
         public int PreviousSpecSwapId { get; set; }
         public int NewSpecSwapId { get; set; }
+        // [BT] Trained hybrid spell name -> the bolstered spell listed in its place. The launcher
+        // renames the spell hotkeys when it first copies the bars into a bolster slot.
+        public System.Collections.Generic.Dictionary<string, string> SpellRenames { get; set; }
     }
 
     public sealed class QuestProgressStepUpdateMessage

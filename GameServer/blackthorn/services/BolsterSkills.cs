@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using DOL.GS.Commands;
 using DOL.GS.ServerProperties;
@@ -21,6 +22,9 @@ namespace DOL.GS
         // region, which still reads Thidranki while the effect is being removed there.
         private static readonly ConditionalWeakTable<GamePlayer, object> Live = new();
 
+        // Set while GetHybridSpellRenames lists a spec as trained (0) or as bolstered (the live level).
+        [ThreadStatic] private static int? _listGrantOverride;
+
         public static void SetLive(GamePlayer player, bool live)
         {
             if (player == null)
@@ -33,7 +37,8 @@ namespace DOL.GS
 
         /// <summary>
         /// The bolster level styles are granted at right now, or 0. A live Thidranki/Old Frontiers bolster
-        /// counts, and so does a bolster quickbar profile the launcher has not yet swapped back: until
+        /// counts once the launcher has loaded its bars (<see cref="BolsterQuickbarService.IsAwaitingBolsterBars"/>),
+        /// and so does a bolster quickbar profile the launcher has not yet swapped back: until
         /// it does, the bars on screen still point at the granted styles, which must keep their skill
         /// list positions. Those retained styles cannot be used (<see cref="CanUse"/>).
         /// </summary>
@@ -43,8 +48,10 @@ namespace DOL.GS
                 return 0;
 
             int level = GetLiveGrantLevel(player);
+            if (_listGrantOverride.HasValue)
+                return level > 0 ? _listGrantOverride.Value : 0;
             if (level > 0)
-                return level;
+                return player is BTPlayer awaiting && BolsterQuickbarService.IsAwaitingBolsterBars(awaiting) ? 0 : level;
 
             if (player is BTPlayer btPlayer)
             {
@@ -111,6 +118,72 @@ namespace DOL.GS
         public static bool ListsSpells(GamePlayer player)
         {
             return player is not FakePlayer && GetGrantLevel(player) > 0;
+        }
+
+        /// <summary>
+        /// Trained hybrid spell name -> the spell the live bolster lists in its place. A hybrid line lists
+        /// the best spell of each kind, so on bolstered bars copied from the normal ones the trained names
+        /// are missing from the list; the launcher renames them when it makes that copy.
+        /// </summary>
+        public static Dictionary<string, string> GetHybridSpellRenames(GamePlayer player)
+        {
+            var renames = new Dictionary<string, string>(StringComparer.Ordinal);
+            int live = GetLiveGrantLevel(player);
+            if (live <= 0 || player is FakePlayer)
+                return renames;
+
+            foreach (Specialization spec in player.GetSpecList())
+            {
+                if (!spec.HybridSpellList)
+                    continue;
+
+                IDictionary<SpellLine, List<Skill>> trained, bolstered;
+                int? previous = _listGrantOverride;
+                try
+                {
+                    _listGrantOverride = 0;
+                    trained = spec.GetLinesSpellsForLiving(player);
+                    _listGrantOverride = live;
+                    bolstered = spec.GetLinesSpellsForLiving(player);
+                }
+                finally
+                {
+                    _listGrantOverride = previous;
+                }
+
+                foreach ((SpellLine line, List<Skill> skills) in trained)
+                {
+                    List<Skill> upgraded = bolstered.FirstOrDefault(x => x.Key.KeyName == line.KeyName).Value;
+                    if (upgraded == null)
+                        continue;
+
+                    var better = upgraded.OfType<Spell>().GroupBy(HybridKind).ToDictionary(x => x.Key, x => x.OrderByDescending(s => s.Level).ToList());
+                    foreach (IGrouping<object, Spell> kind in skills.OfType<Spell>().GroupBy(HybridKind))
+                    {
+                        if (!better.TryGetValue(kind.Key, out List<Spell> replacements))
+                            continue;
+
+                        // A line listing two versions of a kind pairs them strongest first.
+                        int i = 0;
+                        foreach (Spell spell in kind.OrderByDescending(s => s.Level))
+                        {
+                            if (i < replacements.Count && replacements[i].Name != spell.Name)
+                                renames.TryAdd(spell.Name, replacements[i].Name);
+                            i++;
+                        }
+                    }
+                }
+            }
+
+            return renames;
+        }
+
+        // The kind a hybrid line lists one best spell of (LiveSpellHybridSpecialization).
+        private static object HybridKind(Spell spell)
+        {
+            return spell.Group != 0
+                ? spell.Group
+                : (spell.SpellType, spell.Target, spell.IsAoE, spell.IsInstantCast, spell.HasSubSpell);
         }
 
         /// <summary>The line level the player has actually earned: their level for baseline, else the spec.</summary>

@@ -3,6 +3,8 @@ export interface LiveSpecSwapMessage {
   PreviousSpecSwapId: number;
   NewSpecSwapId: number;
   SwapId: string;
+  // Trained hybrid spell -> bolstered spell, for a first copy into a bolster slot.
+  SpellRenames?: Record<string, string> | null;
 }
 type Reply = { Status: string; Error?: string };
 export interface LiveSpecSwapRetry {

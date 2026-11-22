@@ -149,6 +149,9 @@ namespace DOL.GS
         public Style GetAutomaticBackupStyle((eObjectType, eActiveWeaponSlot, bool) styleKey)
         {
             AutomaticBackupStyleMap.TryGetValue(styleKey, out Style style);
+            // [BT] A backup style a bolster grants waits, unused, while that bolster is not live.
+            if (style != null && Owner is GamePlayer player && !BolsterSkills.CanUse(player, style))
+                return null;
             return style;
         }
 
@@ -162,10 +165,15 @@ namespace DOL.GS
 
         protected string GenerateAutomaticBackupStylesJSON()
         {
-            if (_automaticBackupStylesMap != null)
+            return GenerateAutomaticBackupStylesJSON(_automaticBackupStylesMap);
+        }
+
+        protected static string GenerateAutomaticBackupStylesJSON(Dictionary<(eObjectType, eActiveWeaponSlot, bool), Style> map)
+        {
+            if (map != null)
             {
                 List<StyleMapEntry> entries = new List<StyleMapEntry>();
-                foreach (var kvp in _automaticBackupStylesMap)
+                foreach (var kvp in map)
                 {
                     if (kvp.Value != null)
                     {
@@ -188,12 +196,17 @@ namespace DOL.GS
 
         protected void PopulateAutomaticBackupStylesMap(string json)
         {
+            PopulateAutomaticBackupStylesMap(json, _automaticBackupStylesMap);
+        }
+
+        protected void PopulateAutomaticBackupStylesMap(string json, Dictionary<(eObjectType, eActiveWeaponSlot, bool), Style> map)
+        {
             if (Owner is GamePlayer playerOwner)
             {
                 var loadedEntries = JsonSerializer.Deserialize<List<StyleMapEntry>>(json);
                 foreach (var entry in loadedEntries)
                 {
-                    _automaticBackupStylesMap[(entry.Type, entry.Slot, entry.DW)] = SkillBase.GetStyleByID(entry.ID, playerOwner.CharacterClass.ID);
+                    map[(entry.Type, entry.Slot, entry.DW)] = SkillBase.GetStyleByID(entry.ID, playerOwner.CharacterClass.ID);
                 }
             }
         }

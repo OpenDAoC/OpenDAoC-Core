@@ -125,6 +125,7 @@ export class SignalRService {
             swapId: message.SwapId,
             previousSpecSwapId: message.PreviousSpecSwapId,
             newSpecSwapId: message.NewSpecSwapId,
+            spellRenames: message.SpellRenames ?? undefined,
           }),
         async (phase) => {
           if (!this.connection) throw new Error("Launcher is disconnected.");

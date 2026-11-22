@@ -320,6 +320,18 @@ function finite(value: unknown, name: string): number {
   return value;
 }
 
+// Spell renames for a live quickbar swap: plain string pairs only, from the renderer.
+function readSpellRenames(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return undefined;
+  const renames: Record<string, string> = {};
+  for (const [from, to] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof to === "string" && from.length <= 100 && to.length <= 100)
+      renames[from] = to;
+  }
+  return renames;
+}
+
 async function withLauncherStage<T>(
   stage: string,
   operation: () => Promise<T>,
@@ -1206,6 +1218,7 @@ async function registerServiceCommands(): Promise<void> {
         previousSpecSwapId: Number(args.previousSpecSwapId),
         newSpecSwapId: Number(args.newSpecSwapId),
         swapId: String(args.swapId),
+        spellRenames: readSpellRenames(args.spellRenames),
       },
       args.phase as "prepare" | "reload" | "abort",
     ),

@@ -31,6 +31,12 @@ namespace DOL.GS
         public string Error { get; private set; }
         public bool SkillsSent { get; set; }
 
+        /// <summary>
+        /// Hybrid spell renames for a first copy of the bars into a bolster slot
+        /// (<see cref="BolsterSkills.GetHybridSpellRenames"/>), or null.
+        /// </summary>
+        public System.Collections.Generic.Dictionary<string, string> SpellRenames { get; set; }
+
         public LiveSpecSwapSession(int previous, int target, DateTime now)
             : this(previous, target, previous, target, false, now)
         {

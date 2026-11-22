@@ -12,6 +12,7 @@ import {
 import {
   handleLiveSpecSwap,
   emptyQuickbars,
+  renameQuickbarSpells,
   type LiveSpecSwapOptions,
 } from "./live-spec-swap.ts";
 
@@ -400,7 +401,11 @@ test("bolster quickbars start as a copy and swap back to the normal bars", async
   const entering = { ...f.options, previousSpecSwapId: 1, newSpecSwapId: 4 };
   await handleLiveSpecSwap(entering);
   await handleLiveSpecSwap({ ...entering, phase: "reload" });
-  assert.equal(f.memory, spec1, "a first bolster slot copies the bars it replaces");
+  assert.equal(
+    f.memory,
+    spec1,
+    "a first bolster slot copies the bars it replaces",
+  );
   f.memory = "[Quickbar]\r\nHotkey_0=bolster-style\r\n";
   const leaving = {
     ...f.options,
@@ -419,4 +424,36 @@ test("bolster quickbars start as a copy and swap back to the normal bars", async
     handleLiveSpecSwap({ ...f.options, newSpecSwapId: 10 }),
     /Invalid live spec slots/,
   );
+});
+
+test("bolster copies rename hybrid spell hotkeys only", () => {
+  const source = Buffer.from(
+    [
+      "[Panels]",
+      "Hotkey_0=10,103,Guardian's Encouragement,320",
+      "[Quickbar]",
+      "GroupSize=10",
+      "Hotkey_0=10,103,Guardian's Encouragement,320",
+      "Hotkey_1=35,3,Guardian's Encouragement,723",
+      "Hotkey_2=10,111,Nature's Fend,1411",
+      "[Quickbar2]",
+      "Hotkey_5=10,112,Oak's Stamina,25",
+      "",
+    ].join("\r\n"),
+    "latin1",
+  );
+  const renamed = renameQuickbarSpells(source, {
+    "Guardian's Encouragement": "Protector's Encouragement",
+    "Oak's Stamina": "Redwood's Stamina",
+  }).toString("latin1");
+  assert.match(
+    renamed,
+    /\[Panels\]\r\nHotkey_0=10,103,Guardian's Encouragement,320/,
+  );
+  assert.match(renamed, /Hotkey_0=10,103,Protector's Encouragement,0/);
+  assert.match(renamed, /Hotkey_1=35,3,Guardian's Encouragement,723/);
+  assert.match(renamed, /Hotkey_2=10,111,Nature's Fend,1411/);
+  assert.match(renamed, /Hotkey_5=10,112,Redwood's Stamina,0/);
+  assert.equal(renameQuickbarSpells(source, {}), source);
+  assert.equal(renameQuickbarSpells(source, undefined), source);
 });

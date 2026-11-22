@@ -324,8 +324,9 @@ namespace DOL.GS
         private void RebuildSpellMap()
         {
             // In Thidranki and the Old Frontiers the projected spells are listed in the spellbook
-            // (BolsterSkills), so nothing is swapped behind the original names.
-            if (BolsterSkills.GetLiveGrantLevel(OwnerPlayer) > 0 && BolsterSkills.ListsSpells(OwnerPlayer))
+            // (BolsterSkills), so nothing is swapped behind the original names; not even while the
+            // list waits for the launcher to load the bolster bars.
+            if (BolsterSkills.GetLiveGrantLevel(OwnerPlayer) > 0 && OwnerPlayer is not DOL.GS.Commands.FakePlayer)
             {
                 OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
                 _spellMap = null;

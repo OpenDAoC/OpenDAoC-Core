@@ -17,6 +17,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             ClientService.Instance.Post(static state => state.Out.SendStatusUpdate(), client); // Dirty hack. Doesn't seem to work if sent immediately.
             client.Out.SendUpdatePoints();
             client.Player?.UpdateDisabledSkills();
+            // [BT] Bolster quickbars swap as soon as the client is in the world.
+            if (client.Player is BTPlayer player)
+                BolsterQuickbarService.OnClientReady(player);
         }
     }
 }

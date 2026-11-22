@@ -7,6 +7,8 @@ export interface LiveSpecSwapRequest {
   previousSpecSwapId: number;
   newSpecSwapId: number;
   swapId: string;
+  // Trained hybrid spell -> the bolstered spell listed in its place (see renameQuickbarSpells).
+  spellRenames?: Record<string, string>;
 }
 type Journal = LiveSpecSwapRequest & {
   processId: number;
@@ -47,6 +49,41 @@ export function emptyQuickbars(source: Buffer): Buffer {
       "\r\n[Quickbar]\r\nGroupSize=10\r\n[Quickbar2]\r\nGroupSize=10\r\n[Quickbar3]\r\nGroupSize=10\r\n",
     "latin1",
   );
+}
+
+// A hybrid's bolstered spell list holds a stronger spell where a trained one was, so bars copied
+// into a bolster slot would name spells the client cannot find; it would then fall back on the
+// hotkey's list position, which holds another spell. Spell hotkeys (type 10) take the bolstered
+// name instead, with icon 0 so the client matches the name.
+export function renameQuickbarSpells(
+  source: Buffer,
+  renames?: Record<string, string>,
+): Buffer {
+  if (!renames || Object.keys(renames).length === 0) return source;
+  let quickbar = false;
+  let changed = false;
+  const lines = source
+    .toString("latin1")
+    .split(/\r?\n/)
+    .map((line) => {
+      const section = /^\s*\[([^\]]+)\]/.exec(line);
+      if (section) {
+        quickbar = /^Quickbar[23]?$/i.test(section[1].trim());
+        return line;
+      }
+      if (!quickbar) return line;
+      const hotkey =
+        /^(\s*Hotkey_\d+\s*=\s*10\s*,\s*\d+\s*,)([^,]*),[^,]*$/.exec(line);
+      const name =
+        hotkey && Object.prototype.hasOwnProperty.call(renames, hotkey[2])
+          ? renames[hotkey[2]]
+          : undefined;
+      if (!hotkey || typeof name !== "string" || !name || name.includes(","))
+        return line;
+      changed = true;
+      return hotkey[1] + name + ",0";
+    });
+  return changed ? Buffer.from(lines.join("\r\n"), "latin1") : source;
 }
 
 export async function handleLiveSpecSwap(
@@ -156,12 +193,13 @@ async function run(options: LiveSpecSwapOptions, file: string): Promise<void> {
       processId: options.processId,
       phase: "prepared",
       outgoing: outgoing.toString("base64"),
-      // Bolster bars start as a copy of the bars they replace: the server only
-      // appends the styles a bolster grants, so every existing entry stays valid.
+      // Bolster bars start as a copy of the bars they replace: the server
+      // appends the styles a bolster grants, so those entries stay valid, and
+      // hybrid spells take the name of the bolstered spell listed in their place.
       incoming: (
         incoming ??
         (options.newSpecSwapId >= FIRST_BOLSTER_SLOT
-          ? outgoing
+          ? renameQuickbarSpells(outgoing, options.spellRenames)
           : emptyQuickbars(outgoing))
       ).toString("base64"),
     };

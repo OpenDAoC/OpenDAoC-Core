@@ -36,11 +36,20 @@ namespace DOL.GS
             public DateTime EnteredAt = DateTime.UtcNow;
             public bool Warned;
             public bool RetryScheduled;
+            // No launcher swapped the bars in: list the granted skills on the normal bars.
+            public bool BolsterBarsUnavailable;
+            // Swaps a running launcher failed in a row (a native save or reload that did not take).
+            public int Failures;
         }
 
         // How often a reconcile blocked by a swap in flight looks again. A swap whose reload never
         // completes stays in flight for up to 90 s; leaving Thidranki in that window must still swap back.
         private const int InFlightRetryMs = 10000;
+
+        // A launcher that failed a swap (often a native save just after zoning) is asked again this
+        // soon, this many times, before the granted skills are listed on the normal bars.
+        private const int FailedRetryMs = 2000;
+        private const int MaximumFailures = 3;
 
         private static readonly ConditionalWeakTable<BTPlayer, PlayerState> States = new();
 
@@ -98,11 +107,45 @@ namespace DOL.GS
             return player is not FakePlayer && BolsterSkills.GetLiveGrantLevel(player) > 0;
         }
 
+        /// <summary>
+        /// The bolster slot whose automatic backup styles apply, or 0 for the normal ones: the bolster
+        /// bars wanted now, else the bolster bars the client still holds.
+        /// </summary>
+        public static int GetBackupStyleSlot(BTPlayer player)
+        {
+            if (player is null or FakePlayer || player.DBCharacter == null)
+                return 0;
+
+            int desired = GetDesiredSlot(player);
+            return IsBolsterSlot(desired) ? desired : GetLoadedBolsterSlot(player);
+        }
+
+        /// <summary>
+        /// Whether a live bolster's skills wait for the launcher to load the bolster bars. Hotkeys point at
+        /// a position in a spell line, and a hybrid's bolstered list holds a stronger spell at the same
+        /// position, so the normal bars would be saved holding the bolstered spells. Listing them only once
+        /// the launcher has saved the normal bars keeps those intact.
+        /// </summary>
+        public static bool IsAwaitingBolsterBars(BTPlayer player)
+        {
+            if (player is null or FakePlayer || GetLoadedBolsterSlot(player) != 0)
+                return false;
+
+            return !States.TryGetValue(player, out PlayerState state) || !state.BolsterBarsUnavailable;
+        }
+
         /// <summary>Records which bars the client now holds. Called when a swap commits.</summary>
         public static void SetLoadedSlot(BTPlayer player, int slot)
         {
             if (player?.Settings == null)
                 return;
+
+            if (States.TryGetValue(player, out PlayerState loadedState))
+            {
+                loadedState.Failures = 0;
+                if (IsBolsterSlot(slot))
+                    loadedState.BolsterBarsUnavailable = false;
+            }
 
             int value = IsBolsterSlot(slot) ? slot : 0;
             if (player.Settings.BolsterQuickbarSlot == value)
@@ -140,7 +183,7 @@ namespace DOL.GS
             LiveSpecSwapService.BeginQuickbars(player, current, desired);
         }
 
-        private static void ScheduleRetry(BTPlayer player)
+        private static void ScheduleRetry(BTPlayer player, int delayMs = InFlightRetryMs)
         {
             PlayerState state = States.GetValue(player, static _ => new PlayerState());
             if (state.RetryScheduled)
@@ -152,7 +195,7 @@ namespace DOL.GS
                 state.RetryScheduled = false;
                 Reconcile(player);
                 return 0;
-            }, InFlightRetryMs);
+            }, delayMs);
         }
 
         /// <summary>The launcher could not be reached or failed the swap.</summary>
@@ -162,7 +205,25 @@ namespace DOL.GS
                 return;
 
             PlayerState state = States.GetValue(player, static _ => new PlayerState());
-            if (state.Warned || (launcherMissing && DateTime.UtcNow - state.EnteredAt < LauncherGrace))
+            if (launcherMissing && DateTime.UtcNow - state.EnteredAt < LauncherGrace)
+                return;
+
+            if (!launcherMissing && ++state.Failures < MaximumFailures)
+            {
+                // The launcher is there: try again shortly rather than give up on the bolster bars.
+                ScheduleRetry(player, FailedRetryMs);
+                return;
+            }
+
+            if (IsBolsterSlot(session.TargetSlot) && !state.BolsterBarsUnavailable)
+            {
+                // No bolster bars to wait for: list the granted skills now.
+                state.BolsterBarsUnavailable = true;
+                BolsterSkills.Refresh(player);
+                player.Out.SendUpdatePlayerSkills(true);
+            }
+
+            if (state.Warned)
                 return;
 
             state.Warned = true;
@@ -194,6 +255,23 @@ namespace DOL.GS
                     return 0;
                 }, delay);
             }
+        }
+
+        /// <summary>
+        /// The client has entered the world (game open request): swap the bars now instead of
+        /// waiting for <see cref="ReconcileSoon"/>, which stays as the fallback.
+        /// </summary>
+        public static void OnClientReady(BTPlayer player)
+        {
+            if (player is null or FakePlayer || !player.EnteredGame ||
+                !Properties.BOLSTER_GRANTS_SKILLS && GetLoadedBolsterSlot(player) == 0)
+                return;
+
+            new ECSGameTimer(player, _ =>
+            {
+                Reconcile(player);
+                return 0;
+            }, 1);
         }
 
         /// <summary>Reconciles once the player is back in the world, after a region change.</summary>

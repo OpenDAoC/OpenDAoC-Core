@@ -289,6 +289,13 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public int BolsterQuickbarSlot { get; set; }
 
+        /// <summary>
+        /// [BT] Automatic backup styles of the bolster quickbar slots, as JSON {"4": "[...]", ...}; the
+        /// normal bars keep theirs in the character row. See <see cref="DOL.GS.PlayerStyleComponent"/>.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string BolsterBackupStyles { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public DateTime LastFSMReset
         {

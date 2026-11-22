@@ -1137,6 +1137,41 @@ void RefreshProfileIniRequest()
     }
 }
 
+// Profile INI requests (quickbar saves and loads for live spec and bolster
+// quickbar swaps) are watched by their own thread. In the main loop they
+// waited up to 250 ms, and longer behind RefreshWindows right after a zone-in,
+// when every BTUI window opens again: a bolster swap took 1-4 s to save.
+constexpr DWORD kProfileIniPollMs = 15U;
+std::atomic<bool> g_profile_ini_worker_started{false};
+
+DWORD WINAPI ProfileIniWorkerThread(void*)
+{
+    while (GetModuleHandleW(kGameModuleName) != nullptr)
+    {
+        {
+            // EnsureRegistry replaces g_registry under this lock; everything
+            // RefreshProfileIniRequest takes inside it is a leaf lock.
+            std::scoped_lock lock(g_windows_mutex);
+            RefreshProfileIniRequest();
+        }
+        Sleep(kProfileIniPollMs);
+    }
+    return 0U;
+}
+
+void StartProfileIniWorker()
+{
+    const HANDLE worker = CreateThread(
+        nullptr, 0, &ProfileIniWorkerThread, nullptr, 0, nullptr);
+    if (worker == nullptr)
+    {
+        DebugMessage(L"Could not start the profile INI worker; requests stay on the bridge loop.");
+        return;
+    }
+    g_profile_ini_worker_started.store(true, std::memory_order_release);
+    CloseHandle(worker);
+}
+
 bool ReadGameDword(std::uintptr_t va, std::uint32_t* value)
 {
     const std::uintptr_t address = GameAddress(va);
@@ -5932,12 +5967,17 @@ DWORD WINAPI InitializeBridge(void*)
             {
                 Sleep(500);
             }
+            StartProfileIniWorker();
             while (GetModuleHandleW(kGameModuleName) != nullptr)
             {
                 EnsureBridgeKeyboardDisplayOrder();
                 if (g_registry) g_registry->TickBridgeHeartbeat();
                 RefreshNameplateRequest();
-                RefreshProfileIniRequest();
+                if (!g_profile_ini_worker_started.load(std::memory_order_acquire))
+                {
+                    std::scoped_lock lock(g_windows_mutex);
+                    RefreshProfileIniRequest();
+                }
                 RefreshLiveChatCache();
                 RefreshWindows();
                 Sleep(250);

@@ -470,20 +470,35 @@ export function createLauncherServiceHandlers(
         throw new Error(
           "Live spec swaps require the updated BTUI bridge with CEF enabled.",
         );
+      const started = Date.now();
       const processId = await activeDaocProcessId();
       const config = await context.config.load();
-      await handleLiveSpecSwap({
-        ...request,
-        phase,
-        processId,
-        directory: resolveSpecSwapDirectory({
-          platform: context.platform,
-          environment: context.environment,
-          winePrefix: config.uiOptions.linuxWinePrefix,
-        }),
-        native: (operation, character) =>
-          options.cefLifecycle!.requestProfileIni(operation, character),
-      });
+      const timings: string[] = [];
+      try {
+        await handleLiveSpecSwap({
+          ...request,
+          phase,
+          processId,
+          directory: resolveSpecSwapDirectory({
+            platform: context.platform,
+            environment: context.environment,
+            winePrefix: config.uiOptions.linuxWinePrefix,
+          }),
+          native: async (operation, character) => {
+            const at = Date.now();
+            await options.cefLifecycle!.requestProfileIni(operation, character);
+            timings.push(`${operation} ${Date.now() - at} ms`);
+          },
+        });
+      } finally {
+        // Where a quickbar swap spends its time, for slow swaps reported live.
+        options.logger?.info("[Live spec swap] phase done", {
+          phase,
+          slots: `${request.previousSpecSwapId}->${request.newSpecSwapId}`,
+          ms: Date.now() - started,
+          native: timings.join(", "),
+        });
+      }
     },
     handleSpecSwapIni: (
       characterName: string,

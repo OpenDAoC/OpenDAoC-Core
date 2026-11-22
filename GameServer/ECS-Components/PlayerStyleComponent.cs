@@ -4,6 +4,7 @@ using DOL.GS.Styles;
 using DOL.Language;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 
 namespace DOL.GS
 {
@@ -28,10 +29,83 @@ namespace DOL.GS
             set => _awaitingBackupInput = value;
         }
         
+        // [BT] Thidranki and Old Frontiers bars keep their own automatic backup styles, per bolster
+        // quickbar slot (BolsterQuickbarService), saved in the player settings row.
+        private Dictionary<int, Dictionary<(eObjectType, eActiveWeaponSlot, bool), Style>> _bolsterBackupStyleMaps;
+        private string _savedBolsterBackupStyles;
+
         public override Dictionary<(eObjectType, eActiveWeaponSlot, bool), Style> AutomaticBackupStyleMap
         {
-            get => _automaticBackupStylesMap;
+            get
+            {
+                int slot = GetBolsterBackupStyleSlot();
+                return slot == 0 ? _automaticBackupStylesMap : GetBolsterBackupStyleMap(slot);
+            }
             set { }
+        }
+
+        private int GetBolsterBackupStyleSlot()
+        {
+            return _playerOwner is BTPlayer player ? BolsterQuickbarService.GetBackupStyleSlot(player) : 0;
+        }
+
+        private Dictionary<(eObjectType, eActiveWeaponSlot, bool), Style> GetBolsterBackupStyleMap(int slot)
+        {
+            LoadBolsterBackupStyleMaps();
+            if (!_bolsterBackupStyleMaps.TryGetValue(slot, out var map))
+                _bolsterBackupStyleMaps[slot] = map = new();
+            return map;
+        }
+
+        private void LoadBolsterBackupStyleMaps()
+        {
+            if (_bolsterBackupStyleMaps != null)
+                return;
+
+            _bolsterBackupStyleMaps = new();
+            string json = (_playerOwner as BTPlayer)?.Settings?.BolsterBackupStyles;
+            _savedBolsterBackupStyles = json ?? string.Empty;
+            if (string.IsNullOrEmpty(json))
+                return;
+
+            try
+            {
+                foreach (var pair in JsonSerializer.Deserialize<Dictionary<string, string>>(json))
+                {
+                    if (!int.TryParse(pair.Key, out int slot) || string.IsNullOrEmpty(pair.Value))
+                        continue;
+                    var map = new Dictionary<(eObjectType, eActiveWeaponSlot, bool), Style>();
+                    PopulateAutomaticBackupStylesMap(pair.Value, map);
+                    _bolsterBackupStyleMaps[slot] = map;
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
+
+        private void SaveBolsterBackupStyles()
+        {
+            if (_bolsterBackupStyleMaps == null || _playerOwner is not BTPlayer player || player.Settings == null)
+                return;
+
+            var slots = new SortedDictionary<string, string>();
+            foreach (var pair in _bolsterBackupStyleMaps)
+            {
+                string json = GenerateAutomaticBackupStylesJSON(pair.Value);
+                if (!string.IsNullOrEmpty(json))
+                    slots[pair.Key.ToString()] = json;
+            }
+
+            string value = slots.Count == 0 ? string.Empty : JsonSerializer.Serialize(slots);
+            if (value == _savedBolsterBackupStyles)
+                return;
+
+            _savedBolsterBackupStyles = value;
+            player.Settings.BolsterBackupStyles = value;
+            // Auto-properties don't mark the row dirty, and SaveObject skips clean rows.
+            player.Settings.Dirty = true;
+            GameServer.Database.SaveObject(player.Settings);
         }
 
         public PlayerStyleComponent(GamePlayer playerOwner) : base(playerOwner)
@@ -71,7 +145,10 @@ namespace DOL.GS
             if (dbCharacter == null)
                 return;
 
-            if (AutomaticBackupStyleMap.Any() == false)
+            SaveBolsterBackupStyles();
+
+            // The normal bars' map; the bolster ones are saved above.
+            if (_automaticBackupStylesMap.Any() == false)
             {
                 if (string.IsNullOrEmpty(dbCharacter.AutomaticBackupStyles) == false)
                     dbCharacter.AutomaticBackupStyles = "";
@@ -89,12 +166,21 @@ namespace DOL.GS
 
             // If the player no longer access to the style.
             bool keyFound = GetAutomaticBackupKey(out var styleKey, out var unused);
-            var applicableBackupStyle = keyFound ? GetAutomaticBackupStyle(styleKey) : null;
+            Style applicableBackupStyle = null;
+            if (keyFound)
+                AutomaticBackupStyleMap.TryGetValue(styleKey, out applicableBackupStyle);
             // [BT] A style granted by a live Thidranki/Old Frontiers bolster is valid (BolsterSkills.CanUse).
             if (applicableBackupStyle != null && !BolsterSkills.CanUse(_playerOwner, applicableBackupStyle))
             {
-                _playerOwner.Out.SendMessage($"{applicableBackupStyle.Name} is no longer a valid backup style for your spec level and has been cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                AutomaticBackupStyleMap.Remove(styleKey);
+                // The bolster bars' backups wait for the bolster while the client still holds those bars.
+                if (GetBolsterBackupStyleSlot() == 0 || BolsterSkills.GetLiveGrantLevel(_playerOwner) > 0)
+                {
+                    _playerOwner.Out.SendMessage($"{applicableBackupStyle.Name} is no longer a valid backup style for your spec level and has been cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    AutomaticBackupStyleMap.Remove(styleKey);
+                }
+
+                // Never fall back on it for this swing either.
+                applicableBackupStyle = null;
             }
 
             AttackData lastAttackData = Owner.attackComponent.attackAction.LastAttackData;

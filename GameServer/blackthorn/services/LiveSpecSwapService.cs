@@ -51,6 +51,8 @@ namespace DOL.GS
                 Log.Warn($"Quickbar swap {previous.Id} for {player.Name} ({previous.PreviousSlot}->{previous.TargetSlot}) never completed; the launcher reload probably failed");
 
             var session = new LiveSpecSwapSession(previousSlot, targetSlot, previousSlot, targetSlot, true, DateTime.UtcNow);
+            if (BolsterQuickbarService.IsBolsterSlot(targetSlot))
+                session.SpellRenames = BolsterSkills.GetHybridSpellRenames(player);
             Log.Info($"Quickbar swap {session.Id} for {player.Name}: slot {previousSlot} -> {targetSlot}");
             Sessions.Remove(player);
             Sessions.Add(player, session);
@@ -70,7 +72,8 @@ namespace DOL.GS
                     BlackthornWebSocket.GetPlayerToken(player), new SpecSwapUpdateMessage
                     {
                         SwapId = session.Id, CharacterName = player.Name,
-                        PreviousSpecSwapId = session.PreviousSlot, NewSpecSwapId = session.TargetSlot
+                        PreviousSpecSwapId = session.PreviousSlot, NewSpecSwapId = session.TargetSlot,
+                        SpellRenames = session.SpellRenames
                     });
                 if (!sent) throw new InvalidOperationException("No connected launcher.");
             }
@@ -96,7 +99,7 @@ namespace DOL.GS
             if (!Sessions.TryGetValue(player, out var session) || session.Id != id)
                 return new LiveSpecSwapReply { Status = "obsolete", Error = "This spec swap is no longer pending." };
             if (session.QuickbarsOnly)
-                Log.Info($"Quickbar swap {session.Id} for {player.Name}: launcher {phase} (status {session.Status}, client {player.Client?.ClientState})");
+                Log.Info($"Quickbar swap {session.Id} for {player.Name}: launcher {phase} after {(DateTime.UtcNow - session.Created).TotalMilliseconds:F0} ms (status {session.Status}, client {player.Client?.ClientState})");
             if (phase == "abort")
                 session.Abort(session.QuickbarsOnly
                     ? "The launcher could not save your quickbars."
