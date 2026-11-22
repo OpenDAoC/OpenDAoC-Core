@@ -5027,6 +5027,7 @@ namespace DOL.GS
 		}
 
 		public virtual bool CanDropLoot => true;
+		public virtual bool CanAwardKillExperience => true;
 
 		public override long LastAttackTickPvE
 		{

@@ -402,6 +402,8 @@ namespace DOL.GS
 		}
 
 		public SummonerLossrenBrain OwnerBrain;
+		public override bool CanAwardKillExperience => false;
+
 		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			if (OwnerBrain != null && OwnerBrain.Body != null && OwnerBrain.Body.IsAlive)

@@ -86,7 +86,8 @@ namespace DOL.GS.ServerRules
 
         public void ProcessRewards()
         {
-            _baseXpReward = _isGrouped ? CalculateNpcExperienceModifiedByGroupOrBattlegroup() : CalculateNpcExperience();
+            if (_npc.CanAwardKillExperience)
+                _baseXpReward = _isGrouped ? CalculateNpcExperienceModifiedByGroupOrBattlegroup() : CalculateNpcExperience();
 
             if (_audit != null)
             {

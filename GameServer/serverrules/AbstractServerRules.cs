@@ -1263,7 +1263,7 @@ namespace DOL.GS.ServerRules
 
             // Reserve once for the death. Every recipient sees the same reservation, while the
             // processor calculates that recipient's share independently.
-            bool xpChargeReserved = hasXpRecipient && XpChargeService.Instance.TryConsumeCharge(killedNpc);
+            bool xpChargeReserved = hasXpRecipient && killedNpc.CanAwardKillExperience && XpChargeService.Instance.TryConsumeCharge(killedNpc);
 
             string killCredit = null;
 
