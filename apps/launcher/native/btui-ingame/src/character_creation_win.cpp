@@ -220,6 +220,8 @@ constexpr std::uintptr_t kNameVa = 0x0245bb68U;
 // (its Realm button) and for the race, class and sex plates (its Race/Class
 // button, under the whole column).
 constexpr int kCustomizeNameProxy = 1014;
+// The customize window's Random (a random face, hair and size).
+constexpr int kCustomizeRandomId = 1028;
 // The race and class window's chosen race, class and sex (indices of its
 // buttons from 1014, 1021 and 1090).
 constexpr std::uintptr_t kChosenRaceOffset = 0x130U;
@@ -614,6 +616,9 @@ struct Model
     ArtRect left_block{};
     float heading_class_top{};
     float heading_sex_top{};
+    // Random, under the face rows.
+    const Control* random{};
+    ArtRect random_rect{};
 };
 
 std::vector<Choice> ReadChoices(const Window& window, int first, int last, std::uintptr_t chosen_offset = 0U)
@@ -745,6 +750,7 @@ Model ReadModel(std::uintptr_t screen, int state)
     if (state == kStateCustomize)
     {
         model.customize = ReadWindow(1, customize);
+        model.random = model.customize.Find(kCustomizeRandomId, kButtonVtable);
         model.stats = ReadWindow(2, stats);
     }
 
@@ -832,7 +838,8 @@ Model ReadModel(std::uintptr_t screen, int state)
         }
         const std::size_t rows = two_columns ? (model.features.size() + 1U) / 2U : model.features.size();
         const float last = feature_y + kFeaturePitch * static_cast<float>(rows == 0U ? 0U : rows - 1U);
-        if (last + kPlateHeight * 0.5f <= kLeftBottom) break;
+        model.random_rect = Plate(kColumnMiddle, last + kPlateHeight * 0.5f + 6.0f);
+        if (model.random_rect.bottom <= kLeftBottom) break;
     }
     return model;
 }
@@ -948,6 +955,11 @@ void PlaceCustomize(const Model& model)
         SetRect(feature.plus, ToUi(FeaturePlus(feature)));
         keep.push_back(feature.minus->id);
         keep.push_back(feature.plus->id);
+    }
+    if (model.random != nullptr)
+    {
+        SetRect(model.random, ToUi(model.random_rect));
+        keep.push_back(kCustomizeRandomId);
     }
     for (std::size_t i = 0; i < kSizeProxyIds.size(); ++i)
     {
@@ -1591,6 +1603,9 @@ void BuildOverlay(Scene& s, const Model& m)
         Word(s, label, (minus.right + plus.left) * 0.5f, feature.centre_y - row * 0.5f,
             enabled ? kHeadingColour : kDisabledColour, plus.left - minus.right - 4.0f);
     }
+
+    // Random face, hair and size (the first step shows it greyed).
+    PlateButton(s, m.random_rect, "Random", m.random != nullptr ? Look::Normal : Look::Disabled);
 
     // Right: the attributes.
     heading("Points Left", kPointsCentre, kPointsHeadingTop);
