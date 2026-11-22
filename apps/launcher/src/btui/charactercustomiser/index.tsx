@@ -88,8 +88,12 @@ const DEFAULT_STAT_LOWER_FLOOR = 60;
 const reallocateHelp = (status: string, open: boolean) => (
   <div className="w-[230px] space-y-[6px]">
     <div>
-      A stat that starts above 60 can be lowered, down to 60, to free up to 10
-      points in all. Spend them on other stats at the usual cost.
+      A stat that starts above 60 can be lowered. Each point taken off is one
+      more point to spend on other stats, at the usual cost. You may re-allocate
+      up to 10 points in this way.
+    </div>
+    <div className="text-btgold">
+      A re-allocated stat may not be lowered below 60.
     </div>
     <div>
       Press ◀ on a stat at its starting value to take a point from it; ▶ gives
@@ -248,7 +252,7 @@ function CharacterCustomiser() {
         ? `${canLowerPoints} ${canLowerPoints === 1 ? "point" : "points"} can still be freed.`
         : loweredPoints >= maxLoweredPoints
           ? `All ${maxLoweredPoints} are taken. Raise a lowered stat to free one again.`
-          : "Every stat over 60 is already down to 60.";
+          : "Every stat over 60 is already lowered as far as it can go.";
 
   const spentPoints = getSpentPoints(stats, baseStats);
   const remainingPoints = maxSpendablePoints - spentPoints;

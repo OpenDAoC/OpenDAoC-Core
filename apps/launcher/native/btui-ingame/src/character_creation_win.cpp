@@ -1485,11 +1485,12 @@ void ReallocTooltip(Scene& s, const Model& m)
     std::vector<TipPiece> pieces;
     pieces.push_back({TipText(s, "Re-allocate", Face::Name, kTipTitleHeight), kTipTitleColour, kTipLineGap * 1.5f});
     pieces.push_back({TipText(s,
-                          "A stat that starts above 60 can be lowered, down to 60. Each point taken off is one more "
-                          "point to spend on other stats, at the usual cost.",
+                          "A stat that starts above 60 can be lowered. Each point taken off is one more point to "
+                          "spend on other stats, at the usual cost. You may re-allocate up to 10 points in this way.",
                           Face::Body, kTipBodyHeight),
         kBodyColour, kTipLineGap});
-    pieces.push_back({TipText(s, "Up to 10 points in all", Face::Name, kTipNameHeight), kTipNameColour, 1.0f});
+    pieces.push_back({TipText(s, "A re-allocated stat may not be lowered below 60.", Face::Name, kTipNameHeight),
+        kTipNameColour, 1.0f});
     pieces.push_back({TipText(s,
                           "Press - on a stat at its starting value to take a point from it, and + to give it back. "
                           "Lowered stats show in red.",
@@ -1498,7 +1499,7 @@ void ReallocTooltip(Scene& s, const Model& m)
     const std::string count = !r.eligible ? "This race has no stat above 60, so it has nothing to re-allocate."
         : r.left > 0     ? std::to_string(r.left) + (r.left == 1 ? " point" : " points") + " can still be freed."
         : r.lowered >= kMaxLoweredPoints ? "All 10 are taken. Raise a lowered stat to free one again."
-                                         : "Every stat over 60 is already down to 60.";
+                                         : "Every stat over 60 is already lowered as far as it can go.";
     pieces.push_back(
         {TipText(s, count, Face::Body, kTipBodyHeight), r.left > 0 ? kTipNameColour : kTipClosedColour, 0.0f});
     // Left of the attributes, its top level with the row.
