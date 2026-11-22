@@ -51,6 +51,10 @@ constexpr int kTimerSink = 3000;
 // body was just laid down: drop its own corpse at once.
 constexpr unsigned kMarkerOffset = 4;
 constexpr unsigned kMarkedLength = 10;
+// Newer servers add, after the seconds, the id of the dying monster the body
+// stands in for (big-endian; 0 when it has already left the world).
+constexpr unsigned kSourceOffset = 10;
+constexpr unsigned kSourcedLength = 12;
 constexpr unsigned char kMagicBody[4] = {'B', 'T', 'N', 'C'};
 constexpr unsigned char kMagicReplaced[4] = {'B', 'T', 'N', 'R'};
 constexpr unsigned kMaxSeconds = 6 * 60 * 60;
@@ -70,8 +74,19 @@ struct Pending
     DWORD give_up{};
 };
 
+// A body whose monster this client saw die: its own corpse (already falling
+// from the killing blow) becomes the body when the monster's removal comes, so
+// the death plays once. Keyed by the monster's id.
+struct Adopt
+{
+    std::uint16_t body{};
+    DWORD until{};    // the body's time
+    DWORD give_up{};  // the monster's removal never came
+};
+
 LogFunction g_log{};
 std::unordered_map<std::uint16_t, Kept> g_kept;
+std::unordered_map<std::uint16_t, Adopt> g_adopt;
 std::unordered_map<std::uint16_t, Pending> g_pending;
 
 std::uintptr_t g_remove_object{};  // 0x4169f1
@@ -216,16 +231,29 @@ void __cdecl OnRemoveObject(const unsigned char* payload, unsigned length)
 
     if (replaced)
     {
-        // The monster itself, now that its body lies here: its death sound
-        // plays the stock way, but its own corpse goes at once (the body
-        // already fell in the same spot, in step with it).
+        // The monster itself: the stock removal (death sound, its own corpse,
+        // carrying on from the death the killing blow started).
         const std::int16_t figure = Field<std::int16_t>(npc, kFigure);
         CallRemoveObject(payload);
         const std::uintptr_t corpse = ObjectAt(index);
-        if (figure != 0 && Field<std::int16_t>(corpse, kInUse) != 0 &&
+        const bool own_corpse = figure != 0 && Field<std::int16_t>(corpse, kInUse) != 0 &&
             Field<std::uint16_t>(corpse, kKind) == kKindCorpse && Field<std::uint32_t>(corpse, kServerId) == 0 &&
-            Field<std::int16_t>(corpse, kFigure) == figure)
-            g_delete(index);
+            Field<std::int16_t>(corpse, kFigure) == figure;
+        const auto adopt = g_adopt.find(id);
+        if (own_corpse && adopt != g_adopt.end() && TimeLeft(adopt->second.give_up))
+        {
+            // That corpse is the body: it gets the body's id and time.
+            const Adopt taken = adopt->second;
+            g_adopt.erase(adopt);
+            SetField<std::uint32_t>(corpse, kServerId, taken.body);
+            g_kept[taken.body] = Kept{index, taken.until, false};
+            LogLine(L"  its own corpse is body " + std::to_wstring(taken.body) + L" in slot " + std::to_wstring(index));
+            return;
+        }
+        if (adopt != g_adopt.end()) g_adopt.erase(adopt);
+        // Otherwise the body already fell in the same spot (older servers): its
+        // own corpse goes at once.
+        if (own_corpse) g_delete(index);
         return;
     }
     if (seconds == 0)
@@ -235,6 +263,31 @@ void __cdecl OnRemoveObject(const unsigned char* payload, unsigned length)
     }
 
     const DWORD now = GetTickCount();
+    const std::uint16_t source = length >= kSourcedLength
+        ? static_cast<std::uint16_t>((payload[kSourceOffset] << 8) | payload[kSourceOffset + 1])
+        : 0;
+    if (source != 0)
+    {
+        // This client sees the monster that died: it is already falling (the
+        // killing blow started its death). The body would fall a second time,
+        // so it goes, and the monster's own corpse becomes the body when the
+        // monster's removal ("BTNR") comes, right after this.
+        const int source_index = g_index_by_id(source);
+        const std::uintptr_t monster = source_index >= 0 ? ObjectAt(source_index) : 0;
+        if (monster != 0 && Field<std::uint16_t>(monster, kKind) == kKindNpc)
+        {
+            // Its figure plays the death (from the killing blow, or from the
+            // removal right after this); a monster with no figure yet (just
+            // after loading a zone) has nothing to keep: the body falls instead.
+            if (Field<std::int16_t>(monster, kFigure) != 0)
+            {
+                g_delete(index);
+                g_adopt[source] = Adopt{id, now + seconds * 1000U, now + 15000U};
+                LogLine(L"  monster " + std::to_wstring(source) + L" is in sight: its own corpse will be the body");
+                return;
+            }
+        }
+    }
     if (Field<std::int16_t>(npc, kFigure) == 0)
     {
         // No figure yet: lay it down as soon as it has one.
