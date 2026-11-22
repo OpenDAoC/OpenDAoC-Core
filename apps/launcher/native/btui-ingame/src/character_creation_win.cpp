@@ -376,10 +376,20 @@ struct Control
 
 // Each window's controls as the stock XML placed them, so parked ones stay
 // parked once this patch has moved the rest.
+// (The game makes new windows and controls at addresses it used before, so a
+// control is known by its address and id, and everything is forgotten when a
+// new creation screen opens: a reused address must not inherit another
+// control's place, which hid race and class buttons now and then.)
+struct KnownControl
+{
+    int id{};
+    std::array<int, 4> rect{};
+};
 struct WindowControls
 {
+    std::uintptr_t screen{};
     std::uintptr_t window{};
-    std::map<std::uintptr_t, std::array<int, 4>> original;
+    std::map<std::uintptr_t, KnownControl> original;
 };
 std::array<WindowControls, 3> g_windows;
 
@@ -435,11 +445,20 @@ std::vector<Control> Controls(std::uintptr_t window)
     return controls;
 }
 
+std::uintptr_t CreationScreen()
+{
+    std::uintptr_t screen{};
+    ReadGame(kCreationVa, &screen);
+    return screen;
+}
+
 WindowControls& Originals(int slot, std::uintptr_t window)
 {
     WindowControls& known = g_windows[static_cast<std::size_t>(slot)];
-    if (known.window != window)
+    const std::uintptr_t screen = CreationScreen();
+    if (known.window != window || known.screen != screen)
     {
+        known.screen = screen;
         known.window = window;
         known.original.clear();
     }
@@ -449,11 +468,12 @@ WindowControls& Originals(int slot, std::uintptr_t window)
 std::array<int, 4> OriginalRect(WindowControls& known, const Control& control)
 {
     const auto found = known.original.find(control.address);
-    if (found != known.original.end()) return found->second;
-    std::array<int, 4> rect{};
-    ReadGame(control.address + kControlRectOffset, &rect);
-    known.original.emplace(control.address, rect);
-    return rect;
+    if (found != known.original.end() && found->second.id == control.id) return found->second.rect;
+    KnownControl entry;
+    entry.id = control.id;
+    ReadGame(control.address + kControlRectOffset, &entry.rect);
+    known.original[control.address] = entry;
+    return entry.rect;
 }
 
 bool Parked(const std::array<int, 4>& rect)
@@ -1801,14 +1821,14 @@ void WatchPresses()
     g_subclassed = window;
 }
 
-void StartTyping(std::uintptr_t screen)
+void StartTyping(std::uintptr_t screen, bool click = true)
 {
     g_typing_screen = screen;
     ReadGame(kChosenVa, &g_typing_choices);
     WatchPresses();
     g_typing_press = g_press_count;
     g_enter_pressed = false;
-    g_typing_click_in = 2;
+    g_typing_click_in = click ? 2 : 0;
     g_typing_leave_in = 0;
     WriteGame(screen + kStateOffset, kStateRaceClass);
 }
@@ -1884,12 +1904,20 @@ void OnePage(const Frame& frame)
     Typing(frame);
     if (g_typing_screen == frame.screen) return;
     if (frame.state == kStateCustomize) KeepLoweringLegal(frame.screen);
-    if (frame.state == kStateRaceClass && g_one_page_screen != frame.screen)
+    // A creation screen just opened (its face windows not made yet; the game
+    // may reuse the last one's address): on to the face step, with the name
+    // box taking keys at once, as on the stock screen.
+    std::uintptr_t customize{};
+    ReadGame(frame.screen + kCustomizeWindowOffset, &customize);
+    if (frame.state == kStateRaceClass && customize == 0U)
     {
+        for (WindowControls& known : g_windows) known = {};
         g_one_page_screen = frame.screen;
         g_refresh_in = 0;
         g_create_on_name = false;
+        g_typing_screen = 0U;
         CallFaceStep(frame.screen);
+        StartTyping(frame.screen, false);
         return;
     }
     if (frame.state == kStateCustomize && g_refresh_in > 0 && --g_refresh_in == 0) CallFaceStep(frame.screen);

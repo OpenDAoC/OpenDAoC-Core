@@ -196,7 +196,7 @@ arch background) are in `character_screen_win.cpp`.
   only while the step reads 4) and the check's reply (`0x59e0b3`, its
   `call 0x59c806` at `0x59e101`) presses the face step's Proceed instead.
   Typing the name needs the race and class step active (the keys go to its
-  window): a click on the name box (the camera reset button stands in) sets
+  window). The page opens that way, so the name can be typed at once; later a click on the name box (the camera reset button stands in) sets
   the step to 4 with the page unchanged and gives the click again; the next
   press elsewhere (seen by a game window subclass), Enter or Tab sets it back,
   through `0x59c806` if race, class or sex changed meanwhile.
@@ -227,6 +227,9 @@ arch background) are in `character_screen_win.cpp`.
   sharp on large windows. chargen.tga's own headings (about 13 pixels) are too
   small to upscale cleanly and are not used. Button states come from the label colours the game sets (red chosen, grey
   unavailable).
+- Controls are known by address and id, and forgotten when a creation screen
+  opens: the game reuses addresses, and a reused one must not inherit another
+  control's off-screen place (that hid race and class buttons now and then).
 - Controls: buttons carry a label at `+0x90` (text pointer `+0x7c`, colour
   floats `+0x80`); edit boxes and text areas keep a std::string at `+0x90`
   (the name box shows its caret as `<`). The customize window's rows differ
