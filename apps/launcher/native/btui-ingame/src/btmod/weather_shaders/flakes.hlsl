@@ -9,6 +9,7 @@ float4 along : register(c10); // stretch axis, its length per unit of speed
 float4 across : register(c11); // across it, world units per pixel at unit depth
 float4 tone : register(c12); // brightness and projection scale
 float4 axes : register(c13); // clip-space across.xy and along.xy
+float4 roof : register(c14); // eye - roof map corner (x, y), 1 / map size (0: no map), eye z
 struct In
 {
     float4 a : POSITION;   // h1, h2, v, speed
@@ -20,6 +21,7 @@ struct Out
     float4 pos : POSITION;
     float4 colour : COLOR0;
     float2 uv : TEXCOORD0;
+    float4 roof : TEXCOORD1; // roof map position, z, on the map (particle.hlsl)
 };
 Out main(In i)
 {
@@ -41,8 +43,9 @@ Out main(In i)
     float ahead = dot(to, fwd.xyz);
     float dist = length(to);
     float fade = 1 - dist / fwd.w;
-    float alpha = min(1, 0.95 * fade * min(1, (dist - 15) / 60));
-    bool shown = ahead >= 15 && dist <= fwd.w && dist >= acc.w && alpha > 0.01;
+    // Under a roof the room is clear (acc.w), fading in over 120 units.
+    float alpha = min(1, 0.95 * fade * min(1, (dist - 15) / 60)) * saturate((dist - acc.w) / 120);
+    bool shown = ahead >= 15 && dist <= fwd.w && alpha > 0.01;
     float pixel = max(0.01, ahead * across.w);
     float s = clamp(i.b.y * 1.1, pixel, pixel * 3.4);
     float stretch = clamp(speed * along.w * 0.012 / max(0.5, s), 1, 2.5);
@@ -54,6 +57,7 @@ Out main(In i)
         o.pos = float4(0, 0, -2, 1);
         o.colour = 0;
         o.uv = 0;
+        o.roof = 0;
         return o;
     }
     float sn, cs;
@@ -66,5 +70,7 @@ Out main(In i)
     float a8 = min(1, alpha * (1.15 - 0.1 * stretch));
     o.colour = float4(lum * a8, lum * a8, min(1, lum * 1.02) * a8, a8);
     o.uv = i.c.zw;
+    float2 map = (to.xy + roof.xy) * roof.z;
+    o.roof = float4(map, to.z + roof.w, step(0.001, map.x) * step(map.x, 0.999) * step(0.001, map.y) * step(map.y, 0.999));
     return o;
 }

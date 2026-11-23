@@ -7,6 +7,7 @@ float4 acc : register(c8);   // fall time, wind integral (2), indoor clear radiu
 float4 fwd : register(c9);   // view forward, radius
 float4 fall : register(c10); // the way drops fall, world units per pixel at unit depth
 float4 colour : register(c11); // rgb, base alpha
+float4 roof : register(c12); // eye - roof map corner (x, y), 1 / map size (0: no map), eye z
 struct In
 {
     float4 a : POSITION;   // h1, h2, v, speed
@@ -17,6 +18,7 @@ struct Out
 {
     float4 pos : POSITION;
     float4 colour : COLOR0;
+    float4 roof : TEXCOORD1; // roof map position, z, on the map (particle.hlsl)
 };
 Out main(In i)
 {
@@ -33,13 +35,16 @@ Out main(In i)
     float dist = length(bottom);
     float fade = 1 - dist / fwd.w;
     float near_fade = min(1, (dist - 20) / 140);
-    float alpha = colour.w * fade * max(0, near_fade) * i.b.y;
-    bool shown = ahead >= 20 && dist <= fwd.w && dist >= acc.w && alpha > 0.01;
+    // Under a roof the room is clear (acc.w), fading in over 120 units.
+    float alpha = colour.w * fade * max(0, near_fade) * i.b.y * saturate((dist - acc.w) / 120);
+    bool shown = ahead >= 20 && dist <= fwd.w && alpha > 0.01;
     float width = max(0.4, ahead * fall.w * 1.7);
     float3 side = normalize(cross(fall.xyz, bottom)) * (width * 0.5);
     float3 p = bottom - fall.xyz * (i.b.x * i.c.y) + side * i.c.x;
     o.pos = shown ? mul(float4(p, 1), view_proj) : float4(0, 0, -2, 1);
     float a = min(1, alpha * 1.35);
     o.colour = float4(saturate(colour.rgb) * a, a) * i.c.z;
+    float2 map = (p.xy + roof.xy) * roof.z;
+    o.roof = float4(map, p.z + roof.w, step(0.001, map.x) * step(map.x, 0.999) * step(0.001, map.y) * step(map.y, 0.999));
     return o;
 }

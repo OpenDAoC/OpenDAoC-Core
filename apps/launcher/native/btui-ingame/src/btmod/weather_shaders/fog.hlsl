@@ -15,6 +15,8 @@ float4 axis2 : register(c10);
 float4 eye : register(c11);
 float4 drift : register(c12);
 float4 plates : register(c13);    // 1 when the figure map holds this frame's plates
+float4 roof : register(c14);      // roof map: corner x, y, 1 / size, on
+sampler roof_map : register(s3);  // heights (-z) of the first thing above each cell
 float4 main(float2 uv : TEXCOORD0) : COLOR
 {
     float z = tex2D(depth_map, uv).r;
@@ -27,6 +29,24 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     float3 ray = offset / max(full, 0.001);
     // Clear air out to about your character, so you always see yourself.
     float dist = max(full - fwd.w, 0);
+    // Under cover (a building, a passage, a covered walkway) there is no storm
+    // haze, seen from outside or from inside: only the open part of the ray
+    // hazes. Its share under a roof from four points along it, out to where
+    // the roof map ends (as settled snow: cover 150+ units above, soft over 40).
+    // The samples stop 120 units short of the pixel: the map's 80-unit cells
+    // blur a building's cover a little way out, onto the air before its walls.
+    // Those last units count only when the last sample is under cover too.
+    float reach = max(min(full, 2400) - fwd.w - 120, 0);
+    float covered = 0, last = 0;
+    [unroll] for (int r = 0; r < 4; ++r)
+    {
+        float3 q = eye.xyz + ray * (fwd.w + reach * (r * 0.25 + 0.125));
+        float2 m = (q.xy - roof.xy) * roof.z;
+        float on = step(0.001, m.x) * step(m.x, 0.999) * step(0.001, m.y) * step(m.y, 0.999);
+        last = saturate((tex2D(roof_map, m).r - 150 + q.z) * 0.025) * on;
+        covered += last;
+    }
+    dist = max(dist - (covered * 0.25 * reach + last * 120) * roof.w, 0);
     float banks = 0;
 #if !HAZE_ONLY
     float k = fog.z * dot(ray, world_up.xyz) * dist;

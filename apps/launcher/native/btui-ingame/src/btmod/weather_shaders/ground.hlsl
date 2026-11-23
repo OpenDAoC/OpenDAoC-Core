@@ -59,6 +59,26 @@ float4 Haze(float2 uv, float z, out float3 ray, out float dist)
     float vz = sky_pixel ? fwd.w : min(proj.w / (z - proj.z), fwd.w);
     dist = length(ray) * vz;
     float travel = max(dist - 380, 0);
+    // Under cover (a building, a passage, a covered walkway) there is no storm
+    // haze, seen from outside or from inside: only the open part of the ray
+    // hazes. Its share under a roof from four points along it, out to where
+    // the roof map ends (as settled snow below: cover 150+ units above).
+    float3 dir = normalize(ray);
+    // The samples stop 120 units short of the pixel: the map's 80-unit cells
+    // blur a building's cover a little way out, onto the air before its walls.
+    // Those last units count only when the last sample is under cover too.
+    float reach = max(min(dist, 2400) - 500, 0);
+    float covered = 0, last = 0;
+    [unroll] for (int r = 0; r < 4; ++r)
+    {
+        float3 q = eye.xyz + dir * (380 + reach * (r * 0.25 + 0.125));
+        float2 m = (q.xy - roof.xy) * roof.z;
+        float on = (m.x > 0 && m.x < 1 && m.y > 0 && m.y < 1) ? 1 : 0;
+        last = saturate((tex2Dlod(roof_map, float4(m, 0, 0)).r - 150 + q.z) * 0.025) * on;
+        covered += last;
+    }
+    float open = travel > 0 ? saturate(1 - (covered * 0.25 * reach + last * 120) * roof.w / travel) : 1;
+    travel *= open;
     float optical_depth = haze_colour.w * travel;
     if (haze_banks.x > 0)
     {
@@ -88,7 +108,7 @@ float4 Haze(float2 uv, float z, out float3 ray, out float dist)
         float2 sample_uv = 0.5 + projected / max(0.001, dot(ray, shaft_forward.xyz));
         // Fade the rays out over haze that is already near white (0.6, as
         // kShaftKnee in weather_win.cpp), so the sky round the sun is not blown out.
-        float3 rays = tex2Dlod(shaft_map, float4(sample_uv, 0, 0)).rgb * haze_banks.w;
+        float3 rays = tex2Dlod(shaft_map, float4(sample_uv, 0, 0)).rgb * haze_banks.w * open;
         colour += rays * (1 - 0.6 * colour);
     }
     return float4(colour, t);
@@ -162,8 +182,17 @@ float4 main(float2 uv : TEXCOORD0
     float open = saturate(tex2D(figure_map, uv).r + rain.w);
 #endif
     mask *= open;
-    float wet = saturate(world_up.w) * mask;
     float3 w = eye.xyz + p;
+    // Covered: the roof map says something is over this point (a roof, an
+    // eave, a lintel): its height there is well above the point's. Soft over 40 units.
+    float2 rg = (w.xy - roof.xy) * roof.z;
+    // Only real cover: 150+ units above the point. Lower hits are steps,
+    // foundations and collision boxes wider than the house, not a roof.
+    float over = tex2D(roof_map, rg).r - 150 + w.z;
+    float inside = (rg.x > 0 && rg.x < 1 && rg.y > 0 && rg.y < 1) ? roof.w : 0;
+    float sheltered = saturate(over / 40) * inside;
+    // Dry under a roof, from outside looking in too.
+    float wet = saturate(world_up.w) * mask * (1 - sheltered);
     float2 g = float2(dot(w, axis1.xyz), dot(w, axis2.xyz)) / 28.0;
     // Wet ground: evenly darker.
     float darken = wet * 0.22;
@@ -289,16 +318,10 @@ float4 main(float2 uv : TEXCOORD0
 #endif
     float level = max(smoothstep(0.1, 0.4, upness), side * 0.5) * (z < 0.999999 ? 1 : 0);
     level *= saturate((dist - rain.z) / 150) * (1 - smoothstep(fwd.w * 0.8, fwd.w * 0.98, dist));
-    // Covered: the roof map says something is over this point (a roof, an
-    // eave, a lintel): its height there is well above the point's. Soft over 40 units.
-    float2 rg = (w.xy - roof.xy) * roof.z;
-    // Only real cover: 150+ units above the point. Lower hits are steps,
-    // foundations and collision boxes wider than the house, not a roof.
-    float over = tex2D(roof_map, rg).r - 150 + w.z;
-    float inside = (rg.x > 0 && rg.x < 1 && rg.y > 0 && rg.y < 1) ? roof.w : 0;
-    level *= 1 - saturate(over / 40) * inside;
+    // None under cover (see sheltered above).
+    level *= 1 - sheltered;
 #if !SNOW_HAZE
-    if (rain.w > 6.5) return float4(saturate(over / 40) * inside, level, tex2D(figure_map, uv).r, 0);
+    if (rain.w > 6.5) return float4(sheltered, level, tex2D(figure_map, uv).r, 0);
 #endif
     // None on characters (players and NPCs).
     // Large-scale variation (a few hundred units): some walls and roof
