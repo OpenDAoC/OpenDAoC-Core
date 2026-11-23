@@ -3135,16 +3135,6 @@ namespace DOL.GS
 				if (player is BTPlayer pp)
 				{
 					var args = new InteractWithEventArgs(this, player);
-					if (player.Client.Account.PrivLevel > (uint)ePrivLevel.GM && RewardQuestTemplates.Count > 0)
-					{
-						string txt = $"[GM DEBUG] Here are my quests:\n";
-						foreach (var quest in RewardQuestTemplates)
-						{
-							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel}) {quest.GetType().FullName}\n";
-						}
-						SayTo(player, txt);
-					}
-
 					if (CanEditNpcTemplateSkills(player))
 					{
 						SayTo(player, "GM template tools: [template skills]", false);
