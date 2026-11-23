@@ -133,6 +133,9 @@ struct Frame
     float flash{};
     float fog[3]{};
     float wind[2]{};
+    // Where the settled snow came from: the wind (world, toward where it
+    // blows) turned slowly, times how hard it blew. Walls facing into it are plastered.
+    float snow_wind[3]{};
     float storm_wind{};
     float fog_density{};  // fog thickness, 0..~1.5
     float fog_haze{};      // even haze, extinction per unit
@@ -2227,6 +2230,9 @@ bool DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     }
     device->SetPixelShader(shader);
     device->SetPixelShaderConstantF(0, &c[0][0], 14);
+    // Settled snow on walls (ground.hlsl, ps_3_0 only): the wind it came on.
+    const float snow_wind[4] = {f.snow_wind[0], f.snow_wind[1], f.snow_wind[2], 0.0f};
+    device->SetPixelShaderConstantF(21, snow_wind, 1);
     if (layer) DrawWeatherScreen(device, state.layer_width, state.layer_height, ScreenPass::Layer);
     else DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xffffffff);
     device->SetPixelShader(nullptr);
@@ -3685,6 +3691,19 @@ void __cdecl BeforeUiScene()
     ReadFogColour(f.fog);
     f.wind[0] = std::cos(g_wind_angle);
     f.wind[1] = std::sin(g_wind_angle);
+    {
+        // Snow on walls builds up from the wind over a minute or so, and
+        // does not swing round the moment the wind does.
+        static float plaster[3]{};
+        const Vec3 toward = v.h1 * f.wind[0] + v.h2 * f.wind[1];
+        const float strength = std::clamp(g_storm * std::min(1.0f, g_snow * 1.5f), 0.0f, 1.0f);
+        const float target[3] = {toward.x * strength, toward.y * strength, toward.z * strength};
+        for (int k = 0; k < 3; ++k)
+        {
+            plaster[k] = Ease(plaster[k], target[k], dt, 60.0f);
+            f.snow_wind[k] = plaster[k];
+        }
+    }
     f.bolt = g_bolt;
     // One fog for all of it, drawn per pixel from the depth buffer: an even haze
     // (the mist, and the storm's rain or snow) and banks lying in low ground
