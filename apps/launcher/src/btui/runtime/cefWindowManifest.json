@@ -195,6 +195,15 @@
       "aliases": [{ "windowName": "LootChest", "toggle": true }]
     },
     {
+      "key": "buyback",
+      "path": "/btui/buyback",
+      "width": 366,
+      "height": 560,
+      "x": 280,
+      "y": 160,
+      "aliases": [{ "windowName": "Buyback", "toggle": true }]
+    },
+    {
       "key": "lootroll",
       "path": "/btui/lootroll",
       "width": 432,

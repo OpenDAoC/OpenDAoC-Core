@@ -59,6 +59,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   PatchNotes: { path: "/btui/patchnotes" },
   Merchant: { path: "/btui/merchant" },
   LootChest: { path: "/btui/lootchest" },
+  Buyback: { path: "/btui/buyback" },
   LootRoll: { path: "/btui/lootroll" },
   ScoutReport: { path: "/btui/scoutreport" },
   Craft: { path: "/btui/craft", tab: "Craft" },
