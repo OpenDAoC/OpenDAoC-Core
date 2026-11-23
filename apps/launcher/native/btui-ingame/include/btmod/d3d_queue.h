@@ -126,11 +126,20 @@ HRESULT DrawUnfiltered(IDirect3DDevice9* device, const DrawCall& call);
 // the draw's c0-c3 (transpose(world * view * projection)); center/half are the
 // figure's bound on screen in NDC. The handler draws what it likes and must put
 // back every state it changes. Needs InstallImpostors (its figure draw hooks).
+// figure/frame tell the handler which body and frame a draw belongs to (a
+// figure draws in several parts each frame); position is the figure root's
+// world translation (render space, up is -z), radius its bound radius, and
+// view_projection the world camera (row vectors: clip = [x y z 1] * vp).
 struct Highlight
 {
     DrawCall call;
     float wvp[16];
     float center_x, center_y, half_x, half_y;
+    int figure;
+    std::uint32_t frame;
+    float position[3];
+    float radius;
+    float view_projection[16];
 };
 using FigureQuery = bool (*)(int figure);
 using HighlightHandler = void (*)(IDirect3DDevice9* device, const Highlight& highlight);

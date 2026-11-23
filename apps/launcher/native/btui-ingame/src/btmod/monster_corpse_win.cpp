@@ -598,7 +598,7 @@ void UpdateCursor()
     last_why = why;
 }
 
-// --- White glow around a kept body ----------------------------------------------
+// --- Remnant: a silvery-gold circle and sparkles at a kept body ----------------------------------------------
 
 // Figures (object +0x1764) of the bodies that glow: kept and not past their
 // time. Rebuilt on the game thread each world frame, read by the D3D worker's
@@ -629,122 +629,222 @@ bool IsGlowFigure(int figure)
     return figure > 0 && figure < kMaxGlowFigures && g_glow_figures[figure];
 }
 
-// Device thread: the glow's pixel shader and a state block of just the states
-// the glow changes (the device is pure: nothing can be read back).
-IDirect3DPixelShader9* g_glow_shader{};
-IDirect3DStateBlock9* g_glow_states{};
-bool g_glow_failed{};
-LARGE_INTEGER g_glow_clock{};
+// Device thread: the remnant's sparkle pixel shader and a state block of just
+// the states the effect changes (the device is pure: nothing can be read back,
+// so everything goes back from the block).
+IDirect3DPixelShader9* g_spark_shader{};
+IDirect3DStateBlock9* g_remnant_states{};
+bool g_remnant_failed{};
+LARGE_INTEGER g_remnant_clock{};
 
-constexpr char kGlowShader[] = "float4 colour : register(c31);\nfloat4 main() : COLOR { return colour; }\n";
-
-bool PrepareGlow(IDirect3DDevice9* device)
+// A sparkle: a round core and a four-point glint (uv -1..1). TEXCOORD1.x =
+// brightness, .y = how far the glint's points reach (twinkle).
+constexpr char kSparkShader[] = R"(
+float4 main(float2 uv : TEXCOORD0, float4 p : TEXCOORD1) : COLOR
 {
-    if (g_glow_failed) return false;
-    if (g_glow_shader == nullptr)
+    float ax = abs(uv.x);
+    float ay = abs(uv.y);
+    // Zero at the quad's edge, so no square ever shows.
+    float window = saturate(1.0 - ax * ax) * saturate(1.0 - ay * ay);
+    float r2 = ax * ax + ay * ay;
+    float core = exp(-r2 * 11.0);
+    float halo = exp(-r2 * 3.0) * 0.16;
+    float glint = exp(-ax * 13.0) * exp(-ay * 2.4) + exp(-ay * 13.0) * exp(-ax * 2.4);
+    float v = (core * 2.2 + halo + glint * (0.6 + 0.9 * p.y)) * window * p.x;
+    float3 colour = lerp(float3(1.0, 0.88, 0.60), float3(0.95, 0.97, 1.0), saturate(core * 1.4));
+    return float4(colour * v, 1.0);
+}
+)";
+
+struct RemnantVertex
+{
+    float x, y, z, rhw;
+    float u, v;
+    float p[4];
+};
+constexpr DWORD kRemnantFvf = D3DFVF_XYZRHW | D3DFVF_TEX2 | D3DFVF_TEXCOORDSIZE2(0) | D3DFVF_TEXCOORDSIZE4(1);
+
+IDirect3DPixelShader9* CompileRemnantShader(IDirect3DDevice9* device, const char* source, std::size_t length, const char* name)
+{
+    const HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
+    const auto compile = compiler != nullptr ? reinterpret_cast<pD3DCompile>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
+    ID3DBlob* code{};
+    ID3DBlob* errors{};
+    IDirect3DPixelShader9* shader{};
+    if (compile == nullptr || FAILED(compile(source, length, name, nullptr, nullptr, "main", "ps_2_b", 0, 0, &code, &errors)) ||
+        FAILED(device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &shader)))
     {
-        const HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
-        const auto compile = compiler != nullptr ? reinterpret_cast<pD3DCompile>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
-        ID3DBlob* code{};
-        if (compile == nullptr ||
-            FAILED(compile(kGlowShader, sizeof(kGlowShader) - 1, "monster_corpse_glow", nullptr, nullptr, "main", "ps_2_0", 0, 0, &code, nullptr)) ||
-            FAILED(device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &g_glow_shader)))
+        shader = nullptr;
+        std::string message = std::string("remnant shader ") + name + " unavailable";
+        if (errors != nullptr) message += std::string(": ") + static_cast<const char*>(errors->GetBufferPointer());
+        LogLine(std::wstring(message.begin(), message.end()));
+    }
+    if (code != nullptr) code->Release();
+    if (errors != nullptr) errors->Release();
+    return shader;
+}
+
+bool PrepareRemnant(IDirect3DDevice9* device)
+{
+    if (g_remnant_failed) return false;
+    if (g_spark_shader == nullptr)
+    {
+        g_spark_shader = CompileRemnantShader(device, kSparkShader, sizeof(kSparkShader) - 1, "monster_corpse_spark");
+        if (g_spark_shader == nullptr)
         {
-            g_glow_shader = nullptr;
-            g_glow_failed = true;
-            LogLine(L"glow shader unavailable: no glow");
+            g_remnant_failed = true;
+            return false;
         }
-        if (code != nullptr) code->Release();
-        if (g_glow_failed) return false;
     }
-    if (g_glow_states == nullptr)
+    if (g_remnant_states == nullptr)
     {
-        static const float zero[16]{};
         if (FAILED(device->BeginStateBlock())) return false;
+        device->SetVertexShader(nullptr);
         device->SetPixelShader(nullptr);
-        device->SetPixelShaderConstantF(31, zero, 1);
-        device->SetVertexShaderConstantF(0, zero, 4);
+        device->SetFVF(kRemnantFvf);
+        device->SetStreamSource(0, nullptr, 0, 0);
         for (const D3DRENDERSTATETYPE state : {D3DRS_ALPHABLENDENABLE, D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_BLENDOP,
-                 D3DRS_SEPARATEALPHABLENDENABLE, D3DRS_ZWRITEENABLE, D3DRS_DEPTHBIAS, D3DRS_FOGENABLE})
+                 D3DRS_SEPARATEALPHABLENDENABLE, D3DRS_ZWRITEENABLE, D3DRS_CULLMODE, D3DRS_FOGENABLE, D3DRS_ALPHATESTENABLE,
+                 D3DRS_DEPTHBIAS})
             device->SetRenderState(state, 0);
-        if (FAILED(device->EndStateBlock(&g_glow_states))) g_glow_states = nullptr;
-        if (g_glow_states == nullptr) return false;
+        if (FAILED(device->EndStateBlock(&g_remnant_states))) g_remnant_states = nullptr;
+        if (g_remnant_states == nullptr) return false;
     }
-    if (g_glow_clock.QuadPart == 0) QueryPerformanceFrequency(&g_glow_clock);
+    if (g_remnant_clock.QuadPart == 0) QueryPerformanceFrequency(&g_remnant_clock);
     return true;
 }
 
 void OnDeviceReset()
 {
-    if (g_glow_states != nullptr) g_glow_states->Release();
-    g_glow_states = nullptr;
+    if (g_remnant_states != nullptr) g_remnant_states->Release();
+    g_remnant_states = nullptr;
 }
 
-DWORD FloatBits(float value)
+// World (render space) to screen: false behind the camera.
+bool ToScreen(const float* vp, float x, float y, float z, int width, int height, RemnantVertex* out)
 {
-    DWORD bits;
-    std::memcpy(&bits, &value, sizeof(bits));
-    return bits;
+    const float cx = x * vp[0] + y * vp[4] + z * vp[8] + vp[12];
+    const float cy = x * vp[1] + y * vp[5] + z * vp[9] + vp[13];
+    const float cz = x * vp[2] + y * vp[6] + z * vp[10] + vp[14];
+    const float cw = x * vp[3] + y * vp[7] + z * vp[11] + vp[15];
+    if (cw < 1.0f) return false;
+    const float rhw = 1.0f / cw;
+    out->x = (cx * rhw + 1.0f) * 0.5f * static_cast<float>(width) - 0.5f;
+    out->y = (1.0f - cy * rhw) * 0.5f * static_cast<float>(height) - 0.5f;
+    out->z = std::clamp(cz * rhw, 0.0f, 1.0f);
+    out->rhw = rhw;
+    return true;
 }
 
-// Before each solid draw of a glowing body: the same draw shifted a few pixels
-// in eight directions, in rings, in additive white that writes no depth. The
-// body itself then draws over the inside, leaving a soft white rim of even width
-// whatever its shape (a body lies flat, so growing it about a centre does not
-// work: the game's bound is the standing figure's). A slow pulse draws the eye.
-void GlowDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight)
+float Hash(std::uint32_t n)
 {
+    n = (n << 13U) ^ n;
+    n = n * (n * n * 15731U + 789221U) + 1376312589U;
+    return static_cast<float>(n & 0x7fffffffU) / 2147483647.0f;
+}
+
+// Per figure (device thread): the frame it was last drawn in, and when its
+// remnant first showed (it grows in).
+std::uint32_t g_remnant_frame[kMaxGlowFigures]{};
+double g_remnant_since[kMaxGlowFigures]{};
+double g_remnant_last[kMaxGlowFigures]{};
+
+// Before the first solid draw of a kept body each frame: silvery-gold sparkles
+// rising from it, spread to the monster's size. Additive, depth-tested against
+// the world, writing no depth.
+void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight)
+{
+    const int figure = highlight.figure;
+    if (figure <= 0 || figure >= kMaxGlowFigures || g_remnant_frame[figure] == highlight.frame) return;
+    g_remnant_frame[figure] = highlight.frame;
     const int width = g_view_width.load();
     const int height = g_view_height.load();
-    if (width <= 0 || height <= 0 || !PrepareGlow(device)) return;
+    if (width <= 0 || height <= 0 || !PrepareRemnant(device)) return;
+
     LARGE_INTEGER now{};
     QueryPerformanceCounter(&now);
-    const double seconds = static_cast<double>(now.QuadPart) / static_cast<double>(g_glow_clock.QuadPart);
-    const float pulse = 0.75f + 0.25f * static_cast<float>(std::sin(seconds * 3.2));
+    const double seconds = static_cast<double>(now.QuadPart) / static_cast<double>(g_remnant_clock.QuadPart);
+    if (seconds - g_remnant_last[figure] > 1.0) g_remnant_since[figure] = seconds;  // newly in sight: grow in
+    g_remnant_last[figure] = seconds;
+    const float grow = std::clamp(static_cast<float>(seconds - g_remnant_since[figure]) / 0.8f, 0.0f, 1.0f);
+    const float t = static_cast<float>(std::fmod(seconds, 3600.0));
 
-    g_glow_states->Capture();
-    device->SetPixelShader(g_glow_shader);
+    // The bound radius is the standing figure's (about half its height): a
+    // little wider than that covers the body lying down.
+    const float radius = std::clamp(highlight.radius * 1.3f, 44.0f, 300.0f) * (0.6f + 0.4f * grow);
+    const float* const vp = highlight.view_projection;
+    const float px = highlight.position[0], py = highlight.position[1];
+    const float ground = highlight.position[2] - 4.0f;  // up is -z: just above the ground
+
+    // Pixels per world unit at the body, for the sparkles' size.
+    // (Both ground axes: the one the camera looks along is foreshortened.)
+    RemnantVertex centre{}, side_x{}, side_y{};
+    const bool scaled = ToScreen(vp, px, py, ground, width, height, &centre) &&
+        ToScreen(vp, px + radius, py, ground, width, height, &side_x) &&
+        ToScreen(vp, px, py + radius, ground, width, height, &side_y);
+    const float per_unit = scaled
+        ? std::max(std::hypot(side_x.x - centre.x, side_x.y - centre.y), std::hypot(side_y.x - centre.x, side_y.y - centre.y)) / radius
+        : 0.0f;
+
+    // Sparkles: each rises from somewhere over the body, fades in and out over
+    // its life and twinkles; deterministic from its index and the time.
+    constexpr int kSparks = 40;
+    RemnantVertex sparks[kSparks * 6];
+    int spark_count = 0;
+    for (int n = 0; n < kSparks && per_unit > 0.0f; ++n)
+    {
+        const std::uint32_t seed = static_cast<std::uint32_t>(figure) * 7919U + static_cast<std::uint32_t>(n) * 104729U;
+        const float life = 1.7f + 1.3f * Hash(seed + 1);
+        const float age = std::fmod(t + Hash(seed + 2) * life, life) / life;  // 0..1
+        const std::uint32_t round = static_cast<std::uint32_t>((t + Hash(seed + 2) * life) / life);
+        const float angle = 6.2831853f * Hash(seed + 3 + round * 31U);
+        const float spread = std::sqrt(Hash(seed + 4 + round * 37U)) * 0.62f * radius;
+        const float rise = age * (0.45f + 0.55f * Hash(seed + 5)) * std::max(radius, 60.0f) * 1.1f;
+        const float sway = std::sin(t * 1.7f + Hash(seed + 6) * 6.28f) * 6.0f;
+        const float sx = px + std::cos(angle) * spread + sway;
+        const float sy = py + std::sin(angle) * spread;
+        const float sz = ground - 6.0f - rise;
+        RemnantVertex at{};
+        if (!ToScreen(vp, sx, sy, sz, width, height, &at)) continue;
+        const float fade = std::sin(3.14159265f * age);
+        const float twinkle = 0.55f + 0.45f * std::sin(t * (7.0f + 5.0f * Hash(seed + 7)) + Hash(seed + 8) * 20.0f);
+        const float brightness = fade * (0.35f + 0.65f * twinkle) * grow * 1.6f;
+        const float size = std::clamp((9.0f + 8.0f * Hash(seed + 9)) * per_unit * at.rhw / centre.rhw, 7.0f, 44.0f);
+        const float corners[4][2] = {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+        RemnantVertex quad[4];
+        for (int k = 0; k < 4; ++k)
+        {
+            quad[k] = at;
+            quad[k].x += corners[k][0] * size;
+            quad[k].y += corners[k][1] * size;
+            quad[k].u = corners[k][0];
+            quad[k].v = corners[k][1];
+            quad[k].p[0] = brightness;
+            quad[k].p[1] = twinkle;
+            quad[k].p[2] = 0.0f;
+            quad[k].p[3] = 0.0f;
+        }
+        sparks[spark_count++] = quad[0]; sparks[spark_count++] = quad[1]; sparks[spark_count++] = quad[2];
+        sparks[spark_count++] = quad[1]; sparks[spark_count++] = quad[3]; sparks[spark_count++] = quad[2];
+    }
+
+    if (spark_count == 0) return;
+    g_remnant_states->Capture();
+    device->SetVertexShader(nullptr);
+    device->SetFVF(kRemnantFvf);
     device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
     device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
     device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
     device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
     device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     device->SetRenderState(D3DRS_FOGENABLE, FALSE);
-    // Toward the camera, so the rim along the ground the body lies on shows.
-    device->SetRenderState(D3DRS_DEPTHBIAS, FloatBits(-0.0004f));
-
-    struct Ring
-    {
-        float pixels;
-        float strength;
-    };
-    // Outer rings first; eight copies each, so the strengths add up around the edge.
-    constexpr Ring kRings[] = {{6.5f, 0.045f}, {4.0f, 0.09f}, {2.0f, 0.16f}};
-    constexpr float kDirections[8][2] = {{1, 0}, {0.7071f, 0.7071f}, {0, 1}, {-0.7071f, 0.7071f}, {-1, 0},
-        {-0.7071f, -0.7071f}, {0, -1}, {0.7071f, -0.7071f}};
-    for (const Ring& ring : kRings)
-    {
-        const float k = ring.strength * pulse;
-        const float white[4] = {k, k, k, 1.0f};
-        device->SetPixelShaderConstantF(31, white, 1);
-        for (const auto& direction : kDirections)
-        {
-            // A shift of (ox, oy) in NDC: x' = x + ox w (c0..c3 are the rows of the clip transform).
-            const float ox = direction[0] * ring.pixels * 2.0f / static_cast<float>(width);
-            const float oy = direction[1] * ring.pixels * 2.0f / static_cast<float>(height);
-            float shifted[16];
-            std::memcpy(shifted, highlight.wvp, sizeof(shifted));
-            for (int c = 0; c < 4; ++c)
-            {
-                shifted[0 + c] = highlight.wvp[0 + c] + ox * highlight.wvp[12 + c];
-                shifted[4 + c] = highlight.wvp[4 + c] + oy * highlight.wvp[12 + c];
-            }
-            device->SetVertexShaderConstantF(0, shifted, 4);
-            d3d_queue::DrawUnfiltered(device, highlight.call);
-        }
-    }
-    g_glow_states->Apply();
+    device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    device->SetRenderState(D3DRS_DEPTHBIAS, 0);
+    device->SetPixelShader(g_spark_shader);
+    device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, spark_count / 3, sparks, sizeof(RemnantVertex));
+    g_remnant_states->Apply();
 }
 
 // ObjectLoopCall: once per world frame, before the objects update, so the pick
@@ -824,8 +924,8 @@ bool Install(LogFunction log)
         LogLine(L"could not patch the client: off");
         return false;
     }
-    // The white glow draws through the D3D worker, when it runs (Stats panel or weather on).
-    d3d_queue::SetFigureHighlight(&IsGlowFigure, &GlowDraw);
+    // The remnant draws through the D3D worker, when it runs (Stats panel or weather on).
+    d3d_queue::SetFigureHighlight(&IsGlowFigure, &RemnantDraw);
     d3d_queue::SetResetHandler(&OnDeviceReset);
     LogLine(L"installed");
     return true;

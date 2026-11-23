@@ -1062,6 +1062,9 @@ FigureQuery g_highlight_query{};
 HighlightHandler g_highlight_handler{};
 int g_in_highlight{};
 float g_highlight_screen[4]{};
+int g_highlight_figure{};
+float g_highlight_world[4]{};  // root position xyz, bound radius
+float g_highlight_vp[16]{};
 
 // Figure marks: inside the game's skinned draw, on the back buffer.
 bool g_figure_marks{};
@@ -1409,6 +1412,11 @@ Highlight MakeHighlight(const DrawCall& call)
     highlight.center_y = g_highlight_screen[1];
     highlight.half_x = g_highlight_screen[2];
     highlight.half_y = g_highlight_screen[3];
+    highlight.figure = g_highlight_figure;
+    highlight.frame = g_frame;
+    std::memcpy(highlight.position, g_highlight_world, sizeof(highlight.position));
+    highlight.radius = g_highlight_world[3];
+    std::memcpy(highlight.view_projection, g_highlight_vp, sizeof(highlight.view_projection));
     return highlight;
 }
 
@@ -2520,6 +2528,14 @@ bool HighlightPart(std::uint8_t* renderer, void* geometry)
     g_highlight_screen[1] = p.y;
     g_highlight_screen[2] = p.half_x;
     g_highlight_screen[3] = p.half_y;
+    g_highlight_figure = figure;
+    const auto* const position = reinterpret_cast<const float*>(root + 0x90);
+    g_highlight_world[0] = position[0];
+    g_highlight_world[1] = position[1];
+    g_highlight_world[2] = position[2];
+    g_highlight_world[3] = reinterpret_cast<const float*>(root + 0x28)[3];
+    std::memcpy(g_highlight_vp, renderer + 0x6D0, sizeof(g_highlight_vp));
+    MultiplyInPlace(g_highlight_vp, reinterpret_cast<const float*>(renderer + 0x710));
     return true;
 }
 
