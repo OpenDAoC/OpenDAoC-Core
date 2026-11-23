@@ -86,13 +86,17 @@ void SetFigureMarks(bool on);
 constexpr unsigned kPlateStencil = 0x40;
 void SetPlateMarks(bool on);
 // While on, spell effects (blended world draws with the game's fog off and no
-// depth write) are drawn once more into the target set by SetEffectTarget,
-// scaling it by 1 - their alpha: how far each pixel is the effect's. The
-// passes keep the weather off it that much. Game thread.
+// depth write) are drawn into the layers set by SetEffectLayers instead of
+// the back buffer: the colour layer (cleared to black, alpha 1) gathers what
+// they add, the transmittance layer (white) how much of the scene shows
+// through, per channel. The owner lays scene x T + C over its finished frame,
+// so the effects look exactly as with no weather. Game thread.
 void SetEffectMarks(bool on);
-// Device thread: the coverage target (back-buffer size, cleared to white by
-// its owner), or nullptr. EffectCopies: copies drawn since the last call.
-void SetEffectTarget(IDirect3DSurface9* surface);
+// Device thread: the layers (back-buffer size), or nullptr; resets the count
+// of effect draws gone to them (EffectsPending). EffectCopies: since the last
+// call (diagnostics).
+void SetEffectLayers(IDirect3DSurface9* colour, IDirect3DSurface9* transmittance);
+std::uint32_t EffectsPending();
 std::uint32_t EffectCopies();
 // Diagnostics since the last call: draws and triangles given depth; name plate
 // draws marked, and plate-like draws left alone as not facing the camera.

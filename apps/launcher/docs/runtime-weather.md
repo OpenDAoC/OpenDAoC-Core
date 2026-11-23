@@ -138,15 +138,21 @@ swirls, glows) get no depth either, and no stencil mark. Magic Shield's swirl is
 (FVF with normals, 512 triangles) hung under the caster like a plate, so it was marked as one: the
 weather then skipped its whole alpha-tested footprint, a hard-edged slab of unfogged, unsnowed
 water or ground round the caster (2026-11-23 player report). Given depth instead, at any alpha
-cut-off, it cut the same hard edge into the haze. Instead d3d_queue draws each effect a second time
-into a coverage texture (`d3d_queue::SetEffectMarks` / `SetEffectTarget`, cleared to white after
-each weather pass): draws over 1 - source alpha scale it by 1 - alpha, light (ONE over ONE or over
-1 - source colour, Suppressive Barrier's shell) by 1 - colour. The snow/haze composite and the
-figure mask take min(r, g, b, a) of it (`effect_cover.hlsl`), so snow, wet and fog thin out by how
-much the effect covers each pixel and the effect keeps its soft look. Where the effect is dense the
-ground under it shows through, as it does with weather off. Draws that modulate (DESTCOLOR, DESTALPHA)
-mark nothing. `/weatherfx effects off` turns it off. No measurable cost (about one copy per effect
-draw; ~255 fps either way in a blizzard at 3440x1440). The wide normals are not used where
+cut-off, it cut the same hard edge into the haze; thinning the weather by the effect's coverage
+still mixed the effect with the snow and haze. So effects are laid over the finished weather, exactly
+as the game draws them (`d3d_queue::SetEffectMarks` / `SetEffectLayers`). Every blend an effect uses
+is out = C + scene x T per channel (source factors, constants, the destination colour as source
+factor, destination alpha, which reads 1 on the game's X8R8G8B8 back buffer), and a run of them
+composes into one such pair. While the weather draws, each effect goes to two back-buffer-size layers
+instead of the back buffer, with the world's depth: the colour layer (cleared black, alpha 1) takes
+the draw with the game's blend and gathers C; the transmittance layer (cleared white) takes it again
+with the source factor zero (kept when it is the destination colour) and gathers T. After the fog,
+snow and shafts, the weather draws scene x T, then + C, under the falling rain and snow. Effects are
+unfogged, as the game draws them. Blends outside that set (INVDESTCOLOR, a destination-colour
+destination factor) stay in place, under the weather. If the layers can't be used (size, multisampling)
+the effect draws in place. `/weatherfx effects off` turns it off. No measurable cost (one extra draw
+per effect draw, two clears and two full-screen passes only on frames with effects; ~250-268 fps
+either way in a blizzard at 3440x1440). The wide normals are not used where
 a tap lands on a figure (the wall behind a character took a snow halo in its shape).
 Figures (players, NPCs) get no settled snow (every attempt showed their low-poly facets).
 Steep faces (walls, trunks, outward leaves) get soft patches of snow from world noise laid on the
