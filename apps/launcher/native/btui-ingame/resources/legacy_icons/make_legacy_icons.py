@@ -435,6 +435,13 @@ def main() -> None:
     spell_icons.update(enumerate((990, 990, 991, 992, 993, 993, 994), 11218))
     for first in (8070, 15043, 15047, 15051):
         spell_icons.update(enumerate(range(990, 994), first))
+    # The two Earth absorption buffs start at yellow. Buffer of Stone's red
+    # frame uses the same classic cross through custom_icons.json.
+    spell_icons[21] = 1908
+    # Use the complete SI area-root cells shared by Patch of Ivy and Vine Field.
+    spell_icons.update(enumerate((895, 895, 896, 896, 897, 898, 899), 271))
+    # Group endurance chants use the corner-marked endurance glyphs on SPL10.
+    spell_icons.update(enumerate(range(1540, 1545), 1081))
     client_spells = client_table(client["spells.csv"], 20000)
     spells = {spell: (icon, name) for spell, icon, name in si["spells"]}
     for spell, icon in spell_icons.items():

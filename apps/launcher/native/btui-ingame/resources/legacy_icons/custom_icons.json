@@ -59,17 +59,23 @@
   {
     "spellId": 1560,
     "name": "Strength From Adversity",
-    "icon": 1560
+    "icon": 1560,
+    "frame": "blue",
+    "backing": "blue"
   },
   {
     "spellId": 1561,
     "name": "Test of Faith",
-    "icon": 1561
+    "icon": 1561,
+    "frame": "yellow",
+    "backing": "yellow"
   },
   {
     "spellId": 1562,
     "name": "Trial By Fire",
-    "icon": 1562
+    "icon": 1562,
+    "frame": "purple",
+    "backing": "purple"
   },
   {
     "spellId": 2881,
@@ -432,5 +438,12 @@
     "frame": "purple",
     "backing": "purple",
     "offensiveProc": true
+  },
+  {
+    "spellId": 22,
+    "name": "Buffer of Stone",
+    "icon": 22,
+    "siPicture": 1909,
+    "frame": "red"
   }
 ]
