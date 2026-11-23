@@ -55,6 +55,21 @@ namespace DOL.GS.Scripts
         private static readonly List<string> midLocationsToCheck = _freeMidgardLocations.Concat(_unlockableMidgardLocations).Append("Housing").ToList();
         private static readonly List<string> hibLocationsToCheck = _freeHiberniaLocations.Concat(_unlockableHiberniaLocations).Append("Housing").ToList();
 
+        private static readonly IReadOnlyList<string> _priorityAlbionLocations = new[]
+        {
+            "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Cotswold Village"
+        };
+
+        private static readonly IReadOnlyList<string> _priorityMidgardLocations = new[]
+        {
+            "Svasud Faste", "Vindsaul Faste", "Jordheim", "Mularn"
+        };
+
+        private static readonly IReadOnlyList<string> _priorityHiberniaLocations = new[]
+        {
+            "Druim Ligen", "Druim Cain", "Tir na Nog", "Mag Mell"
+        };
+
         private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock
             = new();
 
@@ -73,6 +88,91 @@ namespace DOL.GS.Scripts
             eRealm.Hibernia => _unlockableHiberniaLocations,
             _ => Array.Empty<string>()
         };
+
+        internal static bool IsFreeLocation(eRealm realm, string location)
+        {
+            if (string.IsNullOrEmpty(location))
+                return false;
+
+            IReadOnlyList<string> freeLocations = GetFreeLocations(realm);
+            for (int i = 0; i < freeLocations.Count; i++)
+            {
+                if (string.Equals(freeLocations[i], location, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        internal static List<string> OrderLocationsForDisplay(eRealm realm, IEnumerable<string> locations)
+        {
+            var sortedLocations = new List<string>();
+            var seenLocations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            bool housingIncluded = false;
+
+            if (locations != null)
+            {
+                foreach (string location in locations)
+                {
+                    if (string.IsNullOrEmpty(location))
+                        continue;
+
+                    if (string.Equals(location, "Housing", StringComparison.OrdinalIgnoreCase))
+                    {
+                        housingIncluded = true;
+                        continue;
+                    }
+
+                    if (seenLocations.Add(location))
+                        sortedLocations.Add(location);
+                }
+            }
+
+            sortedLocations.Sort(StringComparer.OrdinalIgnoreCase);
+
+            IReadOnlyList<string> priorityLocations = realm switch
+            {
+                eRealm.Albion => _priorityAlbionLocations,
+                eRealm.Midgard => _priorityMidgardLocations,
+                eRealm.Hibernia => _priorityHiberniaLocations,
+                _ => Array.Empty<string>()
+            };
+
+            var orderedLocations = new List<string>(sortedLocations.Count + (housingIncluded ? 1 : 0));
+
+            for (int priorityIndex = 0; priorityIndex < priorityLocations.Count; priorityIndex++)
+            {
+                for (int locationIndex = 0; locationIndex < sortedLocations.Count; locationIndex++)
+                {
+                    if (string.Equals(priorityLocations[priorityIndex], sortedLocations[locationIndex], StringComparison.OrdinalIgnoreCase))
+                    {
+                        orderedLocations.Add(sortedLocations[locationIndex]);
+                        break;
+                    }
+                }
+            }
+
+            for (int locationIndex = 0; locationIndex < sortedLocations.Count; locationIndex++)
+            {
+                bool isPriorityLocation = false;
+                for (int priorityIndex = 0; priorityIndex < priorityLocations.Count; priorityIndex++)
+                {
+                    if (string.Equals(priorityLocations[priorityIndex], sortedLocations[locationIndex], StringComparison.OrdinalIgnoreCase))
+                    {
+                        isPriorityLocation = true;
+                        break;
+                    }
+                }
+
+                if (!isPriorityLocation)
+                    orderedLocations.Add(sortedLocations[locationIndex]);
+            }
+
+            if (housingIncluded)
+                orderedLocations.Add("Housing");
+
+            return orderedLocations;
+        }
 
         public static bool IsLocationUnlockedByLevel(GamePlayer player, string locationName)
         {
@@ -489,7 +589,7 @@ namespace DOL.GS.Scripts
             }
         }
 
-        string GetLocationDescription(string location, BTPlayer btplayer)
+        internal static string GetLocationDescription(string location)
         {
             return location switch
             {
@@ -497,64 +597,73 @@ namespace DOL.GS.Scripts
                 "Housing" => "[Housing]",
 
                 //alb
-                "Castle Sauvage"           => $"[Castle Sauvage] in Camelot Hills ({GetFormattedCost(btplayer, location)})",
-                "Snowdonia Fortress"       => $"[Snowdonia Fortress] in Snowdonia ({GetFormattedCost(btplayer, location)})",
-                "Camelot"                  => $"[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)})",
-                "Cotswold Village"         => $"[Cotswold Village] in Camelot Hills ({GetFormattedCost(btplayer, location)})",
-                "Prydwen Keep"             => $"[Prydwen Keep] in Camelot Hills ({GetFormattedCost(btplayer, location)})",
-                "Ludlow Village"           => $"[Ludlow Village] in Black Mountains South ({GetFormattedCost(btplayer, location)})",
-                "Humberton"                => $"[Humberton] in Black Mountains South ({GetFormattedCost(btplayer, location)})",
-                "Adribard's Retreat"       => $"[Adribard's Retreat] in Avalon Marsh ({GetFormattedCost(btplayer, location)})",
-                "Campacorentin Station"    => $"[Campacorentin Station] in Campacorentin Forest ({GetFormattedCost(btplayer, location)})",
-                "Swanton Keep"             => $"[Swanton Keep] in Black Mountains North ({GetFormattedCost(btplayer, location)})",
-                "West Downs"               => $"[West Downs] in Salisbury Plains ({GetFormattedCost(btplayer, location)})",
-                "Caer Ulfwych"             => $"[Caer Ulfwych] in Campacorentin Forest ({GetFormattedCost(btplayer, location)})",
-                "Avalon Marsh"             => $"[Avalon Marsh] wharf ({GetFormattedCost(btplayer, location)})",
-                "Caer Witrin"              => $"[Caer Witrin] in Avalon Marsh ({GetFormattedCost(btplayer, location)})",
-                "Cornwall Station"         => $"[Cornwall Station] in Cornwall ({GetFormattedCost(btplayer, location)})",
-                "Yarley's Farm"            => $"[Yarley's Farm] in Cornwall ({GetFormattedCost(btplayer, location)})",
-                "Llyn Barfog Encampment"   => $"[Llyn Barfog Encampment] in Llyn Barfog ({GetFormattedCost(btplayer, location)})",
+                "Castle Sauvage"           => "[Castle Sauvage] in Camelot Hills",
+                "Snowdonia Fortress"       => "[Snowdonia Fortress] in Snowdonia",
+                "Camelot"                  => "[Camelot] our glorious capital",
+                "Cotswold Village"         => "[Cotswold Village] in Camelot Hills",
+                "Prydwen Keep"             => "[Prydwen Keep] in Camelot Hills",
+                "Ludlow Village"           => "[Ludlow Village] in Black Mountains South",
+                "Humberton"                => "[Humberton] in Black Mountains South",
+                "Adribard's Retreat"       => "[Adribard's Retreat] in Avalon Marsh",
+                "Campacorentin Station"    => "[Campacorentin Station] in Campacorentin Forest",
+                "Swanton Keep"             => "[Swanton Keep] in Black Mountains North",
+                "West Downs"               => "[West Downs] in Salisbury Plains",
+                "Caer Ulfwych"             => "[Caer Ulfwych] in Campacorentin Forest",
+                "Avalon Marsh"             => "[Avalon Marsh] wharf",
+                "Caer Witrin"              => "[Caer Witrin] in Avalon Marsh",
+                "Cornwall Station"         => "[Cornwall Station] in Cornwall",
+                "Yarley's Farm"            => "[Yarley's Farm] in Cornwall",
+                "Llyn Barfog Encampment"   => "[Llyn Barfog Encampment] in Llyn Barfog",
 
                 //mid
-                "Svasud Faste"             => $"[Svasud Faste] in Vale of Mularn ({GetFormattedCost(btplayer, location)})",
-                "Vindsaul Faste"           => $"[Vindsaul Faste] in West Svealand ({GetFormattedCost(btplayer, location)})",
-                "Jordheim"                 => $"[Jordheim] our glorious city ({GetFormattedCost(btplayer, location)})",
-                "Mularn"                   => $"[Mularn] in Vale of Mularn ({GetFormattedCost(btplayer, location)})",
-                "Vasudheim"                => $"[Vasudheim] in East Svealand ({GetFormattedCost(btplayer, location)})",
-                "Fort Atla"                => $"[Fort Atla] in Gotar ({GetFormattedCost(btplayer, location)})",
-                "Galplen"                  => $"[Galplen] in Myrkwood Forest ({GetFormattedCost(btplayer, location)})",
-                "Haggerfel"                => $"[Haggerfel] in Vale of Mularn ({GetFormattedCost(btplayer, location)})",
-                "Fort Veldon"              => $"[Fort Veldon] in Vale of Mularn ({GetFormattedCost(btplayer, location)})",
-                "Audliten"                 => $"[Audliten] in East Svealand ({GetFormattedCost(btplayer, location)})",
-                "Raumarik Encampment"      => $"[Raumarik Encampment] in West Svealand ({GetFormattedCost(btplayer, location)})",
-                "Huginfel"                 => $"[Huginfel] in West Svealand ({GetFormattedCost(btplayer, location)})",
-                "Nalliten"                 => $"[Nalliten] in Gotar ({GetFormattedCost(btplayer, location)})",
-                "Gna Faste"                => $"[Gna Faste] in Myrkwood Forest ({GetFormattedCost(btplayer, location)})",
-                "West Skona"               => $"[West Skona] in Skona Ravine ({GetFormattedCost(btplayer, location)})",
-                "Vanern Swamp Encampment"  => $"[Vanern Swamp Encampment] in Vanern Swamp ({GetFormattedCost(btplayer, location)})",
+                "Svasud Faste"             => "[Svasud Faste] in Vale of Mularn",
+                "Vindsaul Faste"           => "[Vindsaul Faste] in West Svealand",
+                "Jordheim"                 => "[Jordheim] our glorious city",
+                "Mularn"                   => "[Mularn] in Vale of Mularn",
+                "Vasudheim"                => "[Vasudheim] in East Svealand",
+                "Fort Atla"                => "[Fort Atla] in Gotar",
+                "Galplen"                  => "[Galplen] in Myrkwood Forest",
+                "Haggerfel"                 => "[Haggerfel] in Vale of Mularn",
+                "Fort Veldon"              => "[Fort Veldon] in Vale of Mularn",
+                "Audliten"                 => "[Audliten] in East Svealand",
+                "Raumarik Encampment"      => "[Raumarik Encampment] in West Svealand",
+                "Huginfel"                 => "[Huginfel] in West Svealand",
+                "Nalliten"                 => "[Nalliten] in Gotar",
+                "Gna Faste"                => "[Gna Faste] in Myrkwood Forest",
+                "West Skona"               => "[West Skona] in Skona Ravine",
+                "Vanern Swamp Encampment"  => "[Vanern Swamp Encampment] in Vanern Swamp",
 
                 //hib
-                "Druim Ligen"              => $"[Druim Ligen] in Connacht ({GetFormattedCost(btplayer, location)})",
-                "Druim Cain"               => $"[Druim Cain] in Valley of Bri Leith ({GetFormattedCost(btplayer, location)})",
-                "Tir na Nog"               => $"[Tir na Nog] our glorious capital ({GetFormattedCost(btplayer, location)})",
-                "Mag Mell"                 => $"[Mag Mell] in Lough Derg ({GetFormattedCost(btplayer, location)})",
-                "Ardee"                    => $"[Ardee] in Connacht ({GetFormattedCost(btplayer, location)})",
-                "Howth"                    => $"[Howth] in Silvermine Mountains ({GetFormattedCost(btplayer, location)})",
-                "Connla"                   => $"[Connla] in Shannon Estuary ({GetFormattedCost(btplayer, location)})",
-                "Shannon Estuary"          => $"[Shannon Estuary] watchtower ({GetFormattedCost(btplayer, location)})",
-                "Basar"                    => $"[Basar] in Connacht ({GetFormattedCost(btplayer, location)})",
-                "Tir Urphost"              => $"[Tir Urphost] in Cliffs of Moher ({GetFormattedCost(btplayer, location)})",
-                "Tir na mBeo"              => $"[Tir na mBeo] in Lough Derg ({GetFormattedCost(btplayer, location)})",
-                "Mardagh"                  => $"[Mardagh] in Lough Derg ({GetFormattedCost(btplayer, location)})",
-                "Ardagh"                   => $"[Ardagh] in Silvermine Mountains ({GetFormattedCost(btplayer, location)})",
-                "Brynach"                  => $"[Brynach] in Valley of Bri Leith ({GetFormattedCost(btplayer, location)})",
-                "Cursed Forest Encampment" => $"[Cursed Forest Encampment] in Valley of Bri Leith ({GetFormattedCost(btplayer, location)})",
-                "Innis Carthaig"           => $"[Innis Carthaig] in Lough Gur ({GetFormattedCost(btplayer, location)})",
-                "Culraid"                  => $"[Culraid] in Lough Gur ({GetFormattedCost(btplayer, location)})",
-                "Siopa"                    => $"[Siopa] in Bog of Cullen ({GetFormattedCost(btplayer, location)})",
+                "Druim Ligen"              => "[Druim Ligen] in Connacht",
+                "Druim Cain"               => "[Druim Cain] in Valley of Bri Leith",
+                "Tir na Nog"               => "[Tir na Nog] our glorious capital",
+                "Mag Mell"                 => "[Mag Mell] in Lough Derg",
+                "Ardee"                    => "[Ardee] in Connacht",
+                "Howth"                    => "[Howth] in Silvermine Mountains",
+                "Connla"                   => "[Connla] in Shannon Estuary",
+                "Shannon Estuary"          => "[Shannon Estuary] watchtower",
+                "Basar"                    => "[Basar] in Connacht",
+                "Tir Urphost"              => "[Tir Urphost] in Cliffs of Moher",
+                "Tir na mBeo"              => "[Tir na mBeo] in Lough Derg",
+                "Mardagh"                  => "[Mardagh] in Lough Derg",
+                "Ardagh"                   => "[Ardagh] in Silvermine Mountains",
+                "Brynach"                  => "[Brynach] in Valley of Bri Leith",
+                "Cursed Forest Encampment" => "[Cursed Forest Encampment] in Valley of Bri Leith",
+                "Innis Carthaig"           => "[Innis Carthaig] in Lough Gur",
+                "Culraid"                  => "[Culraid] in Lough Gur",
+                "Siopa"                    => "[Siopa] in Bog of Cullen",
 
                 _ => $"[{location}]"
             };
+        }
+
+        private string GetLocationDescription(string location, BTPlayer btplayer)
+        {
+            string description = GetLocationDescription(location);
+            if (string.Equals(location, "Housing", StringComparison.OrdinalIgnoreCase))
+                return description;
+
+            return $"{description} ({GetFormattedCost(btplayer, location)})";
         }
         public override bool Interact(GamePlayer player)
         {
@@ -641,25 +750,23 @@ namespace DOL.GS.Scripts
                 unlockedLocations.AddRange(locationsToCheck);
             }
 
-            // Sort both lists alphabetically for a clean, consistent display
-            unlockedLocations.Sort(StringComparer.OrdinalIgnoreCase);
+            // Keep locked destinations alphabetical, while available destinations use
+            // the shared priority-first ordering used by InlandTeleporter.
             lockedLocations.Sort(StringComparer.OrdinalIgnoreCase);
 
-            // Separate non-Housing unlocked entries from Housing
-            var nonHousingUnlocked = unlockedLocations.Where(l => l != "Housing").ToList();
-            bool housingUnlocked   = unlockedLocations.Contains("Housing");
-
-            // Priority locations shown numbered at the top for this realm
-            List<string> priorityLocations = Realm switch
+            var orderedUnlockedLocations = OrderLocationsForDisplay(Realm, unlockedLocations);
+            var nonHousingUnlocked = new List<string>();
+            bool housingUnlocked = false;
+            foreach (string location in orderedUnlockedLocations)
             {
-                eRealm.Albion   => new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Cotswold Village" },
-                eRealm.Midgard  => new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Mularn" },
-                eRealm.Hibernia => new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Mag Mell" },
-                _               => new List<string>()
-            };
+                if (string.Equals(location, "Housing", StringComparison.OrdinalIgnoreCase))
+                {
+                    housingUnlocked = true;
+                    continue;
+                }
 
-            var priorityUnlocked  = priorityLocations.Where(nonHousingUnlocked.Contains).ToList();
-            var secondaryUnlocked = nonHousingUnlocked.Where(l => !priorityLocations.Contains(l)).ToList();
+                nonHousingUnlocked.Add(location);
+            }
 
             // Build popup message
             var sb = new StringBuilder();
@@ -668,15 +775,12 @@ namespace DOL.GS.Scripts
             {
                 sb.AppendLine("Available Destinations:\n");
 
-                var lines = new List<string>();
-                foreach (var loc in priorityUnlocked)
-                    lines.Add(GetLocationDescription(loc, btplayer));
-
-                foreach (var loc in secondaryUnlocked)
-                    lines.Add(GetLocationDescription(loc, btplayer));
+                var lines = new List<string>(nonHousingUnlocked.Count + (housingUnlocked ? 1 : 0));
+                foreach (string location in nonHousingUnlocked)
+                    lines.Add(GetLocationDescription(location, btplayer));
 
                 if (housingUnlocked)
-                    lines.Add("[Housing]");
+                    lines.Add(GetLocationDescription("Housing", btplayer));
 
                 sb.Append(string.Join("\n", lines));
             }

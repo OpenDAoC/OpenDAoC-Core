@@ -99,6 +99,42 @@ namespace DOL.GS.Scripts
             return UnlockTeleporter.GetUnlockedLocations(player, Realm);
         }
 
+        private static List<string> GetOrderedTowns(List<string> unlockedLocations, eRealm realm)
+        {
+            var towns = new List<string>();
+
+            foreach (string location in unlockedLocations)
+            {
+                if (string.Equals(location, "Housing", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (UnlockTeleporter.IsFreeLocation(realm, location))
+                    continue;
+
+                towns.Add(location);
+            }
+
+            return UnlockTeleporter.OrderLocationsForDisplay(realm, towns);
+        }
+
+        private static string GetInlandLocationDescription(string location)
+        {
+            string description = UnlockTeleporter.GetLocationDescription(location);
+            if (string.Equals(location, "Housing", StringComparison.OrdinalIgnoreCase))
+                return description;
+
+            return $"{description} (free)";
+        }
+
+        private static string FormatLocationList(IEnumerable<string> locations)
+        {
+            var lines = new List<string>();
+            foreach (string location in locations)
+                lines.Add(GetInlandLocationDescription(location));
+
+            return string.Join("\n", lines);
+        }
+
         public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player) || GameRelic.IsPlayerCarryingRelic(player)) return false;
@@ -108,50 +144,19 @@ namespace DOL.GS.Scripts
             TurnTo(player, 10000);
 
             // NO UNLOCKING HERE - only display available locations
-            var message = string.Empty;
             var unlockedLocations = GetUnlockedLocations(player);
-            var freeLocations = UnlockTeleporter.GetFreeLocations(Realm);
+            var orderedLocations = UnlockTeleporter.OrderLocationsForDisplay(Realm, unlockedLocations);
 
-            switch (Realm)
+            if (Realm != eRealm.Albion && Realm != eRealm.Midgard && Realm != eRealm.Hibernia)
             {
-                case eRealm.Albion:
-                    message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands.\n\n" +
-                              "[Castle Sauvage] in Camelot Hills\n" +
-                              "[Snowdonia Fortress] in Black Mtns. North\n" +
-                              "[Camelot] our glorious capital\n\n" +
-                              "[Housing]\n\n";
-                    break;
-
-                case eRealm.Midgard:
-                    message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands.\n\n" +
-                              "[Svasud Faste] in Vale of Mularn\n" +
-                              "[Vindsaul Faste] in West Svealand\n" +
-                              "Our glorious city of [Jordheim]\n\n" +
-                              "[Housing]\n\n";
-                    break;
-
-                case eRealm.Hibernia:
-                    message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands.\n\n" +
-                              "[Druim Ligen] in Connacht\n" +
-                              "[Druim Cain] in Bri Leith\n" +
-                              "[Tir na Nog] our glorious capital\n\n" +
-                              "[Housing]\n\n";
-                    break;
-
-                default:
-                    SayTo(player, "I have no Realm set, so don't know what locations to offer..");
-                    break;
+                SayTo(player, "I have no Realm set, so don't know what locations to offer..");
+                return true;
             }
 
-            if (unlockedLocations.Count > freeLocations.Count + 1)
-            {
-                message += "Unlocked Ports:\n";
-                var unlocked = unlockedLocations.Except(freeLocations).Except(new[] { "Housing" });
-                message += string.Join("\n", unlocked.Select(loc => $"[{loc}]"));
-            }
+            var message = "Greetings, " + player.Name +
+                          " I am able to channel energy to transport you to distant lands.\n\n" +
+                          "Available Destinations:\n" +
+                          FormatLocationList(orderedLocations);
 
             SayTo(player, message);
 
@@ -207,10 +212,10 @@ namespace DOL.GS.Scripts
                     
                     if (text.ToLower() == "towns")
                     {
-                        var availableTowns = unlockedLocations.Except(UnlockTeleporter.GetFreeLocations(eRealm.Albion)).Where(l => l != "Housing").ToList();
-                        if (availableTowns.Any())
+                        var availableTowns = GetOrderedTowns(unlockedLocations, eRealm.Albion);
+                        if (availableTowns.Count > 0)
                         {
-                            SayTo(player, "I can send you to:\n" + string.Join("\n", availableTowns.Select(t => $"[{t}]")));
+                            SayTo(player, "I can send you to:\n" + FormatLocationList(availableTowns));
                         }
                         else
                         {
@@ -238,10 +243,10 @@ namespace DOL.GS.Scripts
 
                     if (text.ToLower() == "towns")
                     {
-                        var availableTowns = unlockedLocations.Except(UnlockTeleporter.GetFreeLocations(eRealm.Midgard)).Where(l => l != "Housing").ToList();
-                        if (availableTowns.Any())
+                        var availableTowns = GetOrderedTowns(unlockedLocations, eRealm.Midgard);
+                        if (availableTowns.Count > 0)
                         {
-                            SayTo(player, "I can send you to:\n" + string.Join("\n", availableTowns.Select(t => $"[{t}]")));
+                            SayTo(player, "I can send you to:\n" + FormatLocationList(availableTowns));
                         }
                         else
                         {
@@ -270,10 +275,10 @@ namespace DOL.GS.Scripts
 
                     if (text.ToLower() == "towns")
                     {
-                        var availableTowns = unlockedLocations.Except(UnlockTeleporter.GetFreeLocations(eRealm.Hibernia)).Where(l => l != "Housing").ToList();
-                        if (availableTowns.Any())
+                        var availableTowns = GetOrderedTowns(unlockedLocations, eRealm.Hibernia);
+                        if (availableTowns.Count > 0)
                         {
-                            SayTo(player, "I can send you to:\n" + string.Join("\n", availableTowns.Select(t => $"[{t}]")));
+                            SayTo(player, "I can send you to:\n" + FormatLocationList(availableTowns));
                         }
                         else
                         {
