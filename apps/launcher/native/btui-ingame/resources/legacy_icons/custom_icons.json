@@ -313,5 +313,124 @@
     "name": "Superior Earth Invigoration",
     "icon": 3298,
     "frame": "purple"
+  },
+  {
+    "spellId": 4301,
+    "name": "Lesser Powerward",
+    "icon": 4301,
+    "frame": "neutral",
+    "backing": "green",
+    "siPicture": 1000
+  },
+  {
+    "spellId": 4305,
+    "name": "Lesser Powerfield",
+    "icon": 4305,
+    "frame": "green",
+    "backing": "green",
+    "siPicture": 1000
+  },
+  {
+    "spellId": 4307,
+    "name": "Powershield",
+    "icon": 4307,
+    "frame": "blue",
+    "backing": "green",
+    "siPicture": 1000
+  },
+  {
+    "spellId": 4308,
+    "name": "Greater Powershield",
+    "icon": 4308,
+    "frame": "yellow",
+    "backing": "green",
+    "siPicture": 1000
+  },
+  {
+    "spellId": 11010,
+    "name": "Grove's Aegis",
+    "icon": 11010,
+    "frame": "red",
+    "backing": "green",
+    "siPicture": 1000
+  },
+  {
+    "spellId": 4323,
+    "name": "Barrier of Power",
+    "icon": 4323,
+    "frame": "red",
+    "siPicture": 1269
+  },
+  {
+    "spellId": 4932,
+    "name": "Attack Unfading",
+    "icon": 4932,
+    "frame": "neutral",
+    "backing": "green",
+    "siPicture": 835
+  },
+  {
+    "spellId": 4933,
+    "name": "Attack Perpetual",
+    "icon": 4933,
+    "frame": "green",
+    "backing": "green",
+    "siPicture": 835
+  },
+  {
+    "spellId": 4934,
+    "name": "Attack Unceasing",
+    "icon": 4934,
+    "frame": "blue",
+    "backing": "green",
+    "siPicture": 835
+  },
+  {
+    "spellId": 4935,
+    "name": "Attack Uninterrupted",
+    "icon": 4935,
+    "frame": "yellow",
+    "backing": "green",
+    "siPicture": 835
+  },
+  {
+    "spellId": 11232,
+    "name": "Blightstrike",
+    "icon": 11232,
+    "frame": "neutral",
+    "backing": "neutral",
+    "offensiveProc": true
+  },
+  {
+    "spellId": 11233,
+    "name": "Banestrike",
+    "icon": 11233,
+    "frame": "green",
+    "backing": "green",
+    "offensiveProc": true
+  },
+  {
+    "spellId": 11234,
+    "name": "Rotstrike",
+    "icon": 11234,
+    "frame": "blue",
+    "backing": "blue",
+    "offensiveProc": true
+  },
+  {
+    "spellId": 11235,
+    "name": "Scourgestrike",
+    "icon": 11235,
+    "frame": "yellow",
+    "backing": "yellow",
+    "offensiveProc": true
+  },
+  {
+    "spellId": 11236,
+    "name": "Witherstrike",
+    "icon": 11236,
+    "frame": "purple",
+    "backing": "purple",
+    "offensiveProc": true
   }
 ]

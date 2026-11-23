@@ -303,52 +303,85 @@ PICTURE_SHEETS = (
 ).split()
 
 
-def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: Path, si_heals) -> tuple[list[tuple[str, int]], list[tuple[int, int]], list[tuple[int, int, str]]]:
+# Multipliers for the neutral shading behind a glyph. Keep its colored
+# pixels, bevel and black linework intact at the original resolution.
+BACKING_RGB = {
+    "neutral": (255, 255, 255), "green": (72, 225, 72),
+    "blue": (85, 145, 255), "yellow": (244, 208, 65), "purple": (215, 95, 205),
+}
+
+
+def shade_backing(picture, color):
+    tint = BACKING_RGB[color]
+    for y in range(3, 29):
+        for x in range(3, 29):
+            rgb = picture.getpixel((x, y))
+            if max(rgb) - min(rgb) <= 22:
+                picture.putpixel((x, y), tuple(v * scale // 255 for v, scale in zip(rgb, tint)))
+
+
+def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: Path, si_heals, si_folder: Path) -> tuple[list[tuple[str, int]], list[tuple[int, int]], list[tuple[int, int, str]]]:
     """Pack explicit spell pictures from the later client's classic icon sheets.
     Resolve each spell to its base picture and apply the optional SI rank frame.
     Return the sheet dimensions, packed cells, and spell-to-icon assignments.
     Custom icon IDs start at 2200.
     """
-    from PIL import Image  # only needed here
+    from PIL import Image, ImageDraw
 
     spell_rows = client_table(client["spells.csv"], 1 << 30)
     base_of = {int(row[0]): number(row[2]) for row in csv_rows(client["icons.csv"])
                if len(row) > 2 and row[0].strip().isdigit()}
     files = {p.stem.upper(): p for p in classic.iterdir() if p.suffix.lower() == ".bmp"}
+    si_files = {p.stem.upper(): p for p in si_folder.iterdir() if p.suffix.lower() == ".bmp"}
     entries = json.loads(CUSTOM.read_text(encoding="utf8")) if CUSTOM.exists() else []
     frame_columns = {"neutral": 5, "green": 6, "blue": 7, "yellow": 8, "purple": 9}
-    order: dict[tuple[int, str | None], int] = {}  # (base picture, optional SI frame) -> index
+    order: dict[tuple[Path, int, str | None, str | None, bool], int] = {}
     spells: dict[int, tuple[int, str]] = {}
     for entry in entries:
         if entry["icon"] not in spell_rows:
             raise SystemExit(f"spell {entry['spellId']}: client spells.csv has no id {entry['icon']}")
         row = spell_rows[entry["icon"]][1]
-        base = base_of.get(row, -1)
-        sheet = PICTURE_SHEETS[base // 100] if 0 <= base < len(PICTURE_SHEETS) * 100 else None
-        if sheet not in files:
-            raise SystemExit(f"spell {entry['spellId']} ({entry['name']}): icons.csv row {row} draws picture {base}, "
-                             f"which has no classic version in {classic}")
-        spells[entry["icon"]] = (SI_ICONS + order.setdefault((base, entry.get("frame")), len(order)), entry["name"])
+        if "siPicture" in entry:
+            base = entry["siPicture"]
+            path = si_files.get(SHEETS[base // 100] + "_B") if 0 <= base < SI_ICONS else None
+        else:
+            base = base_of.get(row, -1)
+            path = files.get(PICTURE_SHEETS[base // 100]) if 0 <= base < len(PICTURE_SHEETS) * 100 else None
+        if path is None:
+            raise SystemExit(f"spell {entry['spellId']} ({entry['name']}): missing classic picture {base}")
+        key = (path, base % 100, entry.get("frame"), entry.get("backing"), entry.get("offensiveProc", False))
+        spells[entry["icon"]] = (SI_ICONS + order.setdefault(key, len(order)), entry["name"])
     bases = list(order)
     out_sheets: list[tuple[str, int]] = []
     cells: list[tuple[int, int]] = []
-    opened: dict[str, Image.Image] = {}
+    opened: dict[Path, Image.Image] = {}
     for start in range(0, len(bases), 100):
         chunk = bases[start:start + 100]
         index = first_sheet + len(out_sheets)
         rows = [b""] * (((len(chunk) + 9) // 10) * 32)
-        for cell, (base, frame) in enumerate(chunk):
-            sheet = PICTURE_SHEETS[base // 100]
-            if sheet not in opened:
-                opened[sheet] = Image.open(files[sheet]).convert("RGB")
+        for cell, (path, base, frame, backing, offensive_proc) in enumerate(chunk):
+            if path not in opened:
+                with Image.open(path) as source:
+                    opened[path] = source.convert("RGB")
             x, y = base % 10 * 32, base % 100 // 10 * 32
-            picture = opened[sheet].crop((x, y, x + 32, y + 32))
+            picture = opened[path].crop((x, y, x + 32, y + 32))
+            if backing is not None:
+                shade_backing(picture, backing)
             if frame is not None:
                 # The SI Major heal line supplies unmarked, rank-colored frames.
-                left = frame_columns[frame] * 32
+                left = frame_columns["purple" if frame == "red" else frame] * 32
                 framed = si_heals.crop((left, 64, left + 32, 96))
+                if frame == "red":
+                    red, green, _ = framed.split()
+                    framed = Image.merge("RGB", (red, green, green))
                 framed.paste(picture.crop((3, 3, 29, 29)), (3, 3))
                 picture = framed
+            if offensive_proc:
+                # Red trigger pip at the lower right of the self-buff, as on
+                # the classic proc icon. Keep it outside the spiral.
+                pen = ImageDraw.Draw(picture)
+                pen.ellipse((24, 24, 30, 30), fill=(175, 54, 45), outline=(25, 13, 16))
+                pen.ellipse((26, 26, 28, 28), fill=(48, 17, 22))
             rgb = picture.tobytes()
             for line_y in range(32):
                 line = rgb[line_y * 96:(line_y + 1) * 96]
@@ -396,6 +429,12 @@ def main() -> None:
     spell_icons.update(dict(enumerate((1566, 1567, 1567, 1568, 1569), 4164)))
     spell_icons.update(dict(enumerate((316, 316, 317, 318, 319), 4383)))
     spell_icons.update(dict(enumerate((1591, 1592, 1593, 1594), 4372)))
+    # Warden target AF follows the Cleric shield line. Warden, Friar and
+    # Valewalker self haste share the Warden glyph at the client row's rank.
+    spell_icons.update(enumerate(range(340, 345), 15185))
+    spell_icons.update(enumerate((990, 990, 991, 992, 993, 993, 994), 11218))
+    for first in (8070, 15043, 15047, 15051):
+        spell_icons.update(enumerate(range(990, 994), first))
     client_spells = client_table(client["spells.csv"], 20000)
     spells = {spell: (icon, name) for spell, icon, name in si["spells"]}
     for spell, icon in spell_icons.items():
@@ -411,7 +450,7 @@ def main() -> None:
     from PIL import Image
     with Image.open(args.si / "icons" / "SPL3_B.bmp") as source:
         si_heals = source.convert("RGB")
-    bt_sheets, bt_cells, custom = pack_custom(out, len(si_sheets), client, args.classic / "icons" / "classic", si_heals)
+    bt_sheets, bt_cells, custom = pack_custom(out, len(si_sheets), client, args.classic / "icons" / "classic", si_heals, args.si / "icons")
     all_sheets = si_sheets + bt_sheets
     cells = sorted(si_cells + bt_cells)
 

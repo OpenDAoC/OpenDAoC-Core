@@ -72,6 +72,12 @@ reuse rows.
    setting can distinguish the ranks. The five single-target Shaman diseases
    use the original red spiral at SI cells 940 through 944.
    Apply the database migration in GameServer/database/fix_classic_cure_disease_rank_icons.sql when deploying the rank split.
+   Warden targeted AF uses the Cleric shield. Classic self haste uses the
+   Warden haste glyph. Apply GameServer/database/fix_classic_self_buff_icons.sql
+   to distinguish shared spell rows for Hibernian self AF and self haste effects.
+   The migration changes the icon ID in both display modes and preserves ClientEffect.
+   Custom entries can select an SI cell (siPicture), tint neutral shading
+   (backing), or include an offensive proc marker (offensiveProc).
    The generator packs distinct picture and frame combinations into the BT sheets.
    Last, every mapped row's icon id is turned into its packed cell.
 3. **Sheets.** The first time an SI icon is drawn, each sheet is read from
