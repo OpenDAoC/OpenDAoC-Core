@@ -23,8 +23,8 @@ test("sounds settings show the weather volume sliders", async ({ page }) => {
     "Thunder",
   ])
     await expect(page.getByText(title, { exact: true })).toBeVisible();
-  // Defaults keep the weather sound as it was: master 70%, each sound 100%.
-  await expect(sliders.nth(0)).toHaveValue("0.7");
+  // Defaults: master 35% (half the first default), each sound 100%.
+  await expect(sliders.nth(0)).toHaveValue("0.35");
   for (let i = 1; i < 5; ++i) await expect(sliders.nth(i)).toHaveValue("1");
 
   const shot = process.env.SOUNDS_SCREENSHOT;

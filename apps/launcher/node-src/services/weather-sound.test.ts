@@ -22,10 +22,11 @@ const BTMOD_FILE = [
   "",
 ].join("\n");
 
-test("normalizeWeatherSound keeps today's sound by default and clamps", () => {
+test("normalizeWeatherSound defaults to half the old volume and clamps", () => {
   assert.deepEqual(normalizeWeatherSound(undefined), defaultWeatherSound);
   assert.deepEqual(defaultWeatherSound, {
-    master: 0.7,
+    version: 2,
+    master: 0.35,
     rain: 1,
     roof: 1,
     wind: 1,
@@ -33,8 +34,23 @@ test("normalizeWeatherSound keeps today's sound by default and clamps", () => {
   });
   assert.deepEqual(
     normalizeWeatherSound({ master: 2, rain: -1, roof: "x", wind: 0.25 }),
-    { master: 1, rain: 0, roof: 1, wind: 0.25, thunder: 1 },
+    { version: 2, master: 1, rain: 0, roof: 1, wind: 0.25, thunder: 1 },
   );
+});
+
+test("normalizeWeatherSound moves the old default master volume once", () => {
+  // Saved by the first Sounds tab: 0.7 there is the old default.
+  const old = { master: 0.7, rain: 1, roof: 1, wind: 0.5, thunder: 1 };
+  assert.deepEqual(normalizeWeatherSound(old), {
+    ...old,
+    version: 2,
+    master: 0.35,
+  });
+  // Any other choice is kept, and 0.7 chosen after the move stays 0.7.
+  assert.equal(normalizeWeatherSound({ master: 0.5 }).master, 0.5);
+  assert.equal(normalizeWeatherSound({ version: 2, master: 0.7 }).master, 0.7);
+  const migrated = normalizeWeatherSound(old);
+  assert.deepEqual(normalizeWeatherSound(migrated), migrated);
 });
 
 test("merge replaces volume in place and adds the per-sound keys", () => {
@@ -91,7 +107,7 @@ test("writeWeatherSoundSettings writes beside the game only on change", async ()
       await writeWeatherSoundSettings(game, defaultWeatherSound),
       true,
     );
-    assert.match(await readFile(file, "utf8"), /^volume 0\.7$/m);
+    assert.match(await readFile(file, "utf8"), /^volume 0\.35$/m);
     await writeFile(file, BTMOD_FILE.replace("volume 0.7", "volume 0.4"));
     assert.equal(
       await writeWeatherSoundSettings(game, {
@@ -101,7 +117,7 @@ test("writeWeatherSoundSettings writes beside the game only on change", async ()
       true,
     );
     const text = await readFile(file, "utf8");
-    assert.match(text, /^volume 0\.7$/m);
+    assert.match(text, /^volume 0\.35$/m);
     assert.match(text, /^wind-volume 0$/m);
     assert.match(text, /^fog 1$/m);
     const before = (await stat(file)).mtimeMs;

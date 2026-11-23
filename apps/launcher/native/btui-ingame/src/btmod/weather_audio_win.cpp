@@ -34,7 +34,7 @@ std::atomic<bool> g_started{};
 std::atomic<float> g_rain_target{};
 std::atomic<float> g_wind_target{};
 std::atomic<float> g_indoor_target{};
-std::atomic<float> g_volume{0.7f};
+std::atomic<float> g_volume{0.35f};
 // Out of the world (character select, login screen): the whole mix fades out.
 std::atomic<bool> g_away{};
 // Each sound's share of the volume: rain outdoors, rain on a roof, wind, thunder.

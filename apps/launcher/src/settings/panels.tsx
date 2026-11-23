@@ -1972,15 +1972,18 @@ function MovingOpacityPanel() {
 // -- Sounds ------------------------------------------------------------------
 
 const WEATHER_SOUND_DEFAULTS: WeatherSoundOptions = {
-  master: 0.7,
+  version: 2,
+  master: 0.35,
   rain: 1,
   roof: 1,
   wind: 1,
   thunder: 1,
 };
 
+type WeatherSoundVolume = Exclude<keyof WeatherSoundOptions, "version">;
+
 const WEATHER_SOUND_SLIDERS: {
-  key: keyof WeatherSoundOptions;
+  key: WeatherSoundVolume;
   title: string;
   description?: string;
 }[] = [
@@ -1993,7 +1996,7 @@ const WEATHER_SOUND_SLIDERS: {
 
 function SoundsPanel({ config, onConfigChange }: ConfigPanelProps) {
   const sound = { ...WEATHER_SOUND_DEFAULTS, ...config.uiOptions.weatherSound };
-  const update = (key: keyof WeatherSoundOptions, next: number) =>
+  const update = (key: WeatherSoundVolume, next: number) =>
     onConfigChange({
       ...config,
       uiOptions: {

@@ -78,7 +78,7 @@ struct Settings
     float haze{1.0f};
     bool lightning{true};
     bool sound{true};
-    float volume{0.7f};
+    float volume{0.35f};
     // Each sound's share of the volume (0..1), set from the launcher's Sounds tab.
     float rain_volume{1.0f};     // rain outdoors
     float roof_volume{1.0f};     // rain drumming on a roof
