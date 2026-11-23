@@ -167,9 +167,80 @@ constexpr D3DRENDERSTATETYPE kStencilStates[9] = {D3DRS_STENCILENABLE, D3DRS_STE
 constexpr DWORD kSaveStencilTag = 0x42544402U;
 constexpr DWORD kRestoreStencilTag = 0x42544403U;
 IDirect3DStateBlock9* g_stencil_block{};
+// Effect coverage (SetEffectMarks): around a copy of a spell effect's draw,
+// the copy goes to the weather's coverage target instead of the back buffer.
+// Begin with the alpha as coverage (blended over 1 - source alpha) or the
+// colour (light: added, or screened over 1 - source colour).
+constexpr DWORD kEffectBeginTag = 0x42544404U;
+constexpr DWORD kEffectEndTag = 0x42544405U;
+constexpr DWORD kEffectLightTag = 0x42544406U;
 bool IsStateTag(DWORD index)
 {
-    return index == kSaveStatesTag || index == kRestoreStatesTag || index == kSaveStencilTag || index == kRestoreStencilTag;
+    return index == kSaveStatesTag || index == kRestoreStatesTag || index == kSaveStencilTag || index == kRestoreStencilTag ||
+        index == kEffectBeginTag || index == kEffectEndTag || index == kEffectLightTag;
+}
+
+// Device thread: the coverage target (white where nothing covers the scene)
+// and what the copy puts aside.
+constexpr D3DRENDERSTATETYPE kEffectStates[] = {D3DRS_ALPHABLENDENABLE, D3DRS_SEPARATEALPHABLENDENABLE, D3DRS_BLENDOP,
+    D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_COLORWRITEENABLE, D3DRS_ZWRITEENABLE, D3DRS_FOGENABLE, D3DRS_SRGBWRITEENABLE,
+    D3DRS_STENCILENABLE};
+IDirect3DStateBlock9* g_effect_block{};
+IDirect3DSurface9* g_effect_target{};
+IDirect3DSurface9* g_effect_back{};
+D3DVIEWPORT9 g_effect_viewport{};
+std::atomic<std::uint32_t> g_effect_copies{};
+
+void BeginEffectCopy(IDirect3DDevice9* device, bool light)
+{
+    if (g_effect_block == nullptr && SUCCEEDED(device->BeginStateBlock()))
+    {
+        for (const D3DRENDERSTATETYPE state : kEffectStates) device->SetRenderState(state, 0);
+        if (FAILED(device->EndStateBlock(&g_effect_block))) g_effect_block = nullptr;
+    }
+    if (g_effect_block == nullptr || FAILED(g_effect_block->Capture())) return;
+    // Only onto a single-sampled back buffer of the target's size (the copy
+    // shares the world's depth); otherwise the copy draws nothing.
+    bool to_target = false;
+    if (g_effect_target != nullptr && SUCCEEDED(device->GetRenderTarget(0, &g_effect_back)) && g_effect_back != nullptr)
+    {
+        D3DSURFACE_DESC back{}, target{};
+        g_effect_back->GetDesc(&back);
+        g_effect_target->GetDesc(&target);
+        to_target = back.Width == target.Width && back.Height == target.Height && back.MultiSampleType == D3DMULTISAMPLE_NONE &&
+            SUCCEEDED(device->GetViewport(&g_effect_viewport)) && SUCCEEDED(device->SetRenderTarget(0, g_effect_target));
+        if (to_target) device->SetViewport(&g_effect_viewport);
+        else
+        {
+            g_effect_back->Release();
+            g_effect_back = nullptr;
+        }
+    }
+    // The target keeps 1 - coverage: each copy scales it by 1 - its alpha,
+    // or a light's colour by 1 - that colour (its alpha means nothing).
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
+    device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+    device->SetRenderState(D3DRS_DESTBLEND, light ? D3DBLEND_INVSRCCOLOR : D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, !to_target ? 0U : light ? 0x7U : 0xFU);
+    device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    device->SetRenderState(D3DRS_FOGENABLE, FALSE);
+    device->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
+    device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+    if (to_target) ++g_effect_copies;
+}
+
+void EndEffectCopy(IDirect3DDevice9* device)
+{
+    if (g_effect_back != nullptr)
+    {
+        device->SetRenderTarget(0, g_effect_back);
+        device->SetViewport(&g_effect_viewport);
+        g_effect_back->Release();
+        g_effect_back = nullptr;
+    }
+    if (g_effect_block != nullptr) g_effect_block->Apply();
 }
 
 // Water tags: SetClipPlane(kWaterTagBase | slot) runs the water handler at once
@@ -197,6 +268,14 @@ void HandleWaterTag(IDirect3DDevice9* device, DWORD index)
 // On the device thread, where the tag lands in the stream.
 void HandleStateTag(IDirect3DDevice9* device, DWORD tag)
 {
+    if (tag == kEffectBeginTag || tag == kEffectLightTag || tag == kEffectEndTag)
+    {
+        t_external_draw = true;
+        if (tag == kEffectEndTag) EndEffectCopy(device);
+        else BeginEffectCopy(device, tag == kEffectLightTag);
+        t_external_draw = false;
+        return;
+    }
     if (tag == kSaveStencilTag)
     {
         if (g_stencil_block == nullptr)
@@ -1028,6 +1107,11 @@ bool WantsBlendDepth(UINT triangles)
     if (!g_blend_depth || !g_frame_wrote_depth || zwrite != FALSE || ztest == kUnknown || ztest == D3DZB_FALSE ||
         additive || !OnPrimaryTarget())
         return false;
+    // Spell effects, auras and glows are blended with the game's fog off;
+    // the terrain this is for is fogged. An effect is no surface: its depth
+    // (at any alpha cut-off) left a hard-edged hole in the haze and snow round
+    // it. Effects keep the weather off them softly instead (WantsEffectMark).
+    if (g_track_render[D3DRS_FOGENABLE] != TRUE) return false;
     ++g_blend_depth_draws;
     g_blend_depth_triangles += triangles;
     return true;
@@ -1331,6 +1415,10 @@ bool WantsPlateMark()
     if (!g_plate_marks || g_in_plate == 0 || !OnPrimaryTarget()) return false;
     // Keep the game's own stencil test when a special pass uses one.
     if (g_track_render[D3DRS_STENCILENABLE] == TRUE) return false;
+    // Plates are pre-lit text quads. A lit mesh hung under the figure is a
+    // spell effect (Magic Shield's swirl): marked, the weather left its whole
+    // footprint bare, a hard flat slab of unfogged water or ground.
+    if (g_track_uses_fvf && (g_track_fvf & D3DFVF_NORMAL) != 0) return false;
     // Plates are billboards. A shaderless part of a figure that doesn't face
     // the camera is something else: the glow a book NPC casts on the ground.
     if (!FacesCamera())
@@ -1346,6 +1434,32 @@ bool WantsPlateMark()
     // Only mark those draws in place, with their original alpha and depth tests.
     return (g_track_render[D3DRS_ZWRITEENABLE] != TRUE || PlateUsesNativeCoverage()) &&
         (g_track_render[D3DRS_COLORWRITEENABLE] & 0x7) != 0 && !additive && ztest != kUnknown && ztest != D3DZB_FALSE;
+}
+
+// Effect marks: a blended world draw with the game's fog off and no depth
+// write (spell effects, auras, glows: Magic Shield's swirl) is drawn once more
+// into the weather's coverage target, scaling it by 1 - the draw's alpha. The
+// snow, wet sheen and haze then thin out by how much the effect covers each
+// pixel: soft, as the effect looks with no weather. Coverage is the alpha of
+// draws over 1 - source alpha (source alpha or premultiplied), the colour of
+// lights (one over one or over 1 - source colour: Suppressive Barrier's
+// shell). Others (modulating passes, destination alpha) mark nothing.
+bool g_effect_marks{};
+DWORD WantsEffectMark()
+{
+    if (!g_effect_marks || !g_view_is_world || !OnPrimaryTarget()) return 0;
+    const std::uint32_t ztest = g_track_render[D3DRS_ZENABLE];
+    const std::uint32_t op = g_track_render[D3DRS_BLENDOP];
+    if (g_track_render[D3DRS_ALPHABLENDENABLE] != TRUE || g_track_render[D3DRS_ZWRITEENABLE] != FALSE ||
+        g_track_render[D3DRS_FOGENABLE] == TRUE || g_track_render[D3DRS_STENCILENABLE] == TRUE ||
+        ztest == kUnknown || ztest == D3DZB_FALSE || (g_track_render[D3DRS_COLORWRITEENABLE] & 0x7) == 0 ||
+        (op != kUnknown && op != D3DBLENDOP_ADD))
+        return 0;
+    const std::uint32_t source = g_track_render[D3DRS_SRCBLEND];
+    const std::uint32_t dest = g_track_render[D3DRS_DESTBLEND];
+    if ((source == D3DBLEND_SRCALPHA || source == D3DBLEND_ONE) && dest == D3DBLEND_INVSRCALPHA) return kEffectBeginTag;
+    if (source == D3DBLEND_ONE && (dest == D3DBLEND_ONE || dest == D3DBLEND_INVSRCCOLOR)) return kEffectLightTag;
+    return 0;
 }
 
 void BeginPlateStencil(Device* device)
@@ -1453,7 +1567,18 @@ HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT c
         copy[4] = count;
         EndPlateMaskCopy(device);
     }
+    const DWORD effect = plate ? 0 : WantsEffectMark();
     if (plate) ++g_plate_draws;
+    else if (effect != 0)
+    {
+        EmitStateTag(device, effect);
+        auto* const copy = Reserve(kDrawRaw, 20);
+        copy[1] = Word(device);
+        copy[2] = type;
+        copy[3] = start;
+        copy[4] = count;
+        EmitStateTag(device, kEffectEndTag);
+    }
     if (water) AfterWater(device, {type, 0, 0, 0, start, count, false});
     Publish();
     return D3D_OK;
@@ -1482,6 +1607,9 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     // Name plates never get an extra depth write from the weather renderer.
     const bool plate_mark = WantsPlateMark();
     const bool depth_too = !plate_mark && WantsBlendDepth(count);
+    const DWORD effect_mark = plate_mark || depth_too ? 0 : WantsEffectMark();
+    if (g_probe_frames > 0 && (depth_too || plate_mark || effect_mark != 0))
+        ProbeLine(depth_too ? "[water probe]   ^ given depth" : plate_mark ? "[water probe]   ^ plate mark" : "[water probe]   ^ effect mark");
     const bool native_mask = plate_mark && PlateUsesNativeCoverage();
     const bool mark = !plate_mark && WantsFigureMark();
     if (mark) BeginFigureMark(device);
@@ -1517,6 +1645,15 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
         again[0] = kDrawIndexedRaw | (32U << 8);  // never through the draw filter
         if (plate_mark) EndPlateMaskCopy(device);
         else EndDepthOnly(device);
+    }
+    if (effect_mark != 0)
+    {
+        const std::uint32_t draw[8] = {w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]};
+        EmitStateTag(device, effect_mark);
+        auto* const again = Reserve(kDrawIndexedRaw, 32);
+        std::memcpy(again, draw, sizeof(draw));
+        again[0] = kDrawIndexedRaw | (32U << 8);  // never through the draw filter
+        EmitStateTag(device, kEffectEndTag);
     }
     if (mark) EndFigureMark(device);
     Publish();
@@ -2027,6 +2164,21 @@ void SetFigureHighlight(FigureQuery query, HighlightHandler handler)
 void SetBlendDepth(bool on)
 {
     g_blend_depth = on;
+}
+
+void SetEffectMarks(bool on)
+{
+    g_effect_marks = on;
+}
+
+void SetEffectTarget(IDirect3DSurface9* surface)
+{
+    g_effect_target = surface;
+}
+
+std::uint32_t EffectCopies()
+{
+    return g_effect_copies.exchange(0);
 }
 
 void SetFigureMarks(bool on)

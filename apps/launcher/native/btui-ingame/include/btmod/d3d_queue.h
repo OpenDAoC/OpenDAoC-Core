@@ -85,6 +85,15 @@ void SetFigureMarks(bool on);
 // pieces out of each other. The pass clears it.
 constexpr unsigned kPlateStencil = 0x40;
 void SetPlateMarks(bool on);
+// While on, spell effects (blended world draws with the game's fog off and no
+// depth write) are drawn once more into the target set by SetEffectTarget,
+// scaling it by 1 - their alpha: how far each pixel is the effect's. The
+// passes keep the weather off it that much. Game thread.
+void SetEffectMarks(bool on);
+// Device thread: the coverage target (back-buffer size, cleared to white by
+// its owner), or nullptr. EffectCopies: copies drawn since the last call.
+void SetEffectTarget(IDirect3DSurface9* surface);
+std::uint32_t EffectCopies();
 // Diagnostics since the last call: draws and triangles given depth; name plate
 // draws marked, and plate-like draws left alone as not facing the camera.
 void BlendDepthStats(std::uint32_t* draws, std::uint32_t* triangles, std::uint32_t* plates, std::uint32_t* not_plates);

@@ -124,13 +124,29 @@ at least 0x40 and writes their native glyph RGB at the same time. This keeps bar
 showing through grey lettering when the weather skips those pixels. The original draw supplies the
 soft fringe. The figure mask carries the mark in red for snow and wet ground and in green for fog. A plate is a shaderless rigid part under any figure (creatures drawn through the rigid
 path, invisible-model NPCs like the Darkness Falls portal) whose world x view transform keeps every
-axis within ~4 degrees of a view axis (a billboard); a book NPC's glow on the ground fails that test
-and gets depth like other blended draws. The old way (plate depth plus the figure bit, only under
+axis within ~4 degrees of a view axis (a billboard), and whose vertices carry no normal (plates are
+pre-lit text quads, FVF XYZ|DIFFUSE|TEX1); a book NPC's glow on the ground fails the billboard test.
+The old way (plate depth plus the figure bit, only under
 figures seen with a skinned body in the last 2 frames) frosted creature and portal names into white
 boxes and grain, greyed every name by its distance, and let a plate drawn after a nearer one lose its
 letters where the two overlapped (2026-11-20 player report). Glows drawn with
 DESTBLEND DESTALPHA (a town guide's floating book marker, 128x128 on 2 triangles; plate glows) or
-ONE get no depth at all: the marker had cleared a green square of snow behind it. The wide normals are not used where
+ONE get no depth at all: the marker had cleared a green square of snow behind it.
+
+Spell effects (blended world draws with the game's own fog off and no depth write: auras, buff
+swirls, glows) get no depth either, and no stencil mark. Magic Shield's swirl is a lit mesh
+(FVF with normals, 512 triangles) hung under the caster like a plate, so it was marked as one: the
+weather then skipped its whole alpha-tested footprint, a hard-edged slab of unfogged, unsnowed
+water or ground round the caster (2026-11-23 player report). Given depth instead, at any alpha
+cut-off, it cut the same hard edge into the haze. Instead d3d_queue draws each effect a second time
+into a coverage texture (`d3d_queue::SetEffectMarks` / `SetEffectTarget`, cleared to white after
+each weather pass): draws over 1 - source alpha scale it by 1 - alpha, light (ONE over ONE or over
+1 - source colour, Suppressive Barrier's shell) by 1 - colour. The snow/haze composite and the
+figure mask take min(r, g, b, a) of it (`effect_cover.hlsl`), so snow, wet and fog thin out by how
+much the effect covers each pixel and the effect keeps its soft look. Where the effect is dense the
+ground under it shows through, as it does with weather off. Draws that modulate (DESTCOLOR, DESTALPHA)
+mark nothing. `/weatherfx effects off` turns it off. No measurable cost (about one copy per effect
+draw; ~255 fps either way in a blizzard at 3440x1440). The wide normals are not used where
 a tap lands on a figure (the wall behind a character took a snow halo in its shape).
 Figures (players, NPCs) get no settled snow (every attempt showed their low-poly facets).
 Steep faces (walls, trunks, outward leaves) get soft patches of snow from world noise laid on the

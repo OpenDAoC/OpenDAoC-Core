@@ -93,7 +93,8 @@ struct Settings
     bool figures{true}; // keep figures (characters) clear of settled snow and wet
     // No settled snow under roofs, eaves and lintels (the roof map).
     bool shelter{true};
-    bool blend_depth{true};  // depth for draws that write none (name plates, zone-border terrain)
+    bool blend_depth{true};  // depth for draws that write none (zone-border terrain)
+    bool effects{true};      // spell effects keep the weather off them by their coverage
     // Settled snow blue in the shade, from the frame's own light: off, as dark
     // characters near the camera still shaded the snow around them.
     bool snow_shade{false};
@@ -327,6 +328,7 @@ bool ApplySetting(Settings& s, const std::string& key, const std::string& value)
     if (key == "figures") return ParseBool(value, &s.figures);
     if (key == "shelter") return ParseBool(value, &s.shelter);
     if (key == "blend-depth") return ParseBool(value, &s.blend_depth);
+    if (key == "effects") return ParseBool(value, &s.effects);
     if (key == "snow-shade") return ParseBool(value, &s.snow_shade);
     if (key == "gpu-particles") return ParseBool(value, &s.gpu_particles);
     if (key == "quality")
@@ -392,6 +394,7 @@ void SaveSettings()
     if (s.figures != defaults.figures) file << "figures " << (s.figures ? "on" : "off") << "\n";
     if (s.shelter != defaults.shelter) file << "shelter " << (s.shelter ? "on" : "off") << "\n";
     if (s.blend_depth != defaults.blend_depth) file << "blend-depth " << (s.blend_depth ? "on" : "off") << "\n";
+    if (s.effects != defaults.effects) file << "effects " << (s.effects ? "on" : "off") << "\n";
     if (s.snow_shade != defaults.snow_shade) file << "snow-shade " << (s.snow_shade ? "on" : "off") << "\n";
     if (s.gpu_particles != defaults.gpu_particles) file << "gpu-particles " << (s.gpu_particles ? "on" : "off") << "\n";
     file.close();
@@ -757,6 +760,16 @@ struct DeviceState
     int roof_version{-1};
     float roof_origin[2]{};
     bool figure_mask_ready{};  // this frame
+    // Spell effects' coverage (d3d_queue::SetEffectMarks): white where no
+    // effect covers the scene, 1 - coverage where one does. Cleared after
+    // each pass for the next frame's effects; good only the pass after.
+    IDirect3DTexture9* effect_mask{};
+    IDirect3DSurface9* effect_surface{};
+    unsigned effect_pass{};
+    unsigned effect_armed_pass{~0U};
+    bool effect_ready{};  // this frame
+    IDirect3DPixelShader9* effect_shader[2]{};  // composite, scale
+    bool effect_shader_failed{};
     bool wet_shader_failed[2]{};
     bool ray_shader_failed{};
     ULONGLONG shaft_sample_time{};
@@ -787,6 +800,13 @@ void FreeDeviceObjects()
     d.shaft_sample_time = 0;
     if (d.figure_mask != nullptr) d.figure_mask->Release();
     d.figure_mask = nullptr;
+    d3d_queue::SetEffectTarget(nullptr);
+    if (d.effect_surface != nullptr) d.effect_surface->Release();
+    if (d.effect_mask != nullptr) d.effect_mask->Release();
+    d.effect_surface = nullptr;
+    d.effect_mask = nullptr;
+    d.effect_armed_pass = ~0U;
+    d.effect_ready = false;
     if (d.roof != nullptr) d.roof->Release();
     d.roof = nullptr;
     d.roof_version = -1;
@@ -1921,8 +1941,24 @@ void DrawFigureMask(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, con
     device->SetRenderState(D3DRS_STENCILMASK, d3d_queue::kPlateStencil);
     device->SetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN);
     DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFF000000U);
-    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
     device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+    if (state.effect_ready)
+    {
+        // Spell effects: snow, wet and fog thin out by their coverage (red and green times 1 - coverage).
+        device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+        device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCCOLOR);
+        device->SetTexture(1, state.effect_mask);
+        SetPointSampler(device, 1);
+        device->SetPixelShader(state.effect_shader[1]);
+        DrawWeatherScreen(device, target.Width, target.Height, ScreenPass::Composite);
+        device->SetPixelShader(nullptr);
+        device->SetTexture(1, nullptr);
+        device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+        device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        device->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    }
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
     device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
     device->SetRenderTarget(0, back);
     device->SetViewport(&viewport);
@@ -2365,6 +2401,50 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
     return gain;
 }
 
+// After a pass: the coverage target cleared to white and handed to d3d_queue,
+// so the next frame's spell effects mark it before that frame's pass.
+void ArmEffectMask(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, const D3DVIEWPORT9& viewport)
+{
+    DeviceState& state = g_device_state;
+    state.effect_armed_pass = ~0U;
+    if (state.effect_mask != nullptr)
+    {
+        D3DSURFACE_DESC desc{};
+        state.effect_mask->GetLevelDesc(0, &desc);
+        if (desc.Width != target.Width || desc.Height != target.Height)
+        {
+            d3d_queue::SetEffectTarget(nullptr);
+            state.effect_surface->Release();
+            state.effect_mask->Release();
+            state.effect_surface = nullptr;
+            state.effect_mask = nullptr;
+        }
+    }
+    if (state.effect_mask == nullptr)
+    {
+        if (FAILED(device->CreateTexture(target.Width, target.Height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT,
+                &state.effect_mask, nullptr)) ||
+            FAILED(state.effect_mask->GetSurfaceLevel(0, &state.effect_surface)))
+        {
+            if (state.effect_mask != nullptr) state.effect_mask->Release();
+            state.effect_mask = nullptr;
+            state.effect_surface = nullptr;
+            return;
+        }
+    }
+    IDirect3DSurface9* back{};
+    if (FAILED(device->GetRenderTarget(0, &back)) || back == nullptr) return;
+    if (SUCCEEDED(device->SetRenderTarget(0, state.effect_surface)))
+    {
+        device->Clear(0, nullptr, D3DCLEAR_TARGET, 0xFFFFFFFFU, 1.0f, 0);
+        d3d_queue::SetEffectTarget(state.effect_surface);
+        state.effect_armed_pass = state.effect_pass;
+    }
+    device->SetRenderTarget(0, back);
+    device->SetViewport(&viewport);
+    back->Release();
+}
+
 // Shade snow and haze into two layers. The final draws use the live
 // full-resolution stencil so character and nameplate edges stay sharp.
 bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
@@ -2447,6 +2527,13 @@ bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
     device->SetRenderState(D3DRS_STENCILMASK, figures | plates);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCALPHA);
     const int passes = figures ? 2 : 1;
+    if (state.effect_ready)
+    {
+        // Spell effects keep the layer off them by their coverage (effect_cover.hlsl).
+        device->SetTexture(1, state.effect_mask);
+        SetPointSampler(device, 1);
+        device->SetPixelShader(state.effect_shader[0]);
+    }
     const bool full_view = viewport.X == 0 && viewport.Y == 0 &&
         viewport.Width == target.Width && viewport.Height == target.Height;
     bool cleared = false;
@@ -2472,6 +2559,11 @@ bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
     device->SetTexture(0, nullptr);
     device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    if (state.effect_ready)
+    {
+        device->SetPixelShader(nullptr);
+        device->SetTexture(1, nullptr);
+    }
     device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
     if (!cleared) device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
@@ -2798,6 +2890,12 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         }
         state.ray_shader = state.shaft_mask_shader = nullptr;
         state.ray_shader_failed = false;
+        for (IDirect3DPixelShader9*& shader : state.effect_shader)
+        {
+            if (shader != nullptr) shader->Release();
+            shader = nullptr;
+        }
+        state.effect_shader_failed = false;
         FreeParticles();
         FreeGpuTimers();
         state.device = device;
@@ -2846,6 +2944,17 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
 
     ++g_count_drawn;
     ++g_drawn_since_ui;
+    // Effects marked the coverage target since the last pass (one frame).
+    ++state.effect_pass;
+    if (f.plates && state.effect_shader[0] == nullptr && !state.effect_shader_failed)
+    {
+        state.effect_shader[0] = MakeWeatherPixelShader(device, weather_shaders::effect_composite);
+        state.effect_shader[1] = MakeWeatherPixelShader(device, weather_shaders::effect_scale);
+        state.effect_shader_failed = state.effect_shader[0] == nullptr || state.effect_shader[1] == nullptr;
+        if (state.effect_shader_failed) LogLine(L"effect coverage shaders failed: spell effects take the weather");
+    }
+    state.effect_ready = f.plates && g_settings.effects && !state.effect_shader_failed && state.effect_surface != nullptr &&
+        state.effect_armed_pass + 1 == state.effect_pass;
     g_proj_min[2] = std::min(g_proj_min[2], f.projection._11);
     g_proj_max[2] = std::max(g_proj_max[2], f.projection._11);
     g_proj_min[3] = std::min(g_proj_min[3], f.projection._22);
@@ -2899,6 +3008,7 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
             device->SetDepthStencilSurface(state.depth_surface);
         }
         MarkGpu(kMarkShafts);
+        if (f.plates && g_settings.effects) ArmEffectMask(device, target, viewport);
     }
     DrawBolt(device, f, view, far_plane, pixel_scale);
     MarkGpu(kMarkBolt);
@@ -3264,8 +3374,8 @@ void __cdecl BeforeUiScene()
         LogLine(counts);
         std::uint32_t depth_draws = 0, depth_triangles = 0, plate_draws = 0, not_plates = 0;
         d3d_queue::BlendDepthStats(&depth_draws, &depth_triangles, &plate_draws, &not_plates);
-        swprintf_s(counts, L"debug blended draws given depth: %u (%u triangles); name plate draws marked: %u (%u not facing the camera)",
-            depth_draws, depth_triangles, plate_draws, not_plates);
+        swprintf_s(counts, L"debug blended draws given depth: %u (%u triangles); name plate draws marked: %u (%u not facing the camera); effect copies: %u",
+            depth_draws, depth_triangles, plate_draws, not_plates, d3d_queue::EffectCopies());
         LogLine(counts);
         swprintf_s(counts, L"debug shafts: %d passes, sun on screen at %.2f %.2f, strength %.2f; wet %d passes at %.2f, snow cover %.2f", g_count_shafts.exchange(0), g_shaft_u, g_shaft_v, g_shaft_strength, g_count_wet.exchange(0), g_wet, g_snow_cover);
         LogLine(counts);
@@ -3342,6 +3452,7 @@ void __cdecl BeforeUiScene()
         d3d_queue::SetBlendDepth(false);
         d3d_queue::SetFigureMarks(false);
         d3d_queue::SetPlateMarks(false);
+        d3d_queue::SetEffectMarks(false);
         return;
     }
     D3DMATRIX view{}, projection{};
@@ -3486,6 +3597,9 @@ void __cdecl BeforeUiScene()
     // Name plates stay out of the fog and off the snow: marked whenever either is drawn.
     f.plates = s.figures && (ground || (f.fog_density > 0.005f && s.blend_depth));
     d3d_queue::SetPlateMarks(f.plates);
+    // Spell effects thin the weather over them whenever the plates are marked
+    // (the same passes read both).
+    d3d_queue::SetEffectMarks(f.plates && s.effects);
     {
         // Visibility (95% hidden) of the haze: ~88000 units in the mist, 5000 to
         // 9000 in a storm. Banks: ~4000 units at their floor, thinning over a
@@ -3741,7 +3855,7 @@ void Command(const std::string& arguments)
     {
         chat::Print("Usage: /weatherfx [on|off|status|strike] or /weatherfx <rain|snow|haze|fog|mist|shafts|wet|cover|volume> <0..2>, "
                     "/weatherfx <rain|roof|wind|thunder>-volume <0..1>, "
-                    "/weatherfx <lightning|sound> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>, /weatherfx quality <high|low>, /weatherfx cost");
+                    "/weatherfx <lightning|sound|effects> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>, /weatherfx quality <high|low>, /weatherfx cost");
         return;
     }
     SaveSettings();
