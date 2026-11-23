@@ -748,9 +748,6 @@ struct DeviceState
     IDirect3DSurface9* snow_surfaces[2]{};
     UINT layer_width{}, layer_height{};
     bool layer_failed{};
-    ULONGLONG layer_refresh{};
-    D3DMATRIX layer_view{}, layer_projection{};
-    float layer_flash{};
     // Full size: white where settled snow may lie, black on figures.
     IDirect3DTexture9* figure_mask{};
     // The frame before snow at 1/4, 1/16 and 1/64 size (light and shadow).
@@ -812,7 +809,6 @@ void FreeDeviceObjects()
     }
     d.layer_width = d.layer_height = 0;
     d.layer_failed = false;
-    d.layer_refresh = 0;
     ReleaseDepth();
 }
 
@@ -2377,10 +2373,7 @@ bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
     DeviceState& state = g_device_state;
     if (state.layer_failed || f.snow_cover <= 0.01f || (f.fog_haze <= 0 && f.fog_floor <= 0) ||
         g_settings.debug_normals != 0 || g_settings.snow_shade)
-    {
-        state.layer_refresh = 0;
         return false;
-    }
     // Grass, branches and rooflines get their coverage from scene depth.
     // On High, sample each back-buffer pixel so thin surfaces keep their silhouettes.
     const UINT h = g_settings.low ? std::clamp((target.Height + 3) / 4, 1U, 270U) : target.Height;
@@ -2407,47 +2400,38 @@ bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
                 return false;
             }
         }
-        state.layer_refresh = 0;
         state.layer_width = w;
         state.layer_height = h;
     }
-    // Snow cover and haze change slowly at a fixed viewpoint. Sample the
-    // current scene at least every 50 ms, and immediately on camera changes
-    // or lightning. Stencil edges and falling particles still update every frame.
-    const ULONGLONG now = GetTickCount64();
-    if (now >= state.layer_refresh || std::memcmp(&state.layer_view, &f.view, sizeof(f.view)) != 0 ||
-        std::memcmp(&state.layer_projection, &f.projection, sizeof(f.projection)) != 0 || f.flash != state.layer_flash)
+    // Shade the layers every frame. They were once kept for up to 50 ms while
+    // the camera stood still, but the composite masks figures with the live
+    // stencil: a walking monster then showed the old sample's haze and snow
+    // at its last outline (a pale ghost flickering round it as it moved).
+    IDirect3DSurface9* back{};
+    if (FAILED(device->GetRenderTarget(0, &back))) return false;
+    IDirect3DSurface9* previous_second{};
+    device->GetRenderTarget(1, &previous_second);
+    device->SetDepthStencilSurface(nullptr);
+    // Sample the scene and its depth before attaching the snow layers.
+    // Both layers then composite the same shafts with the snow and haze.
+    const float shaft_gain = DrawSunShafts(device, f, view, target, back);
+    const bool targets_ready = SUCCEEDED(device->SetRenderTarget(0, state.snow_surfaces[0])) &&
+        SUCCEEDED(device->SetRenderTarget(1, state.snow_surfaces[1]));
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE1, 0xF);
+    const bool drawn = targets_ready && DrawWet(device, f, view, target, far_plane, true, shaft_gain);
+    device->SetTexture(0, nullptr);
+    device->SetRenderTarget(1, previous_second);
+    if (previous_second) previous_second->Release();
+    device->SetRenderTarget(0, back);
+    back->Release();
+    device->SetViewport(&viewport);
+    device->SetDepthStencilSurface(state.depth_surface);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    if (!drawn)
     {
-        IDirect3DSurface9* back{};
-        if (FAILED(device->GetRenderTarget(0, &back))) return false;
-        IDirect3DSurface9* previous_second{};
-        device->GetRenderTarget(1, &previous_second);
-        device->SetDepthStencilSurface(nullptr);
-        // Sample the scene and its depth before attaching the snow layers.
-        // Both layers then composite the same shafts with the snow and haze.
-        const float shaft_gain = DrawSunShafts(device, f, view, target, back);
-        const bool targets_ready = SUCCEEDED(device->SetRenderTarget(0, state.snow_surfaces[0])) &&
-            SUCCEEDED(device->SetRenderTarget(1, state.snow_surfaces[1]));
-        device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
-        device->SetRenderState(D3DRS_COLORWRITEENABLE1, 0xF);
-        const bool drawn = targets_ready && DrawWet(device, f, view, target, far_plane, true, shaft_gain);
-        device->SetTexture(0, nullptr);
-        device->SetRenderTarget(1, previous_second);
-        if (previous_second) previous_second->Release();
-        device->SetRenderTarget(0, back);
-        back->Release();
-        device->SetViewport(&viewport);
-        device->SetDepthStencilSurface(state.depth_surface);
-        device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-        if (!drawn)
-        {
-            state.layer_failed = true;
-            return false;
-        }
-        state.layer_view = f.view;
-        state.layer_projection = f.projection;
-        state.layer_flash = f.flash;
-        state.layer_refresh = now + 50;
+        state.layer_failed = true;
+        return false;
     }
 
     const DWORD figures = g_settings.figures ? d3d_queue::kFigureStencil : 0;
@@ -2870,11 +2854,7 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
     g_proj_max[0] = std::max(g_proj_max[0], f.projection._33);
     g_proj_min[1] = std::min(g_proj_min[1], f.projection._43);
     g_proj_max[1] = std::max(g_proj_max[1], f.projection._43);
-    if (!depth_ready)
-    {
-        ++g_count_no_depth;
-        state.layer_refresh = 0;
-    }
+    if (!depth_ready) ++g_count_no_depth;
     float far_plane = 16000.0f;
     if (f.projection._33 > 1.0f + 1e-6f)
     {
