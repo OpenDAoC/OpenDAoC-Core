@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ParticipationInfo, PlayerInfo } from "../api/player";
+import { FrontierXpBonus, ParticipationInfo, PlayerInfo } from "../api/player";
 import { useInterval } from "../../hooks/useInterval";
 import { BTTooltip } from "../design-system";
 
@@ -97,6 +97,11 @@ export default function ParticipationPanel({ playerInfo }: Props) {
 
   const effort = Math.max(0, Math.min(100, participation.effort || 0));
   const rewards = participation.rewards.filter((r) => REWARD_LOOKS[r.key]);
+  const xpBonus =
+    participation.kind === "frontier" &&
+    (participation.xpBonus?.percent ?? 0) > 0
+      ? participation.xpBonus!
+      : null;
 
   return (
     <div className="border-b border-neutral-800">
@@ -148,7 +153,41 @@ export default function ParticipationPanel({ playerInfo }: Props) {
             );
           })}
         </div>
+
+        {xpBonus && <XpBonusRow bonus={xpBonus} />}
       </div>
     </div>
+  );
+}
+
+function XpBonusRow({ bonus }: { bonus: FrontierXpBonus }) {
+  const parts: string[] = [];
+  if (bonus.ratePercent > 0) parts.push(`+${bonus.ratePercent}% frontier rate`);
+  if (bonus.zonePercent > 0)
+    parts.push(
+      `+${bonus.zonePercent}% zone bonus${bonus.activeZone ? " (doubled, active zone)" : ""}`,
+    );
+
+  return (
+    <BTTooltip
+      tooltip={
+        <div className="max-w-[220px] text-[12px] leading-snug">
+          <div>
+            Monster kills here give {bonus.percent}% more experience than in the
+            realm's PvE zones.
+          </div>
+          {parts.length > 0 && (
+            <div className="mt-1 text-neutral-400">{parts.join(", ")}</div>
+          )}
+        </div>
+      }
+    >
+      <div className="mt-2 flex items-center justify-between border-t border-neutral-800 pt-2 text-[12px] leading-none">
+        <span className="text-neutral-400">Frontiers Experience Bonus</span>
+        <span className="ysabeauBold text-[13px] text-[#E7C888]">
+          +{bonus.percent}% XP
+        </span>
+      </div>
+    </BTTooltip>
   );
 }
