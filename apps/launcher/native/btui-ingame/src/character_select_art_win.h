@@ -33,6 +33,7 @@ enum class Image
     CreationStatButtons = 115,
     CreationBackground = 116,
     CreationWords = 117,
+    Customize = 118,
 };
 
 struct Texture

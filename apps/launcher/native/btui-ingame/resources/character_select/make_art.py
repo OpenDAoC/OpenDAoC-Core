@@ -31,6 +31,8 @@ Writes, next to this script:
                 match: Uncial Antiqua (../fonts) letters given the OPTIONS
                 strip's own metal (its colours row by row, per state), dark
                 outline and halo, in the same four states.
+  customize_word.tga  "Customize" (change a character's looks), made the
+                same way.
 """
 import shutil
 import sys
@@ -167,15 +169,15 @@ def opening(indexed, seed):
     return seen
 
 
-def realm_word(si):
-    """"Choose Realm" in the painted words' style, four states stacked."""
+def made_word(si, text, out_name):
+    """A word the classic screen never had, in the painted words' style, four
+    states stacked."""
     options = rgb(si / "options_main.tga")
     _, _, w0, h0 = WORDS["options_main"]
     # Capitals, as the painted words are, drawn three times over and thinned
     # to their light strokes, then brought down to size.
     scale = 3
     font = ImageFont.truetype(str(HERE.parent / "fonts" / "UncialAntiqua-Regular.ttf"), 27 * scale)
-    text = "CHOOSE REALM"
     left, top, right, bottom = font.getbbox(text)
     width, height = (right - left) // scale + 14, h0
     big = Image.new("L", (width * scale, height * scale), 0)
@@ -221,7 +223,7 @@ def realm_word(si):
         alpha = np.maximum(np.maximum(fill, ring), halo * 0.75)
         out[state * height:(state + 1) * height, :, :3] = rgb_out
         out[state * height:(state + 1) * height, :, 3] = alpha * 255
-    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA").save(HERE / "realm_word.tga")
+    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA").save(HERE / out_name)
 
 
 # The moon in Main.tga: centre and radius.
@@ -298,7 +300,8 @@ def main():
             rgba[state * h:(state + 1) * h, :, 3] = soft * 255
         Image.fromarray(rgba.astype(np.uint8), "RGBA").save(HERE / f"{out_name}.tga")
 
-    realm_word(si)
+    made_word(si, "CHOOSE REALM", "realm_word.tga")
+    made_word(si, "CUSTOMIZE", "customize_word.tga")
     moon_icons(si)
 
     # The original: the arch, its words painted out, its opening see-through.

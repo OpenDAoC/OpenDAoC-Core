@@ -171,11 +171,14 @@ struct ArtButton
     int height;
     Anchor anchor;
 };
-constexpr std::array<ArtButton, 4> kArtButtons = {{
+// The classic screen had no Customize (a character's face, hair and size): it
+// goes under OPTIONS, centred on it, made like "Choose Realm" below.
+constexpr std::array<ArtButton, 5> kArtButtons = {{
     {character_select_art::Image::Play, 0x164U, 0x168U, 383, 202, 147, 68, Anchor::Art},
     {character_select_art::Image::Options, 0x174U, 0x178U, 383, 289, 147, 37, Anchor::Art},
     {character_select_art::Image::Quit, 0x17cU, 0x180U, 18, 557, 90, 41, Anchor::Left},
     {character_select_art::Image::Delete, 0x16cU, 0x170U, 539, 560, 233, 36, Anchor::Art},
+    {character_select_art::Image::Customize, 0x15cU, 0x160U, 354, 334, 204, 37, Anchor::Art},
 }};
 // The classic screen had no way back to realm select; the game's Realm
 // control (icon and label, ids 0x44a/0x44b) becomes "Choose Realm" beside
@@ -185,8 +188,6 @@ constexpr std::array<std::uintptr_t, 2> kRealmControls = {0x184U, 0x188U};
 constexpr float kRealmGap = 30.0f;
 constexpr int kRealmArtWidth = 263;
 constexpr int kRealmArtHeight = 37;
-// Customize has no place on the classic screen.
-constexpr std::array<std::uintptr_t, 2> kUnplacedControls = {0x15cU, 0x160U};
 
 // Realm select, as the classic screen (the knot shield, realm.tga). Its frame
 // (0x5b5abb) draws its window, then the 3D scene, then ends with
@@ -659,11 +660,6 @@ void PlaceControls(const Frame& frame)
             SetRect(control, static_cast<int>(std::lround(realm.left)), static_cast<int>(std::lround(realm.top)),
                 static_cast<int>(std::lround(realm.right - realm.left)),
                 static_cast<int>(std::lround(realm.bottom - realm.top)));
-    }
-    for (const std::uintptr_t offset : kUnplacedControls)
-    {
-        std::uintptr_t control{};
-        if (ReadGame(frame.list + offset, &control)) SetRect(control, kOffScreen, kOffScreen, 1, 1);
     }
 }
 

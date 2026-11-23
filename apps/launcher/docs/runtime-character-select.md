@@ -69,8 +69,9 @@ panel (`docs/runtime-stats-panel-scale.md`). No client file is changed.
   full while logged out, and any realm standing or Recruit a Friend boost.
   Characters with no rested bonus (Race to 50) get neither, and a server that
   does not send the value leaves the list without them.
-- Customize has no place on the classic screen; its controls are moved out
-  of reach.
+- Customize (a character's face, hair and size), which the classic screen
+  never had, is a made word under OPTIONS (`customize_word.tga`, drawn like
+  "Choose Realm" by `make_art.py`).
 
 ## Launcher control
 
@@ -125,8 +126,8 @@ the UI pass and `0x65c3b0` ends the frame.
   button and two text lines (`+0xe4`, `+0x10c`, `+0x134`, `+ 4 * slot`) to its
   row; Play `+0x164`/`+0x168`, Options `+0x174`/`+0x178`, Quit
   `+0x17c`/`+0x180` and Delete `+0x16c`/`+0x170` (icon and label, ids
-  `0x442`-`0x44d`) to their words; Realm `+0x184`/`+0x188` and Customize
-  `+0x15c`/`+0x160` off screen. Hover is read from the game's UI cursor
+  `0x442`-`0x44d`) to their words; Customize `+0x15c`/`+0x160` under OPTIONS; Realm
+  `+0x184`/`+0x188` beside QUIT. Hover is read from the game's UI cursor
   (`0x99dfe8`, `0x99dfec`).
 - The game's `GetCursorPos` import (`0x79c388`) is hooked. While character
   select is drawn fitted, the point is moved so that the game's own conversion

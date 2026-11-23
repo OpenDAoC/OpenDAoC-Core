@@ -19,3 +19,4 @@
 115 RCDATA "../resources/character_creation/stat_buttons.tga"
 116 RCDATA "../resources/character_creation/background.tga"
 117 RCDATA "../resources/character_creation/words.tga"
+118 RCDATA "../resources/character_select/customize_word.tga"
