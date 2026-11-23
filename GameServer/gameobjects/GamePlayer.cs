@@ -13225,6 +13225,13 @@ namespace DOL.GS
 
                 m_currentTitle = PlayerTitleMgr.GetTitleByTypeName(DBCharacter.CurrentTitleType) ?? PlayerTitleMgr.ClearTitle;
 
+                // End-game titles need a minimum level; one worn from before that rule is taken off.
+                if (m_currentTitle is GameServerScripts.Titles.GenericEventPlayerTitle { MinimumLevel: > 0 } levelledTitle && Level < levelledTitle.MinimumLevel)
+                {
+                    m_currentTitle = PlayerTitleMgr.ClearTitle;
+                    DBCharacter.CurrentTitleType = PlayerTitleMgr.ClearTitle.GetType().FullName;
+                }
+
                 // Race to 50 is permanent, so the Racer title is always shown.
                 if (CharacterModeRules.IsRaceTo50(this))
                 {

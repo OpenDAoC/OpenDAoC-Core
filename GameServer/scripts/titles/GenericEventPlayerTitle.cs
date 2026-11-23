@@ -32,6 +32,25 @@ namespace GameServerScripts.Titles
 	public abstract class GenericEventPlayerTitle : EventPlayerTitle
 	{
 		/// <summary>
+		/// The level end-game titles (PvP kills, keep captures, Against the Odds) open at, so they
+		/// cannot be earned by low-level characters in Thidranki.
+		/// </summary>
+		public const int EndGameMinimumLevel = 36;
+
+		/// <summary>
+		/// The level a player must be to hold this title. Zero means any level.
+		/// </summary>
+		public virtual int MinimumLevel => 0;
+
+		protected GenericEventPlayerTitle()
+		{
+			// The counter a title watches may already be past its threshold when the player
+			// reaches the level, so check again on level up.
+			if (MinimumLevel > 0)
+				GameEventMgr.AddHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(EventCallback));
+		}
+
+		/// <summary>
 		/// Tuple of String Description / Name / Female Description / Female Name 
 		/// </summary>
 		protected abstract Tuple<string, string, string, string> GenericNames { get; }
@@ -89,6 +108,9 @@ namespace GameServerScripts.Titles
 		/// <returns></returns>
 		public override bool IsSuitable(GamePlayer player)
 		{
+			if (player.Level < MinimumLevel)
+				return false;
+
 			if (SuitableMethod != null)
 				return SuitableMethod(player);
 			

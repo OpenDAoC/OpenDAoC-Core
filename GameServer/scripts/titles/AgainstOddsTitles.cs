@@ -9,6 +9,8 @@ namespace GameServerScripts.Titles
     /// </summary>
     public class UnfazedTitle : TranslatedNoGenderGenericEventPlayerTitle
     {
+    	public override int MinimumLevel => EndGameMinimumLevel;
+
         public override DOLEvent Event => GamePlayerEvent.AgainstOddsWinsChanged;
 
         protected override Tuple<string, string> DescriptionValue =>
@@ -20,6 +22,8 @@ namespace GameServerScripts.Titles
 
     public class UnyieldingTitle : TranslatedNoGenderGenericEventPlayerTitle
     {
+    	public override int MinimumLevel => EndGameMinimumLevel;
+
         public override DOLEvent Event => GamePlayerEvent.AgainstOddsWinsChanged;
 
         protected override Tuple<string, string> DescriptionValue =>
@@ -31,6 +35,8 @@ namespace GameServerScripts.Titles
 
     public class UnconqueredTitle : TranslatedNoGenderGenericEventPlayerTitle
     {
+    	public override int MinimumLevel => EndGameMinimumLevel;
+
         public override DOLEvent Event => GamePlayerEvent.AgainstOddsWinsChanged;
 
         protected override Tuple<string, string> DescriptionValue =>
