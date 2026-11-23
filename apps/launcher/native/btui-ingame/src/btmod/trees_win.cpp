@@ -759,14 +759,18 @@ struct Renderer
     // Atlantis trees seen lately (by their leaf draws), by world matrix: every
     // part drawn with that tree's own matrix (its fronds) bends with it. Only
     // leaf draws register: a classic tree can share its matrix with other
-    // things (a cloak bent with the trees).
-    static constexpr unsigned kInstances = 4096;
+    // things (a cloak bent with the trees). A part drawn as a known tree's
+    // keeps it known: the game skips a crown on some frames (big trees whose
+    // crown is above the view), and their trunks flashed between the bark
+    // shader and the game's own look about once a second.
+    // Two trees to a set, so trees whose keys share a slot don't evict each other.
+    static constexpr unsigned kInstanceSets = 4096;
     struct Instance
     {
         std::uint64_t key;
         std::uint32_t seen;  // frame (50 ms steps)
     };
-    Instance instances_[kInstances]{};
+    Instance instances_[kInstanceSets][2]{};
 
     // By position only: a tree's trunk and its leaves can come with different
     // scales (birches).
@@ -784,13 +788,23 @@ struct Renderer
     void NoteTree(const D3DMATRIX& w)
     {
         const std::uint64_t key = WorldKey(w);
-        instances_[key % kInstances] = {key, frame};
+        Instance* const set = instances_[key % kInstanceSets];
+        Instance& slot = set[0].key == key ? set[0] : set[1].key == key ? set[1] : set[frame - set[0].seen >= frame - set[1].seen ? 0 : 1];
+        slot = {key, frame};
     }
-    bool KnownTree(const D3DMATRIX& w) const
+    // A tree seen in the last 10 s (trees stay put; a trunk that comes back
+    // into view keeps the bark shader with its crown still above the view);
+    // a part drawn with its matrix refreshes it.
+    bool KnownTree(const D3DMATRIX& w)
     {
         const std::uint64_t key = WorldKey(w);
-        const Instance& e = instances_[key % kInstances];
-        return e.key == key && frame - e.seen < 4;
+        for (Instance& e : instances_[key % kInstanceSets])
+            if (e.key == key && frame - e.seen < 200)
+            {
+                e.seen = frame;
+                return true;
+            }
+        return false;
     }
 
     // Wind for both shaders: c14 (y sway, z speed, w flutter), c15 (direction, gusts), c30 (y branch bob, z storm).
