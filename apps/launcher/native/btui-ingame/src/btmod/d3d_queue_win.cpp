@@ -155,8 +155,8 @@ float g_track_wvp[16]{};
 // and its renderer never sets them again, so they are never guessed: a state
 // block on the device thread saves their exact values first and puts them back
 // after (kSaveStatesTag / kRestoreStatesTag in the stream).
-constexpr D3DRENDERSTATETYPE kMomentStates[7] = {D3DRS_ZWRITEENABLE, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF,
-    D3DRS_ALPHAFUNC, D3DRS_COLORWRITEENABLE, D3DRS_DEPTHBIAS, D3DRS_SLOPESCALEDEPTHBIAS};
+constexpr D3DRENDERSTATETYPE kMomentStates[] = {D3DRS_ZWRITEENABLE, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF,
+    D3DRS_ALPHAFUNC, D3DRS_COLORWRITEENABLE, D3DRS_DEPTHBIAS, D3DRS_SLOPESCALEDEPTHBIAS, D3DRS_ALPHABLENDENABLE};
 constexpr DWORD kSaveStatesTag = 0x42544400U;
 constexpr DWORD kRestoreStatesTag = 0x42544401U;
 IDirect3DStateBlock9* g_moment_block{};
@@ -1364,7 +1364,18 @@ void BeginPlateMaskCopy(Device* device)
     BeginPlateStencil(device);
     EmitStateTag(device, kSaveStatesTag);
     RawSet(device, D3DRS_ZWRITEENABLE, FALSE);
-    RawSet(device, D3DRS_COLORWRITEENABLE, 0);
+    // The mask excludes weather entirely at surviving texels. A translucent
+    // source-over draw has already mixed the bare scene into those texels.
+    // Put the native glyph colour there along with its stencil bit. Keep the
+    // original blended draw at the antialiased fringe outside the mask.
+    const bool fill_glyph = g_track_render[D3DRS_ALPHATESTENABLE] == FALSE &&
+        g_track_render[D3DRS_ALPHABLENDENABLE] == TRUE &&
+        g_track_render[D3DRS_COLORWRITEENABLE] != kUnknown &&
+        (g_track_render[D3DRS_BLENDOP] == kUnknown || g_track_render[D3DRS_BLENDOP] == D3DBLENDOP_ADD) &&
+        g_track_render[D3DRS_SRCBLEND] == D3DBLEND_SRCALPHA &&
+        g_track_render[D3DRS_DESTBLEND] == D3DBLEND_INVSRCALPHA;
+    RawSet(device, D3DRS_COLORWRITEENABLE, fill_glyph ? g_track_render[D3DRS_COLORWRITEENABLE] & 0x7 : 0);
+    if (fill_glyph) RawSet(device, D3DRS_ALPHABLENDENABLE, FALSE);
     RawSet(device, D3DRS_ALPHATESTENABLE, TRUE);
     // The letters and their dark edge; not the faint fringe, which shows
     // whatever the passes made of the ground behind it.

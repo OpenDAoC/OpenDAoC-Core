@@ -35,6 +35,8 @@ std::atomic<float> g_rain_target{};
 std::atomic<float> g_wind_target{};
 std::atomic<float> g_indoor_target{};
 std::atomic<float> g_volume{0.7f};
+// Out of the world (character select, login screen): the whole mix fades out.
+std::atomic<bool> g_away{};
 // Each sound's share of the volume: rain outdoors, rain on a roof, wind, thunder.
 std::atomic<float> g_rain_mix{1.0f};
 std::atomic<float> g_roof_mix{1.0f};
@@ -118,6 +120,7 @@ struct Mixer
     float tap_low{};
     float tap_lower{};
     float muffle{};
+    float presence{1.0f};
     std::vector<ThunderVoice> voices;
 
     void Fill(std::int16_t* out, int count)
@@ -136,8 +139,16 @@ struct Mixer
         const float wind_mix = std::clamp(g_wind_mix.load(), 0.0f, 1.0f);
         const float thunder_mix = std::clamp(g_thunder_mix.load(), 0.0f, 1.0f);
         const float ease = 1.0f / (kRate * 1.5f);
+        const bool away = g_away.load();
+        if (away && presence < 0.001f)
+        {
+            // Faded out: forget the storm, so the way back in starts from quiet.
+            rain_level = wind_level = 0.0f;
+            voices.clear();
+        }
         for (int i = 0; i < count; ++i)
         {
+            presence += ((away ? 0.0f : 1.0f) - presence) * ease * 3.0f;
             rain_level += (rain_target - rain_level) * ease * 4.0f;
             wind_level += (wind_target - wind_level) * ease * 4.0f;
             indoor += (indoor_target - indoor) * ease * 5.0f;
@@ -225,7 +236,7 @@ struct Mixer
             // Indoors the wind and thunder lose their top; the wind drops a lot.
             muffle += (muffled - muffle) * (1.0f - 0.85f * indoor);
             sample += muffle * (1.0f - 0.45f * indoor);
-            sample *= volume;
+            sample *= volume * presence;
             // Soft clip.
             sample = sample / (1.0f + std::fabs(sample));
             out[i] = static_cast<std::int16_t>(std::clamp(sample * 30000.0f, -32767.0f, 32767.0f));
@@ -310,6 +321,14 @@ void SetLevels(float rain, float wind)
 {
     g_rain_target.store(rain);
     g_wind_target.store(wind);
+}
+
+void SetAway(bool away)
+{
+    g_away.store(away);
+    if (!away) return;
+    std::scoped_lock lock(g_mutex);
+    g_pending.clear();
 }
 
 void SetIndoor(float indoor)

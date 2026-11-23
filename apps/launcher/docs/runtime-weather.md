@@ -74,7 +74,12 @@ Climate comes from zones.dat `temperature=` per zone (default 40 = rain; 30 or l
 Raumarik 33, Uppland 30, Kaldrheim 15). Snow needs a cold zone.
 
 Sound: one 22 kHz waveOut stream, synthesised rain, wind and thunder (crack when close, delay
-grows with distance). The device is opened only once there is weather.
+grows with distance). The device is opened only once there is weather. The weather pass runs only
+in the world, so once 30 frames are presented without the world's interface (character select, the
+login screen, a long load) the whole mix fades out in about half a second and the storm is
+forgotten; back in the world it eases in again at whatever the sky has then (log lines
+`out of the world: weather sound faded out` / `back in the world: ...`; with `debug` on, the sound
+level is still logged every 5 s while out of the world).
 
 Four sounds are mixed, each with its own share of the master `volume` (0..1, default 0.7):
 `rain-volume` (rain outdoors, with its drop ticks), `roof-volume` (rain drumming on a roof),
@@ -112,10 +117,11 @@ the wide taps land on them), and outlines (taps on other objects) keep theirs. T
 where all four taps lie within ~30 degrees of the pixel's own plane: a tap on a post or beam in front
 of a wall tilted it toward the eye, and a strip of wall beside every post took snow that changed shape
 every frame as the taps crossed the post's edge (Cotswold timber houses "flashing" while walking).
-Name plates (the text over figures) write no depth. While fog, snow or wet ground is drawn, each is
-drawn a second time into the stencil only (bit 0x40, alpha cut 0x40, colour off), and the figure
-mask carries it: red 0 on figures and plates (no snow or wet), green 0 on plates (the fog pass leaves
-them unfogged). A plate is a shaderless rigid part under any figure (creatures drawn through the rigid
+Weather adds no depth writes for name plates. The game marks alpha-tested glyphs in stencil bit
+0x40 on the native draw. For ordinary alpha-blended text, a second draw marks texels with alpha
+at least 0x40 and writes their native glyph RGB at the same time. This keeps bare terrain from
+showing through grey lettering when the weather skips those pixels. The original draw supplies the
+soft fringe. The figure mask carries the mark in red for snow and wet ground and in green for fog. A plate is a shaderless rigid part under any figure (creatures drawn through the rigid
 path, invisible-model NPCs like the Darkness Falls portal) whose world x view transform keeps every
 axis within ~4 degrees of a view axis (a billboard); a book NPC's glow on the ground fails that test
 and gets depth like other blended draws. The old way (plate depth plus the figure bit, only under

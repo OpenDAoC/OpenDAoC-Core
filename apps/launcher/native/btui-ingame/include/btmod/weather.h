@@ -49,6 +49,10 @@ void SetLevels(float rain, float wind);
 // 0 outdoors .. 1 under a roof: the rain becomes a muffled drumming on it,
 // wind and thunder are muffled too.
 void SetIndoor(float indoor);
+// True while the player is out of the world (character select, the login
+// screen, a long load): the mix fades out in about half a second and the storm
+// is forgotten; false fades it back in at the levels set since.
+void SetAway(bool away);
 // Thunder: nearness 0 (far, a low rumble) .. 1 (overhead, a crack first).
 void Thunder(float nearness, float loudness);
 // Saves the next few seconds of the mix to a 22 kHz mono WAV (for checking by ear).
