@@ -105,7 +105,7 @@
       "key": "characterstorage",
       "path": "/btui/character/bags",
       "width": 380,
-      "height": 456,
+      "height": 296,
       "x": 180,
       "y": 140,
       "aliases": [{ "windowName": "CharacterStorage", "toggle": true }]

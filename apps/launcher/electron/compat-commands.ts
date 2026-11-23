@@ -142,7 +142,7 @@ const descriptors: Record<string, WindowDescriptor> = {
     route: "/btui/character/bags",
     label: "characterstorage",
     width: 380,
-    height: 456,
+    height: 296,
   },
   CharacterVault: {
     route: "/btui/character/vault",

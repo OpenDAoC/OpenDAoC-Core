@@ -128,6 +128,9 @@ import {
 } from "./useCharacterSheet";
 
 const SIZE = { Width: 980, Height: 612 };
+// The Bags window fits its toolbar, the 5 backpack rows and the footer; it grows when the vault opens beside it.
+const BAGS_HEIGHT = 296;
+const BAGS_WITH_VAULT = { width: 844, height: 456 };
 
 /**
  * Each part of the window also opens on its own (its own BTUI window, route and
@@ -136,7 +139,7 @@ const SIZE = { Width: 980, Height: 612 };
 export const CHARACTER_PARTS: Record<CharacterTab, { title: string; width: number; height: number; type: WindowType }> = {
   equipment: { title: "Equipment", width: 360, height: 580, type: WindowType.CharacterEquipment },
   bonuses: { title: "Bonuses", width: 920, height: 560, type: WindowType.CharacterBonuses },
-  bags: { title: "Bags", width: 380, height: 456, type: WindowType.CharacterStorage },
+  bags: { title: "Bags", width: 380, height: BAGS_HEIGHT, type: WindowType.CharacterStorage },
   vault: { title: "Vault", width: 840, height: 556, type: WindowType.CharacterVault },
   titles: { title: "Titles", width: 600, height: 520, type: WindowType.CharacterTitles },
 };
@@ -1059,21 +1062,7 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
 
   const renderBackpack = () => (
     <>
-      {bagsChrome ? (
-        settings.bagsSearchOpen && (
-          <BTSearchField
-            autoFocus
-            containerClassName="mb-[6px] w-full"
-            className="h-[30px] text-sm"
-            placeholder="Search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setQuery("");
-            }}
-          />
-        )
-      ) : (
+      {bagsChrome ? null : (
       <>
       <SectionHeader right={<span className="text-[13px] text-neutral-400">{usedSlots}/{BACKPACK_SLOT_COUNT}</span>}>
         <BTTooltip
@@ -1146,7 +1135,7 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
       )}
       {bagsChrome && bagsLayout === "rows" ? renderBackpackRows() : (
       <div
-        className={`${bagsChrome ? "mt-[2px]" : "mt-[8px]"} grid`}
+        className={`${bagsChrome ? "mt-[6px]" : "mt-[8px]"} grid`}
         style={{
           gridTemplateColumns: `repeat(${BACKPACK_COLUMNS}, ${CELL}px)`,
           gap: CELL_GAP,
@@ -1181,9 +1170,26 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
       </BTMenuItemButton>
     </MenuItem>
   );
+  // One row between the window's corner buttons: the search field (when open) and the icons.
   const renderBagsChrome = () => (
-    <div className="flex shrink-0 flex-col items-center">
-      <div className="flex h-[28px] items-center gap-2.5">
+    <div className={`flex h-[28px] shrink-0 items-center gap-[6px] px-[8px] ${settings.bagsSearchOpen ? "" : "justify-center"}`}>
+      {settings.bagsSearchOpen && (
+        <BTSearchField
+          autoFocus
+          containerClassName="min-w-0 flex-1"
+          className="h-[28px] text-sm"
+          placeholder="Search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setQuery("");
+              updateSettings({ bagsSearchOpen: false });
+            }
+          }}
+        />
+      )}
+      <div className="flex shrink-0 items-center gap-[6px]">
         <BTTooltip tooltip="Search">
           <button
             aria-label="Search"
@@ -1197,12 +1203,12 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
           </button>
         </BTTooltip>
         {only === "bags" && (
-          <BTTooltip tooltip="Toggle Vault view">
+          <BTTooltip tooltip={settings.bagsVaultOpen ? "Hide the vault" : "Show your vault beside the backpack"}>
             <button
-              className={`settings-icon-button text-sm font-semibold ${settings.bagsVaultOpen ? "text-yellow-400" : "text-neutral-300"}`}
+              className={`settings-icon-button !w-auto px-[8px] text-[13px] ${settings.bagsVaultOpen ? "text-yellow-400" : "text-neutral-300"}`}
               onClick={() => updateSettings({ bagsVaultOpen: !settings.bagsVaultOpen })}
             >
-              V
+              Vault
             </button>
           </BTTooltip>
         )}
@@ -1270,12 +1276,21 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
           </MenuItems>
         </Menu>
       </div>
-      <div className="mt-1 mb-[6px] flex h-[16px] items-center justify-center gap-4 text-sm leading-none">
-        <span className={usedSlots >= BACKPACK_SLOT_COUNT ? "text-orange-400" : "text-neutral-300"}>
-          Items: {usedSlots} / {BACKPACK_SLOT_COUNT}
-        </span>
-        <span className="text-neutral-300">Enc: {encumbrance.replace("/", " / ")}</span>
-      </div>
+    </div>
+  );
+  // Under the backpack: the item count and encumbrance, or a status message while there is one.
+  const renderBagsFooter = () => (
+    <div className="mt-[6px] flex h-[18px] shrink-0 items-center justify-center gap-4 px-[20px] text-[13px] leading-none">
+      {status ? (
+        <span className="min-w-0 truncate text-yellow-300">{status}</span>
+      ) : (
+        <>
+          <span className={usedSlots >= BACKPACK_SLOT_COUNT ? "text-orange-400" : "text-neutral-400"}>
+            Items {usedSlots} / {BACKPACK_SLOT_COUNT}
+          </span>
+          <span className="text-neutral-400">Enc {encumbrance.replace("/", " / ")}</span>
+        </>
+      )}
     </div>
   );
 
@@ -1379,8 +1394,9 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
   };
 
   // The Bags window's V puts the vault beside the backpack, so the window grows to hold it.
-  const windowWidth = only === "bags" && containerShown ? 844 : part?.width ?? SIZE.Width;
-  const windowHeight = part?.height ?? SIZE.Height;
+  const bagsWithVault = only === "bags" && containerShown;
+  const windowWidth = bagsWithVault ? BAGS_WITH_VAULT.width : part?.width ?? SIZE.Width;
+  const windowHeight = bagsWithVault ? BAGS_WITH_VAULT.height : part?.height ?? SIZE.Height;
 
   return (
     <BTWindowShell
@@ -1464,7 +1480,11 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
                     ))}
                   </div>
                 )}
-                <div className="mt-auto h-[20px] truncate text-[13px] text-yellow-300">{status}</div>
+                {bagsChrome ? (
+                  renderBagsFooter()
+                ) : (
+                  <div className="mt-auto h-[20px] truncate text-[13px] text-yellow-300">{status}</div>
+                )}
               </div>
               {containerShown && renderContainer()}
             </div>
