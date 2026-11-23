@@ -35,7 +35,8 @@ const ALL_SHARED_CATEGORIES: SettingsCategory[] = [
   {
     id: "ini",
     label: "INI Settings",
-    description: "Save and apply DAoC panel layouts between characters.",
+    description:
+      "Copy window layout, chat and other settings to your other characters.",
   },
   {
     id: "interface",

@@ -32,13 +32,24 @@ export const CEF_NATIVE_COMMANDS: ReadonlySet<string> = new Set([
   // for from there too.
   "save_floating_ui_position",
   "reset_floating_ui_position",
-  // INI panel snapshots are restricted to the active character profile and
-  // launcher-owned snapshot directory by their service handlers.
+  // Copy settings: character INIs (validated names, chosen sections only, each
+  // target backed up first) and the launcher-owned presets and backups. The
+  // game is only ever asked to save or reload the logged-in character.
   "list_panel_snapshots",
   "rename_panel_snapshot",
   "delete_panel_snapshot",
   "snapshot_character_panels",
-  "apply_panel_snapshot",
+  "get_ini_copy_state",
+  "copy_ini_settings",
+  "undo_ini_copy",
+  "list_ini_history",
+  "create_ini_group",
+  "remove_ini_group",
+  "remove_ini_group_member",
+  "set_ini_group_include_new",
+  "export_ini_share_code",
+  "preview_ini_share_code",
+  "import_ini_share_code",
   "get_new_character_panel_default_status",
   "save_new_character_panel_default",
   "restore_new_character_panel_default",

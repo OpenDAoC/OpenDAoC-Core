@@ -90,6 +90,14 @@ export interface SettingsNumberInputProps {
   className?: string;
 }
 
+export interface SettingsTextInputProps {
+  value: string;
+  ariaLabel: string;
+  placeholder?: string;
+  onChange: (next: string) => void;
+  className?: string;
+}
+
 export interface SettingsColorInputProps {
   value: string;
   ariaLabel: string;
@@ -110,6 +118,7 @@ export interface SettingsSkin {
   Select: ComponentType<SettingsSelectProps>;
   NumberInput: ComponentType<SettingsNumberInputProps>;
   ColorInput: ComponentType<SettingsColorInputProps>;
+  TextInput: ComponentType<SettingsTextInputProps>;
 }
 
 const SettingsSkinContext = createContext<SettingsSkin | null>(null);
@@ -199,6 +208,11 @@ export function SettingsSelect(props: SettingsSelectProps) {
 export function SettingsNumberInput(props: SettingsNumberInputProps) {
   const { NumberInput } = useSettingsSkin();
   return <NumberInput {...props} />;
+}
+
+export function SettingsTextInput(props: SettingsTextInputProps) {
+  const { TextInput } = useSettingsSkin();
+  return <TextInput {...props} />;
 }
 
 export function SettingsColorInput(props: SettingsColorInputProps) {

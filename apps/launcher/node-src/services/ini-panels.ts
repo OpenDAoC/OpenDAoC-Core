@@ -82,7 +82,10 @@ function sectionPattern(sectionName: string): RegExp {
   );
 }
 
-function extractNamedSection(text: string, sectionName: string): string | null {
+export function extractNamedSection(
+  text: string,
+  sectionName: string,
+): string | null {
   return (
     sectionPattern(sectionName)
       .exec(text)?.[1]
@@ -90,7 +93,7 @@ function extractNamedSection(text: string, sectionName: string): string | null {
   );
 }
 
-function replaceOrAppendNamedSection(
+export function replaceOrAppendNamedSection(
   text: string,
   sectionName: string,
   section: string,
@@ -104,22 +107,26 @@ function replaceOrAppendNamedSection(
       : match[0].startsWith("\n")
         ? "\n"
         : "";
-    return `${text.slice(0, match.index)}${prefix}${normalized}${text.slice(match.index + match[0].length)}`;
+    // The last section's match runs to the end of the file, line break and
+    // all; keep the break.
+    const suffix = /\r?\n$/u.test(match[0]) ? newline : "";
+    return `${text.slice(0, match.index)}${prefix}${normalized}${suffix}${text.slice(match.index + match[0].length)}`;
   }
-  const separator =
-    text.length === 0
-      ? ""
-      : text.endsWith(newline)
-        ? newline
-        : `${newline}${newline}`;
+  // Sections follow one another directly, as the game writes them.
+  const separator = text.length === 0 || text.endsWith(newline) ? "" : newline;
   return `${text}${separator}${normalized}${newline}`;
 }
 
-function removeNamedSection(text: string, sectionName: string): string {
+export function removeNamedSection(text: string, sectionName: string): string {
   const match = sectionPattern(sectionName).exec(text);
-  return match
-    ? text.slice(0, match.index) + text.slice(match.index + match[0].length)
-    : text;
+  if (!match) return text;
+  const rest =
+    text.slice(0, match.index) + text.slice(match.index + match[0].length);
+  // Removing the last section takes its line break with it; keep the file's.
+  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  return /\r?\n$/u.test(text) && rest.length > 0 && !/\r?\n$/u.test(rest)
+    ? `${rest}${newline}`
+    : rest;
 }
 
 function defaultSectionName(width: number, height: number): string {
@@ -131,7 +138,10 @@ function validateDefaultIniBackup(text: string): void {
     throw new Error("The new-character panel backup is malformed.");
 }
 
-async function atomicWrite(file: string, contents: string): Promise<void> {
+export async function atomicWrite(
+  file: string,
+  contents: string,
+): Promise<void> {
   const temporary = path.join(
     path.dirname(file),
     `.${path.basename(file)}.${process.pid}.${Date.now()}.tmp`,
@@ -250,14 +260,14 @@ export async function restoreNewCharacterPanelDefault(options: {
   return getNewCharacterPanelDefaultStatus(options);
 }
 
-function safeCharacterName(characterName: string): string {
+export function safeCharacterName(characterName: string): string {
   const value = characterName.trim();
   if (!/^[A-Za-z][A-Za-z'-]{0,62}$/u.test(value))
     throw new Error("Character name is invalid for an INI panel snapshot.");
   return value;
 }
 
-function safeSnapshotName(snapshotName: string): string {
+export function safeSnapshotName(snapshotName: string): string {
   if (
     path.basename(snapshotName) !== snapshotName ||
     !SNAPSHOT_NAME.test(snapshotName)
@@ -407,6 +417,7 @@ export async function snapshotCharacterPanels(options: {
   snapshotDirectory: string;
   characterName: string;
   sections?: string[];
+  displayName?: string;
   width?: number;
   height?: number;
   now?: Date;
@@ -416,17 +427,26 @@ export async function snapshotCharacterPanels(options: {
   const currentIni = path.join(options.iniDirectory, `${characterName}-5.ini`);
   const iniText = await readFile(currentIni, "utf8");
   const parts: string[] = [];
+  const saved: string[] = [];
   for (const section of sections) {
     const extracted = extractNamedSection(iniText, section);
-    if (extracted !== null) parts.push(extracted);
+    if (extracted === null) continue;
+    parts.push(extracted);
+    saved.push(section);
   }
+  if (parts.length === 0)
+    throw new Error(`${characterName}'s INI has none of the chosen settings.`);
+  const displayName = options.displayName?.trim()
+    ? safeDisplayName(options.displayName)
+    : characterName;
   const content = parts.join("\n\n");
   await mkdir(options.snapshotDirectory, { recursive: true });
   const name = `${timestampName(options.now ?? new Date())}_${characterName}${SNAPSHOT_SUFFIX}`;
   const file = path.join(options.snapshotDirectory, name);
   await writeFile(file, `${content}\n`, { encoding: "utf8", flag: "wx" });
   const metaObj: SnapshotMetadata = {
-    sections,
+    ...(displayName !== characterName ? { displayName } : {}),
+    sections: saved,
     ...(options.width !== undefined ? { width: options.width } : {}),
     ...(options.height !== undefined ? { height: options.height } : {}),
   };
@@ -437,13 +457,47 @@ export async function snapshotCharacterPanels(options: {
   const fileStat = await stat(file);
   return {
     name,
-    displayName: characterName,
+    displayName,
     sourceCharacter: characterName,
     createdAtMs: fileStat.mtimeMs,
     sizeBytes: fileStat.size,
-    sections,
+    sections: saved,
     width: options.width,
     height: options.height,
+  };
+}
+
+/** Saves sections that came from elsewhere (a share code) as a preset. */
+export async function savePanelSnapshotSections(options: {
+  snapshotDirectory: string;
+  displayName: string;
+  sections: Map<string, string>;
+  now?: Date;
+}): Promise<PanelSnapshotEntry> {
+  const displayName = safeDisplayName(options.displayName);
+  if (options.sections.size === 0)
+    throw new Error("There are no settings to save.");
+  const content = [...options.sections.values()]
+    .map((section) => section.replace(/\r?\n$/u, ""))
+    .join("\n\n");
+  await mkdir(options.snapshotDirectory, { recursive: true });
+  const name = `${timestampName(options.now ?? new Date())}_Shared${SNAPSHOT_SUFFIX}`;
+  const file = path.join(options.snapshotDirectory, name);
+  await writeFile(file, `${content}\n`, { encoding: "utf8", flag: "wx" });
+  const sections = [...options.sections.keys()];
+  await writeFile(
+    metadataPath(options.snapshotDirectory, name),
+    `${JSON.stringify({ displayName, sections }, null, 2)}\n`,
+    { encoding: "utf8" },
+  );
+  const fileStat = await stat(file);
+  return {
+    name,
+    displayName,
+    sourceCharacter: "Shared",
+    createdAtMs: fileStat.mtimeMs,
+    sizeBytes: fileStat.size,
+    sections,
   };
 }
 
@@ -463,11 +517,21 @@ export async function renamePanelSnapshot(options: {
     },
   );
   const destination = metadataPath(options.snapshotDirectory, snapshotName);
+  // Keep the sections and resolution: they say what the snapshot holds.
+  let existing: SnapshotMetadata = {};
+  try {
+    const parsed = JSON.parse(await readFile(destination, "utf8")) as unknown;
+    if (parsed && typeof parsed === "object")
+      existing = parsed as SnapshotMetadata;
+  } catch {
+    // No metadata yet, or unreadable: the name alone is still worth saving.
+  }
   const temporary = `${destination}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(temporary, `${JSON.stringify({ displayName }, null, 2)}\n`, {
-    encoding: "utf8",
-    flag: "wx",
-  });
+  await writeFile(
+    temporary,
+    `${JSON.stringify({ ...existing, displayName }, null, 2)}\n`,
+    { encoding: "utf8", flag: "wx" },
+  );
   try {
     await rm(destination, { force: true });
     await rename(temporary, destination);

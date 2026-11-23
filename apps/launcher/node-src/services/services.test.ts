@@ -977,10 +977,82 @@ test("panel snapshots recover the PID of an already-running DAoC client", async 
     } as never,
   });
   assert.equal(context.state.daocPid, 0);
-  const snapshot = await handlers.snapshotCharacterPanels("Hero");
+  const snapshot = await handlers.snapshotCharacterPanels(
+    "Hero",
+    undefined,
+    undefined,
+    "Hero",
+  );
   assert.equal(context.state.daocPid, 77);
   assert.equal(snapshot.sourceCharacter, "Hero");
   assert.deepEqual(profileRequests, ["save:Hero"]);
+
+  // The game writes its own UI into whatever name it is asked to save, so a
+  // copy only ever saves and reloads the logged-in character.
+  await writeFile(
+    path.join(iniDirectory, "Scout-5.ini"),
+    "[Panels]\nVersion=1\nQuickbar=1,2,1\n[Quickbar]\nHotkey_0=scout\n",
+  );
+  await writeFile(
+    path.join(iniDirectory, "Mage-5.ini"),
+    "[Panels]\nVersion=1\n[Quickbar]\nHotkey_0=mage\n",
+  );
+  profileRequests.length = 0;
+  const toOthers = await handlers.copyIniSettings({
+    source: { kind: "character", name: "Scout" },
+    sections: ["Panels"],
+    targets: ["Mage"],
+    liveCharacter: "Hero",
+  });
+  assert.deepEqual(profileRequests, []);
+  assert.equal(toOthers.liveApplied, false);
+  assert.match(
+    await readFile(path.join(iniDirectory, "Mage-5.ini"), "utf8"),
+    /Quickbar=1,2,1\n\[Quickbar\]\nHotkey_0=mage/,
+  );
+
+  const fromLive = await handlers.copyIniSettings({
+    source: { kind: "character", name: "Hero" },
+    sections: ["Panels", "Quickbar"],
+    targets: ["Scout", "Mage", "Hero"],
+    liveCharacter: "Hero",
+  });
+  assert.deepEqual(profileRequests, ["save:Hero"]);
+  assert.deepEqual(
+    fromLive.copied.map((c) => c.name),
+    ["Scout", "Mage"],
+  );
+
+  profileRequests.length = 0;
+  await writeFile(
+    path.join(iniDirectory, "Scout-5.ini"),
+    "[Panels]\nVersion=1\nQuickbar=1,2,1\n[Quickbar]\nHotkey_0=scout\n",
+  );
+  const toLive = await handlers.copyIniSettings({
+    source: { kind: "character", name: "Scout" },
+    sections: ["Panels", "Quickbar"],
+    targets: ["Hero"],
+    liveCharacter: "Hero",
+  });
+  assert.deepEqual(profileRequests, [
+    "save:Hero",
+    "reload:Hero",
+    "reload:Hero",
+  ]);
+  assert.equal(toLive.liveApplied, true);
+  // Panels are reloaded live but the client writes its own chat window
+  // places back at logout, so they stay guarded; quickbars do not.
+  assert.deepEqual(toLive.waitsForLogout, ["Panels"]);
+  const undone = await handlers.undoIniCopy(toLive.backupId, "Hero");
+  assert.deepEqual(undone, {
+    restored: ["Hero"],
+    liveCharacter: "Hero",
+    liveApplied: true,
+  });
+  assert.equal(
+    await readFile(path.join(iniDirectory, "Hero-5.ini"), "utf8"),
+    "[Panels]\nVersion=1\nQuickbar=10,20,1\n[Quickbar]\nHotkey_0=spell\n",
+  );
 });
 
 test("new-character panel defaults use the live viewport and saved character profile", async () => {

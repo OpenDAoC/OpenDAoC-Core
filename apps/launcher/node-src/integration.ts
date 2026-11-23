@@ -10,6 +10,7 @@ import {
 } from "./services/live-spec-swap.ts";
 import type { ChildProcess } from "node:child_process";
 import { watch } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ClientMapImages } from "./services/client-map-images.ts";
 import {
@@ -45,11 +46,31 @@ import {
   type CefLifecycle,
   deriveHwid,
   handleSpecSwapIni,
-  applyPanelSnapshot,
+  atomicWrite,
+  characterIniPath,
+  copyIniSections,
   deletePanelSnapshot,
+  listIniCharacters,
+  listIniCopyBackups,
   listPanelSnapshots,
-  listIniSections,
-  listCharactersInIniDirectory,
+  mergeSections,
+  readCopySections,
+  resolveIniCopyBackupDirectory,
+  undoIniCopy,
+  type IniCopySource,
+  IniSettingsWatcher,
+  addIniGroup,
+  decodeShareCode,
+  encodeShareCode,
+  listIniHistory,
+  listSectionNames,
+  loadIniGroups,
+  readIniHistoryVersion,
+  resolveIniGroupsFile,
+  resolveIniHistoryDirectory,
+  saveIniGroups,
+  savePanelSnapshotSections,
+  sectionFingerprints,
   getNewCharacterPanelDefaultStatus,
   renamePanelSnapshot,
   resolvePanelSnapshotDirectory,
@@ -151,9 +172,6 @@ export interface CefHandlerOptions {
  * Shell-neutral handler surface. Electron owns IPC registration, sender
  * validation and process lifetime; this object owns launcher behavior only.
  */
-const DEFERRED_SECTIONS = new Set(["Panels", "Chat", "NameOptions"]);
-const _deferredWatchers = new Map<string, () => void>();
-
 // One bridge/profile writer serves all companion windows. Hold this queue for
 // the entire file + native operation, not just individual bridge commands.
 let profileIniTransaction: Promise<unknown> = Promise.resolve();
@@ -169,54 +187,102 @@ function serializeProfileOperation<Args extends unknown[], Result>(
   };
 }
 
-const applyDeferredPanelSnapshot =
-  serializeProfileOperation(applyPanelSnapshot);
+/**
+ * Sections the native reload does not put into the live UI. The client keeps
+ * its own copy of them and writes it back over the file when the character is
+ * saved (logout, quit), so a copy to a logged-in character has to be written
+ * again after each of those saves.
+ */
+const LIVE_RELOAD_KEEPS_OLD = new Set(["panels", "chat", "nameoptions"]);
+const GUARD_POLL_MS = 15_000;
+const GUARD_MAX_MS = 8 * 60 * 60 * 1000;
+const copyGuards = new Map<
+  string,
+  { sections: Map<string, string>; stop: () => void }
+>();
 
-function scheduleDeferredApply(job: {
+/**
+ * Keeps copied sections in a logged-in character's INI until the game exits:
+ * each time the client writes the file, sections it put back are copied again.
+ * Writing only when a section differs keeps the guard's own writes quiet.
+ */
+function guardCopiedSections(job: {
   characterName: string;
-  snapshotName: string;
-  sections: string[];
-  iniDirectory: string;
-  snapshotDirectory: string;
-  logger?: {
-    info: (message: string, details?: unknown) => void;
-    error: (message: string, details?: unknown) => void;
-  };
+  iniPath: string;
+  sections: Map<string, string>;
+  gameRunning: () => Promise<boolean>;
+  logger?: Logger;
 }): void {
-  _deferredWatchers.get(job.characterName)?.();
-  const iniPath = path.join(job.iniDirectory, `${job.characterName}-5.ini`);
-  let cancelled = false;
-  let debounce: ReturnType<typeof setTimeout> | null = null;
-  const watcher = watch(iniPath, { persistent: false }, () => {
-    if (cancelled) return;
-    if (debounce) clearTimeout(debounce);
-    debounce = setTimeout(() => {
-      if (cancelled) return;
-      void applyDeferredPanelSnapshot({
-        iniDirectory: job.iniDirectory,
-        snapshotDirectory: job.snapshotDirectory,
+  const key = job.characterName.toLowerCase();
+  const previous = copyGuards.get(key);
+  previous?.stop();
+  // A second copy adds to the first: both were asked for.
+  const sections = new Map(previous?.sections ?? []);
+  for (const [name, text] of job.sections) sections.set(name, text);
+  const file = path.basename(job.iniPath).toLowerCase();
+  let stopped = false;
+  let debounce: ReturnType<typeof setTimeout> | undefined;
+  const check = serializeProfileOperation(async () => {
+    if (stopped) return;
+    const text = await readFile(job.iniPath, "utf8").catch(() => undefined);
+    if (text === undefined) return;
+    const updated = mergeSections(text, sections);
+    if (updated === text) return;
+    await atomicWrite(job.iniPath, updated);
+    job.logger?.info("[INI copy] copied settings written again after a save", {
+      characterName: job.characterName,
+      sections: [...sections.keys()],
+    });
+  });
+  const run = () =>
+    void check().catch((error: unknown) =>
+      job.logger?.error("[INI copy] guard write failed", {
         characterName: job.characterName,
-        snapshotName: job.snapshotName,
-        sections: job.sections,
-      })
-        .then(() =>
-          job.logger?.info("[INI panels] deferred apply done", {
-            characterName: job.characterName,
-          }),
-        )
-        .catch((err: unknown) =>
-          job.logger?.error("[INI panels] deferred apply failed", {
-            characterName: job.characterName,
-            err: String(err),
-          }),
-        );
-    }, 800);
-  });
-  _deferredWatchers.set(job.characterName, () => {
-    cancelled = true;
+        error: String(error),
+      }),
+    );
+  // Watch the folder, not the file: the file is replaced on every write.
+  const watcher = watch(
+    path.dirname(job.iniPath),
+    { persistent: false },
+    (_event, name) => {
+      if (stopped || (name && name.toString().toLowerCase() !== file)) return;
+      if (debounce) clearTimeout(debounce);
+      debounce = setTimeout(run, 800);
+    },
+  );
+  watcher.on("error", () => stop());
+  const startedAt = Date.now();
+  const poll = setInterval(() => {
+    void job
+      .gameRunning()
+      .catch(() => true)
+      .then((running) => {
+        if (!running || Date.now() - startedAt > GUARD_MAX_MS) {
+          // The last write at quit may land just before the process is gone.
+          run();
+          stop();
+        }
+      });
+  }, GUARD_POLL_MS);
+  poll.unref?.();
+  function stop() {
+    if (stopped) return;
+    stopped = true;
     if (debounce) clearTimeout(debounce);
+    clearInterval(poll);
     watcher.close();
+    if (copyGuards.get(key)?.stop === stop) copyGuards.delete(key);
+  }
+  copyGuards.set(key, { sections, stop });
+  job.logger?.info("[INI copy] guarding copied settings until logout", {
+    characterName: job.characterName,
+    sections: [...sections.keys()],
   });
+}
+
+function stopCopyGuard(characterName: string): void {
+  copyGuards.get(characterName.toLowerCase())?.stop();
 }
 
 export function createLauncherServiceHandlers(
@@ -250,6 +316,38 @@ export function createLauncherServiceHandlers(
     throw new Error(
       `${action} needs BTUI inside DAoC: set General Interface > BTUI location to "Inside DAoC", then relaunch the game from the launcher.`,
     );
+  };
+
+  // The character to treat as logged in: only while a game is running, and
+  // only a name that could be a character.
+  const liveIniCharacter = async (
+    name: string | undefined,
+  ): Promise<string | undefined> => {
+    const value = typeof name === "string" ? name.trim() : "";
+    if (!/^[A-Za-z][A-Za-z'-]{0,62}$/u.test(value)) return undefined;
+    // Same test as every other live INI operation: the game the launcher
+    // tracks, else one found running.
+    const running = await activeDaocProcessId().then(
+      () => true,
+      () => false,
+    );
+    return running ? value : undefined;
+  };
+
+  let iniWatcher: IniSettingsWatcher | undefined;
+  const iniPaths = async () => {
+    const config = await context.config.load();
+    return {
+      iniDirectory: resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      }),
+      snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+      historyDirectory: resolveIniHistoryDirectory(context.config.file),
+      groupsFile: resolveIniGroupsFile(context.config.file),
+      backupDirectory: resolveIniCopyBackupDirectory(context.config.file),
+    };
   };
 
   const handlers = {
@@ -597,36 +695,376 @@ export function createLauncherServiceHandlers(
       }
       return { live: false };
     },
-    listCharacterIniSections: async (characterName: string) => {
+    /**
+     * Everything the Copy settings panel shows. `liveCharacter` is the
+     * character the launcher says is logged in; the game is asked to save it
+     * first so its sections are current.
+     */
+    getIniCopyState: async (liveCharacter?: string) => {
       const config = await context.config.load();
       const iniDirectory = resolveSpecSwapDirectory({
         platform: context.platform,
         environment: context.environment,
         winePrefix: config.uiOptions.linuxWinePrefix,
       });
-      if (options.cefLifecycle) {
+      const live = await liveIniCharacter(liveCharacter);
+      if (live && options.cefLifecycle?.started) {
         try {
-          await options.cefLifecycle.requestProfileIni("save", characterName);
+          await options.cefLifecycle.requestProfileIni("save", live);
         } catch {
-          // game not running or flush failed — read from disk as-is
+          // Not in the world yet: the file is still usable.
         }
       }
-      return listIniSections(path.join(iniDirectory, `${characterName}-5.ini`));
+      const paths = await iniPaths();
+      const [characters, snapshots, backups, groups] = await Promise.all([
+        listIniCharacters(iniDirectory),
+        listPanelSnapshots(paths.snapshotDirectory),
+        listIniCopyBackups(paths.backupDirectory),
+        loadIniGroups(paths.groupsFile),
+      ]);
+      const snapshotFingerprints: Record<string, Record<string, string>> = {};
+      for (const snapshot of snapshots)
+        snapshotFingerprints[snapshot.name] = sectionFingerprints(
+          await readFile(
+            path.join(paths.snapshotDirectory, snapshot.name),
+            "utf8",
+          ).catch(() => ""),
+        );
+      return {
+        characters,
+        snapshots,
+        snapshotFingerprints,
+        backups,
+        groups,
+        liveCharacter: live ?? null,
+        liveReload: Boolean(live && options.cefLifecycle?.started),
+      };
     },
-    listCharactersInIniDirectory: async () => {
+    copyIniSettings: async (request: {
+      source: IniCopySource;
+      sections: string[];
+      targets: string[];
+      liveCharacter?: string;
+    }) => {
       const config = await context.config.load();
       const iniDirectory = resolveSpecSwapDirectory({
         platform: context.platform,
         environment: context.environment,
         winePrefix: config.uiOptions.linuxWinePrefix,
       });
-      return listCharactersInIniDirectory(iniDirectory);
+      const snapshotDirectory = resolvePanelSnapshotDirectory(
+        context.config.file,
+      );
+      const live = await liveIniCharacter(request.liveCharacter);
+      const bridge = options.cefLifecycle?.started
+        ? options.cefLifecycle
+        : undefined;
+      const sameName = (a: string, b: string) =>
+        a.toLowerCase() === b.toLowerCase();
+      const liveIsSource =
+        live !== undefined &&
+        request.source.kind === "character" &&
+        sameName(request.source.name, live);
+      // A character is never copied onto itself.
+      const liveIsTarget =
+        live !== undefined &&
+        !liveIsSource &&
+        request.targets.some((t) => sameName(t, live));
+      let liveSaved = false;
+      // Only the logged-in character may be saved by name: the game writes its
+      // own UI into whichever file it is given, so saving any other name would
+      // overwrite that character with this one.
+      if (live && bridge && (liveIsSource || liveIsTarget)) {
+        try {
+          await bridge.requestProfileIni("save", live);
+          liveSaved = true;
+          // The order the old single-character apply used: a reload before
+          // the write primes the client's chat layout cache, which the
+          // reload after it applies from.
+          if (liveIsTarget) await bridge.requestProfileIni("reload", live);
+        } catch (error) {
+          options.logger?.info("[INI copy] could not save the live character", {
+            live,
+            error: String(error),
+          });
+        }
+      }
+      options.logger?.info("[INI copy] copying settings", {
+        source: request.source,
+        sections: request.sections,
+        targets: request.targets,
+        live,
+      });
+      const result = await copyIniSections({
+        iniDirectory,
+        snapshotDirectory,
+        historyDirectory: resolveIniHistoryDirectory(context.config.file),
+        backupDirectory: resolveIniCopyBackupDirectory(context.config.file),
+        source: request.source,
+        sections: request.sections,
+        targets: request.targets,
+      });
+      let liveApplied = false;
+      let waitsForLogout: string[] = [];
+      const copiedLive = live
+        ? result.copied.find((entry) => sameName(entry.name, live))
+        : undefined;
+      if (live && copiedLive) {
+        const { sections } = await readCopySections({
+          iniDirectory,
+          snapshotDirectory,
+          historyDirectory: resolveIniHistoryDirectory(context.config.file),
+          source: request.source,
+          sections: copiedLive.sections,
+        });
+        let guarded = sections;
+        if (bridge && liveSaved) {
+          try {
+            await bridge.requestProfileIni("reload", live);
+            liveApplied = true;
+            guarded = new Map(
+              [...sections].filter(([name]) =>
+                LIVE_RELOAD_KEEPS_OLD.has(name.toLowerCase()),
+              ),
+            );
+          } catch (error) {
+            options.logger?.info("[INI copy] live reload failed", {
+              live,
+              error: String(error),
+            });
+          }
+        }
+        if (guarded.size > 0) {
+          guardCopiedSections({
+            characterName: live,
+            iniPath: characterIniPath(iniDirectory, live),
+            sections: guarded,
+            gameRunning: async () =>
+              Boolean(findDaocProcess(await context.processes.list())),
+            logger: options.logger,
+          });
+          waitsForLogout = [...guarded.keys()];
+        }
+      }
+      options.logger?.info("[INI copy] copy finished", {
+        backupId: result.backupId,
+        copied: result.copied.map((entry) => entry.name),
+        failed: result.failed,
+        liveApplied,
+        waitsForLogout,
+      });
+      return {
+        ...result,
+        liveCharacter: live ?? null,
+        liveApplied,
+        waitsForLogout,
+        sourceFromLastLogout: liveIsSource && !liveSaved,
+      };
+    },
+    /** Starts the settings history and shared settings watcher, once. */
+    startIniSettingsWatcher: async () => {
+      if (iniWatcher) return;
+      const paths = await iniPaths();
+      iniWatcher = new IniSettingsWatcher({
+        iniDirectory: paths.iniDirectory,
+        historyDirectory: paths.historyDirectory,
+        groupsFile: paths.groupsFile,
+        serialize: (work) => serializeProfileOperation(work)(),
+        logger: options.logger,
+      });
+      await iniWatcher.start();
+    },
+    listIniHistory: async (character: string) => {
+      const paths = await iniPaths();
+      const current = await readFile(
+        characterIniPath(paths.iniDirectory, character),
+        "utf8",
+      ).catch(() => "");
+      const now = sectionFingerprints(current);
+      const versions = await listIniHistory(paths.historyDirectory, character);
+      return Promise.all(
+        versions.map(async (version) => {
+          const text = await readIniHistoryVersion(
+            paths.historyDirectory,
+            character,
+            version.id,
+          ).catch(() => "");
+          const then = sectionFingerprints(text);
+          const differs = Object.keys({ ...then, ...now }).filter(
+            (key) => then[key] !== now[key] && then[key] !== undefined,
+          );
+          return {
+            ...version,
+            sections: listSectionNames(text),
+            differs: listSectionNames(text).filter((s) =>
+              differs.includes(s.toLowerCase()),
+            ),
+          };
+        }),
+      );
+    },
+    createIniGroup: async (request: {
+      source: string;
+      members: string[];
+      sections: string[];
+      includeNew: boolean;
+      liveCharacter?: string;
+    }) => {
+      const paths = await iniPaths();
+      const members = [request.source, ...request.members];
+      const { groups, group } = addIniGroup(
+        await loadIniGroups(paths.groupsFile),
+        { members, sections: request.sections, includeNew: request.includeNew },
+      );
+      // Start everyone from the source's settings; undoable like any copy.
+      const copy = await handlers.copyIniSettings({
+        source: { kind: "character", name: request.source },
+        sections: request.sections,
+        targets: request.members,
+        liveCharacter: request.liveCharacter,
+      });
+      await saveIniGroups(paths.groupsFile, groups);
+      iniWatcher?.resetGroup(group.id);
+      options.logger?.info("[INI sync] group saved", group);
+      return { group, copy };
+    },
+    removeIniGroup: async (id: string) => {
+      const paths = await iniPaths();
+      const groups = await loadIniGroups(paths.groupsFile);
+      await saveIniGroups(
+        paths.groupsFile,
+        groups.filter((g) => g.id !== id),
+      );
+      iniWatcher?.resetGroup(id);
+      return { removed: groups.some((g) => g.id === id) };
+    },
+    setIniGroupIncludeNew: async (id: string, includeNew: boolean) => {
+      const paths = await iniPaths();
+      const groups = (await loadIniGroups(paths.groupsFile)).map((g) =>
+        g.id === id
+          ? { ...g, includeNew }
+          : includeNew
+            ? { ...g, includeNew: false }
+            : g,
+      );
+      await saveIniGroups(paths.groupsFile, groups);
+      return groups;
+    },
+    removeIniGroupMember: async (id: string, member: string) => {
+      const paths = await iniPaths();
+      const groups = (await loadIniGroups(paths.groupsFile))
+        .map((g) =>
+          g.id === id
+            ? {
+                ...g,
+                members: g.members.filter(
+                  (m) => m.toLowerCase() !== member.toLowerCase(),
+                ),
+              }
+            : g,
+        )
+        .filter((g) => g.members.length >= 2);
+      await saveIniGroups(paths.groupsFile, groups);
+      iniWatcher?.resetGroup(id);
+      return groups;
+    },
+    exportIniShareCode: async (request: {
+      source: IniCopySource;
+      sections: string[];
+      liveCharacter?: string;
+    }) => {
+      const paths = await iniPaths();
+      const live = await liveIniCharacter(request.liveCharacter);
+      if (
+        live &&
+        request.source.kind === "character" &&
+        request.source.name.toLowerCase() === live.toLowerCase() &&
+        options.cefLifecycle?.started
+      ) {
+        try {
+          await options.cefLifecycle.requestProfileIni("save", live);
+        } catch {
+          // Shared as saved at the last logout.
+        }
+      }
+      const { sections } = await readCopySections({
+        ...paths,
+        source: request.source,
+        sections: request.sections,
+      });
+      const from =
+        request.source.kind === "snapshot" ? "preset" : request.source.name;
+      return {
+        code: encodeShareCode({ from, sections }),
+        sections: [...sections.keys()],
+      };
+    },
+    previewIniShareCode: async (code: string) => {
+      const shared = decodeShareCode(code);
+      const text = [...shared.sections.values()].join("\n");
+      return {
+        from: shared.from,
+        sections: [...shared.sections.keys()],
+        fingerprints: sectionFingerprints(text),
+      };
+    },
+    importIniShareCode: async (code: string, displayName: string) => {
+      const paths = await iniPaths();
+      const shared = decodeShareCode(code);
+      return savePanelSnapshotSections({
+        snapshotDirectory: paths.snapshotDirectory,
+        displayName:
+          displayName.trim() ||
+          (shared.from ? `From ${shared.from}` : "Shared settings"),
+        sections: shared.sections,
+      });
+    },
+    undoIniCopy: async (backupId: string, liveCharacter?: string) => {
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      const live = await liveIniCharacter(liveCharacter);
+      const bridge = options.cefLifecycle?.started
+        ? options.cefLifecycle
+        : undefined;
+      if (live) stopCopyGuard(live);
+      let liveSaved = false;
+      if (live && bridge) {
+        try {
+          await bridge.requestProfileIni("save", live);
+          liveSaved = true;
+        } catch {
+          // Restore from the file as it is.
+        }
+      }
+      const restored = await undoIniCopy({
+        iniDirectory,
+        backupDirectory: resolveIniCopyBackupDirectory(context.config.file),
+        backupId,
+      });
+      let liveApplied = false;
+      const restoredLive = live
+        ? restored.some((name) => name.toLowerCase() === live.toLowerCase())
+        : false;
+      if (live && restoredLive && bridge && liveSaved) {
+        try {
+          await bridge.requestProfileIni("reload", live);
+          liveApplied = true;
+        } catch {
+          // Applied at the next login.
+        }
+      }
+      return { restored, liveCharacter: live ?? null, liveApplied };
     },
     snapshotCharacterPanels: async (
       characterName: string,
       sections?: string[],
+      displayName?: string,
+      liveCharacter?: string,
     ) => {
-      const pid = await activeDaocProcessId();
       const config = await context.config.load();
       const iniDirectory = resolveSpecSwapDirectory({
         platform: context.platform,
@@ -638,45 +1076,32 @@ export function createLauncherServiceHandlers(
       );
       let width: number | undefined;
       let height: number | undefined;
+      const live = await liveIniCharacter(liveCharacter);
       const bridge = options.cefLifecycle;
-      if (bridge?.started) {
-        options.logger?.info("[INI panels] saving active character profile", {
-          characterName,
-          pid,
-          iniDirectory,
-        });
-        await bridge.requestProfileIni("save", characterName);
+      if (
+        live &&
+        bridge?.started &&
+        live.toLowerCase() === characterName.trim().toLowerCase()
+      ) {
         try {
+          await bridge.requestProfileIni("save", live);
           const viewport = await bridge.getGameViewport();
           width = viewport.width;
           height = viewport.height;
         } catch {
-          // viewport not critical — omit silently
+          // Saved from the file as it is; the resolution is only a label.
         }
-      } else {
-        // Without the bridge the snapshot is the layout from the character's
-        // last logout, which is still worth having.
-        options.logger?.info(
-          "[INI panels] game bridge not running; snapshotting the INI on disk",
-          { characterName, pid, iniDirectory },
-        );
       }
-      options.logger?.info("[INI panels] writing panel snapshot", {
-        characterName,
-        snapshotDirectory,
-        sections,
-        width,
-        height,
-      });
       const entry = await snapshotCharacterPanels({
         iniDirectory,
         snapshotDirectory,
         characterName,
         sections,
+        displayName,
         width,
         height,
       });
-      options.logger?.info("[INI panels] panel snapshot written", entry);
+      options.logger?.info("[INI panels] preset saved", entry);
       return entry;
     },
     getNewCharacterPanelDefaultStatus: async () => {
@@ -719,124 +1144,6 @@ export function createLauncherServiceHandlers(
         ...viewport,
       });
     },
-    applyPanelSnapshot: async (
-      characterName: string,
-      snapshotName: string,
-      sections?: string[],
-    ) => {
-      const pid = await activeDaocProcessId();
-      const bridge = liveGameBridge("Applying a snapshot");
-      const config = await context.config.load();
-      const iniDirectory = resolveSpecSwapDirectory({
-        platform: context.platform,
-        environment: context.environment,
-        winePrefix: config.uiOptions.linuxWinePrefix,
-      });
-      const snapshotDirectory = resolvePanelSnapshotDirectory(
-        context.config.file,
-      );
-      options.logger?.info("[INI panels] load started", {
-        characterName,
-        snapshotName,
-        pid,
-        iniDirectory,
-        snapshotDirectory,
-      });
-      options.logger?.info("[INI panels] saving target character profile", {
-        characterName,
-      });
-      await bridge.requestProfileIni("save", characterName);
-      options.logger?.info("[INI panels] replacing target INI sections", {
-        characterName,
-        snapshotName,
-        sections,
-      });
-      const deferred = sections?.filter((s) => DEFERRED_SECTIONS.has(s)) ?? [];
-      await bridge.requestProfileIni("reload", characterName);
-      await applyPanelSnapshot({
-        iniDirectory,
-        snapshotDirectory,
-        characterName,
-        snapshotName,
-        sections,
-      });
-      if (deferred.length > 0) {
-        scheduleDeferredApply({
-          characterName,
-          snapshotName,
-          sections: deferred,
-          iniDirectory,
-          snapshotDirectory,
-          logger: options.logger,
-        });
-      }
-      options.logger?.info("[INI panels] requesting live profile reload", {
-        characterName,
-      });
-      await bridge.requestProfileIni("reload", characterName);
-      options.logger?.info("[INI panels] load completed", {
-        characterName,
-        snapshotName,
-      });
-      return { deferred };
-    },
-    applyPanelSnapshotToAllCharacters: async (
-      snapshotName: string,
-      sections?: string[],
-    ) => {
-      await activeDaocProcessId();
-      const bridge = liveGameBridge("Applying a snapshot");
-      const config = await context.config.load();
-      const iniDirectory = resolveSpecSwapDirectory({
-        platform: context.platform,
-        environment: context.environment,
-        winePrefix: config.uiOptions.linuxWinePrefix,
-      });
-      const snapshotDirectory = resolvePanelSnapshotDirectory(
-        context.config.file,
-      );
-      const characters = await listCharactersInIniDirectory(iniDirectory);
-      options.logger?.info("[INI panels] applying snapshot to all characters", {
-        snapshotName,
-        sections,
-        characters,
-      });
-      const activeWindows = context.state.activeWindows ?? [];
-      const deferredFor: string[] = [];
-      for (const characterName of characters) {
-        const isActive = activeWindows.includes(characterName);
-        const deferredSections = isActive
-          ? (sections?.filter((s) => DEFERRED_SECTIONS.has(s)) ?? [])
-          : [];
-        await bridge.requestProfileIni("save", characterName);
-        if (isActive) {
-          await bridge.requestProfileIni("reload", characterName);
-        }
-        await applyPanelSnapshot({
-          iniDirectory,
-          snapshotDirectory,
-          characterName,
-          snapshotName,
-          sections,
-        });
-        if (deferredSections.length > 0) {
-          scheduleDeferredApply({
-            characterName,
-            snapshotName,
-            sections: deferredSections,
-            iniDirectory,
-            snapshotDirectory,
-            logger: options.logger,
-          });
-          deferredFor.push(characterName);
-        }
-      }
-      options.logger?.info("[INI panels] apply-to-all completed", {
-        snapshotName,
-        characters,
-      });
-      return { deferredFor };
-    },
     watchChatLogForItem: (file: string, signal?: AbortSignal) =>
       context.chatLog.watch(file, { signal }),
     cancelChatLogWatch: () => context.chatLog.cancel(),
@@ -871,9 +1178,18 @@ export function createLauncherServiceHandlers(
     ...handlers,
     handleLiveSpecSwap: serializeProfileOperation(handlers.handleLiveSpecSwap),
     handleSpecSwapIni: serializeProfileOperation(handlers.handleSpecSwapIni),
-    listCharacterIniSections: serializeProfileOperation(
-      handlers.listCharacterIniSections,
+    getIniCopyState: serializeProfileOperation(handlers.getIniCopyState),
+    copyIniSettings: serializeProfileOperation(handlers.copyIniSettings),
+    undoIniCopy: serializeProfileOperation(handlers.undoIniCopy),
+    createIniGroup: serializeProfileOperation(handlers.createIniGroup),
+    removeIniGroup: serializeProfileOperation(handlers.removeIniGroup),
+    removeIniGroupMember: serializeProfileOperation(
+      handlers.removeIniGroupMember,
     ),
+    setIniGroupIncludeNew: serializeProfileOperation(
+      handlers.setIniGroupIncludeNew,
+    ),
+    importIniShareCode: serializeProfileOperation(handlers.importIniShareCode),
     readGameKeyboard: serializeProfileOperation(handlers.readGameKeyboard),
     writeGameKeyboard: serializeProfileOperation(handlers.writeGameKeyboard),
     snapshotCharacterPanels: serializeProfileOperation(
@@ -881,10 +1197,6 @@ export function createLauncherServiceHandlers(
     ),
     saveNewCharacterPanelDefault: serializeProfileOperation(
       handlers.saveNewCharacterPanelDefault,
-    ),
-    applyPanelSnapshot: serializeProfileOperation(handlers.applyPanelSnapshot),
-    applyPanelSnapshotToAllCharacters: serializeProfileOperation(
-      handlers.applyPanelSnapshotToAllCharacters,
     ),
   };
 }

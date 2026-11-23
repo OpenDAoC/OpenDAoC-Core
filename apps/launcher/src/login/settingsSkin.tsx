@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { SettingsSelectField } from "../settings/selectField";
 import type {
   SettingsColorInputProps,
+  SettingsTextInputProps,
   SettingsNumberInputProps,
   SettingsSelectProps,
   SettingRowProps,
@@ -223,6 +224,26 @@ function NumberInput({
   );
 }
 
+function TextInput({
+  value,
+  ariaLabel,
+  placeholder,
+  onChange,
+  className,
+}: SettingsTextInputProps) {
+  return (
+    <input
+      type="text"
+      spellCheck={false}
+      className={`settings-field ${className ?? ""}`}
+      value={value}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
+
 function ColorInput({
   value,
   ariaLabel,
@@ -253,4 +274,5 @@ export const LAUNCHER_SETTINGS_SKIN: SettingsSkin = {
   Select,
   NumberInput,
   ColorInput,
+  TextInput,
 };

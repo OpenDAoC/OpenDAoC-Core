@@ -52,6 +52,8 @@ test(
     // Use the real native-command queue, replacing only the external executable.
     const lifecycle = Object.create(CefLifecycle.prototype);
     lifecycle.profileIniQueue = Promise.resolve();
+    // The game was launched with BTUI inside DAoC, so the bridge is up.
+    Object.defineProperty(lifecycle, "started", { get: () => true });
     lifecycle.applyProfileIni = async (operation: string) => {
       if (operation === "save") {
         saveStarted();
@@ -89,7 +91,7 @@ test(
       swapId: "a".repeat(32),
     };
     await handlers.handleLiveSpecSwap(request, "prepare");
-    const layoutRead = handlers.listCharacterIniSections("Tester");
+    const layoutRead = handlers.getIniCopyState("Tester");
     await started;
     const reload = handlers.handleLiveSpecSwap(request, "reload");
     // Before the fix the reload reaches the native queue while the save is still
@@ -389,10 +391,33 @@ test("panel snapshots read the INI on disk when the game bridge is not running",
     "[Panels]\r\nMain=1\n",
   );
 
-  // Applying has to reach the logged-in client, so it says what to change.
-  await assert.rejects(
-    handlers.applyPanelSnapshot("Tester", entry.name, ["Panels"]),
-    /BTUI location to "Inside DAoC"/,
+  // Copying works from the files alone: the logged-in target is written now
+  // and its copied sections are guarded until the game exits.
+  await writeFile(
+    path.join(iniDirectory, "Scout-5.ini"),
+    "[Panels]\r\nMain=2\r\n[Quickbar]\r\nHotkey_0=scout\r\n",
+  );
+  const copied = await handlers.copyIniSettings({
+    source: { kind: "character", name: "Scout" },
+    sections: ["Panels"],
+    targets: ["Tester"],
+    liveCharacter: "Tester",
+  });
+  assert.deepEqual(
+    copied.copied.map((c) => c.name),
+    ["Tester"],
+  );
+  assert.equal(copied.liveApplied, false);
+  assert.deepEqual(copied.waitsForLogout, ["Panels"]);
+  assert.match(
+    await readFile(path.join(iniDirectory, "Tester-5.ini"), "utf8"),
+    /\[Panels\]\r\nMain=2\r\n\[Quickbar\]\r\nHotkey_0=spec-one-spell/,
+  );
+  const undone = await handlers.undoIniCopy(copied.backupId, "Tester");
+  assert.deepEqual(undone.restored, ["Tester"]);
+  assert.equal(
+    await readFile(path.join(iniDirectory, "Tester-5.ini"), "utf8"),
+    spec1,
   );
 });
 

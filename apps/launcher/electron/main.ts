@@ -59,6 +59,7 @@ import {
   type CefWindowManifest,
   type ClientOperationProgress,
   type LiveClientVerificationProgress,
+  type IniCopySource,
 } from "../node-src/services/index.ts";
 import {
   createLauncherServiceContext,
@@ -867,6 +868,13 @@ async function registerServiceCommands(): Promise<void> {
       hashes: { hashText: blake3Text, keyedHashText: keyedBlake3Text },
     },
   });
+  // Settings history and shared settings run for as long as the launcher
+  // does, so a UI the game reset can be put back even if nobody was looking.
+  void handlers
+    .startIniSettingsWatcher()
+    .catch((error: unknown) =>
+      console.error("[INI sync] watcher did not start", error),
+    );
   let cefRecovery: Promise<void> | undefined;
   let cefShutdown: Promise<void> | undefined;
   const recoverCefForRunningGame = (): Promise<void> => {
@@ -1249,28 +1257,132 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("set_game_keyboard", (args) =>
     handlers.writeGameKeyboard(args.keyboard),
   );
-  registerCommand("list_character_ini_sections", (args) =>
-    handlers.listCharacterIniSections(
-      typeof args.characterName === "string" ? args.characterName : "",
-    ),
-  );
-  registerCommand("list_characters_in_ini_directory", () =>
-    handlers.listCharactersInIniDirectory(),
-  );
   registerCommand("snapshot_character_panels", (args) =>
     handlers.snapshotCharacterPanels(
       typeof args.characterName === "string" ? args.characterName : "",
       Array.isArray(args.sections)
         ? args.sections.filter((s): s is string => typeof s === "string")
         : undefined,
+      typeof args.displayName === "string" ? args.displayName : undefined,
+      typeof args.liveCharacter === "string" ? args.liveCharacter : undefined,
     ),
   );
-  registerCommand("apply_panel_snapshot_to_all", (args) =>
-    handlers.applyPanelSnapshotToAllCharacters(
-      typeof args.snapshotName === "string" ? args.snapshotName : "",
-      Array.isArray(args.sections)
+  registerCommand("get_ini_copy_state", (args) =>
+    handlers.getIniCopyState(
+      typeof args.liveCharacter === "string" ? args.liveCharacter : undefined,
+    ),
+  );
+  registerCommand("copy_ini_settings", (args) => {
+    const source = args.source as {
+      kind?: unknown;
+      name?: unknown;
+      version?: unknown;
+    } | null;
+    if (
+      !source ||
+      (source.kind !== "character" &&
+        source.kind !== "snapshot" &&
+        source.kind !== "history") ||
+      typeof source.name !== "string" ||
+      (source.kind === "history" && typeof source.version !== "string")
+    )
+      throw new Error("Choose what to copy from.");
+    const strings = (value: unknown) =>
+      Array.isArray(value)
+        ? value.filter((s): s is string => typeof s === "string")
+        : [];
+    return handlers.copyIniSettings({
+      source:
+        source.kind === "history"
+          ? {
+              kind: "history",
+              name: source.name,
+              version: String(source.version),
+            }
+          : { kind: source.kind, name: source.name },
+      sections: strings(args.sections),
+      targets: strings(args.targets),
+      liveCharacter:
+        typeof args.liveCharacter === "string" ? args.liveCharacter : undefined,
+    });
+  });
+  registerCommand("undo_ini_copy", (args) =>
+    handlers.undoIniCopy(
+      typeof args.backupId === "string" ? args.backupId : "",
+      typeof args.liveCharacter === "string" ? args.liveCharacter : undefined,
+    ),
+  );
+  registerCommand("list_ini_history", (args) =>
+    handlers.listIniHistory(
+      typeof args.character === "string" ? args.character : "",
+    ),
+  );
+  registerCommand("create_ini_group", (args) => {
+    const strings = (value: unknown) =>
+      Array.isArray(value)
+        ? value.filter((s): s is string => typeof s === "string")
+        : [];
+    return handlers.createIniGroup({
+      source: typeof args.source === "string" ? args.source : "",
+      members: strings(args.members),
+      sections: strings(args.sections),
+      includeNew: args.includeNew === true,
+      liveCharacter:
+        typeof args.liveCharacter === "string" ? args.liveCharacter : undefined,
+    });
+  });
+  registerCommand("remove_ini_group", (args) =>
+    handlers.removeIniGroup(typeof args.id === "string" ? args.id : ""),
+  );
+  registerCommand("remove_ini_group_member", (args) =>
+    handlers.removeIniGroupMember(
+      typeof args.id === "string" ? args.id : "",
+      typeof args.member === "string" ? args.member : "",
+    ),
+  );
+  registerCommand("set_ini_group_include_new", (args) =>
+    handlers.setIniGroupIncludeNew(
+      typeof args.id === "string" ? args.id : "",
+      args.includeNew === true,
+    ),
+  );
+  registerCommand("export_ini_share_code", (args) => {
+    const source = args.source as {
+      kind?: unknown;
+      name?: unknown;
+      version?: unknown;
+    } | null;
+    if (!source || typeof source.name !== "string")
+      throw new Error("Choose what to share.");
+    const parsed: IniCopySource | null =
+      source.kind === "character" || source.kind === "snapshot"
+        ? { kind: source.kind, name: source.name }
+        : source.kind === "history" && typeof source.version === "string"
+          ? {
+              kind: "history" as const,
+              name: source.name,
+              version: source.version,
+            }
+          : null;
+    if (!parsed) throw new Error("Choose what to share.");
+    return handlers.exportIniShareCode({
+      source: parsed,
+      sections: Array.isArray(args.sections)
         ? args.sections.filter((s): s is string => typeof s === "string")
-        : undefined,
+        : [],
+      liveCharacter:
+        typeof args.liveCharacter === "string" ? args.liveCharacter : undefined,
+    });
+  });
+  registerCommand("preview_ini_share_code", (args) =>
+    handlers.previewIniShareCode(
+      typeof args.code === "string" ? args.code : "",
+    ),
+  );
+  registerCommand("import_ini_share_code", (args) =>
+    handlers.importIniShareCode(
+      typeof args.code === "string" ? args.code : "",
+      typeof args.displayName === "string" ? args.displayName : "",
     ),
   );
   registerCommand("get_new_character_panel_default_status", () =>
@@ -1283,15 +1395,6 @@ async function registerServiceCommands(): Promise<void> {
   );
   registerCommand("restore_new_character_panel_default", () =>
     handlers.restoreNewCharacterPanelDefault(),
-  );
-  registerCommand("apply_panel_snapshot", (args) =>
-    handlers.applyPanelSnapshot(
-      typeof args.characterName === "string" ? args.characterName : "",
-      typeof args.snapshotName === "string" ? args.snapshotName : "",
-      Array.isArray(args.sections)
-        ? args.sections.filter((s): s is string => typeof s === "string")
-        : undefined,
-    ),
   );
   registerCommand("cancel_chat_log_watch", () => handlers.cancelChatLogWatch());
   registerCommand("watch_chat_log_for_item", (args) => {
