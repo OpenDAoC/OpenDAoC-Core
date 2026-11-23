@@ -1380,6 +1380,7 @@ namespace DOL.GS
             MarkLooted(player);
             player.Out.SendMessage($"You take {item.GetName(1, false)} from the chest.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item));
+            DOL.GS.Tips.TipTriggers.OnChestLooted(player);
             int veilDust = VeilDustLootGen.GiveChestReward(player, SourceMobLevel);
             AuditLogService.Record(player, AuditLogService.LootChestOpened, new
             {

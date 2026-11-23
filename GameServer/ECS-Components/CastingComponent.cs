@@ -449,6 +449,10 @@ namespace DOL.GS
                 {
                     foreach (GamePlayer player in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                         player.Out.SendInterruptAnimation(Owner);
+
+                    // Interrupted mid-cast by an attack, not by moving.
+                    if (!moving && Owner is GamePlayer)
+                        DOL.GS.Tips.TipTriggers.OnCastInterrupted(Owner);
                 }
 
                 // Only send a spell cancel message if we're not cancelling a focus spell (already handled by `CancelFocusSpells`).

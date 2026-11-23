@@ -449,6 +449,7 @@ namespace DOL.GS
                         if (player is BTPlayer btPlayer)
                         {
                             btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item));
+                            DOL.GS.Tips.TipTriggers.OnChestLooted(btPlayer);
                         }
                     }
                     else

@@ -359,6 +359,9 @@ namespace DOL.GS
                 worldItem.RemoveFromWorld();
 
             BroadcastOpen(session);
+            foreach (BTPlayer participant in players)
+                DOL.GS.Tips.TipTriggers.OnLootRollStarted(participant);
+
             string howToRoll = mode == LootRollMode.NeedGreed
                 ? "Use /lootroll need #, /lootroll greed #, or /lootroll pass # if the BTUI window is unavailable."
                 : "Use /lootroll roll # or /lootroll pass # if the BTUI window is unavailable.";

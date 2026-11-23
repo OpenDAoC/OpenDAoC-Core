@@ -1,6 +1,7 @@
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Tips;
 
 namespace DOL.GS.Commands
 {
@@ -9,8 +10,11 @@ namespace DOL.GS.Commands
         new[] { "&tip","&bttip", "&bttips" },
         ePrivLevel.Player,
         "Controls in-game tips.",
+        "/tips - Browse all tips",
         "/tips on - Enable tips",
-        "/tips off - Disable tips",
+        "/tips off - Disable all tips (none pop up on actions or horse routes)",
+        "/tips reset - Show tips your account has already seen again",
+        "/tips status - How many tips your account has seen, and any waiting to show",
         "/tips veteran - Toggle tips between veteran DAoC players and new players (account wide). Veteran players will not see new player tips.")]
     public class TipsCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -25,7 +29,7 @@ namespace DOL.GS.Commands
             if (args.Length < 2)
             {
                 DisplayHelp(client);
-                SendTipWindow(client.Player, tipId: -1);
+                SendTipWindow(client.Player, tipId: -1, TipWindowMode.Browse);
                 return;
             }
 
@@ -37,6 +41,19 @@ namespace DOL.GS.Commands
 
                 case "off":
                     SetTipsEnabled(client.Player, tipsEnabled: false);
+                    break;
+
+                case "status":
+                    int[] seen = TipService.GetSeen(client.Account);
+                    int[] pending = TipService.GetPending(client.Account);
+                    client.Player.Out.SendMessage(
+                        $"Tips are {(client.Account.HideTips ? "off" : "on")}. Seen {seen.Length} of {TipCatalog.Tips.Count}: {(seen.Length > 0 ? string.Join(", ", seen) : "none")}. Waiting: {(pending.Length > 0 ? string.Join(", ", pending) : "none")}.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    break;
+
+                case "reset":
+                    TipService.ResetSeen(client.Account);
+                    client.Player.Out.SendMessage("Tips you have already seen will show again when they come up.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     break;
 
                 case "veteran":
@@ -58,7 +75,8 @@ namespace DOL.GS.Commands
 
         private void DisplayHelp(GameClient client)
         {
-            client.Out.SendMessage("Use '/tips on' or '/tips off' to enable or disable automatic in-game tips.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("Tips pop up once per account when you first do something they are about, and while riding a horse route.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("Use '/tips off' to turn all of them off, '/tips on' to turn them back on, and '/tips reset' to see them again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("Use '/tips veteran' to toggle off newbie tips (account wide). Veteran players will not see new player tips.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
@@ -69,6 +87,9 @@ namespace DOL.GS.Commands
 
             player.HideTips = !tipsEnabled;
             GameServer.Database.SaveObject(player.Client.Account);
+
+            if (!tipsEnabled)
+                TipService.ClearPending(player.Client.Account);
             player.Out.SendMessage(
                 tipsEnabled ? "Tips are now enabled." : "Tips are now disabled.",
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -103,10 +124,14 @@ namespace DOL.GS.Commands
 
             account.HideTips = !tipsEnabled;
             GameServer.Database.SaveObject(account);
+
+            if (!tipsEnabled)
+                TipService.ClearPending(account);
+
             return true;
         }
 
-        public static void SendTipWindow(GamePlayer gamePlayer, int tipId)
+        public static void SendTipWindow(GamePlayer gamePlayer, int tipId, TipWindowMode mode)
         {
             if (gamePlayer is not BTPlayer player)
                 return;
@@ -124,7 +149,13 @@ namespace DOL.GS.Commands
                 TipID = tipId,
             };
 
-            BlackthornWebSocket.PushOpenWindow(token, dto, extraData: new { dto.TipID });
+            // Browse mode puts the tips this account has not seen yet first.
+            BlackthornWebSocket.PushOpenWindow(token, dto, extraData: new
+            {
+                dto.TipID,
+                Mode = mode == TipWindowMode.Single ? "single" : "browse",
+                SeenTipIDs = mode == TipWindowMode.Browse ? TipService.GetSeen(player.Client.Account) : System.Array.Empty<int>(),
+            });
         }
     }
 }

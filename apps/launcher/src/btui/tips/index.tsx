@@ -13,64 +13,22 @@ import { BTTextButton, BTTooltip } from "../design-system";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
-import { PlayerInfo } from "../api/player";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { toggleTips } from "../api/tips";
 import { readWindowExtraData } from "../windowExtraData";
-import tipData from "../../data/tip_data.json";
+import {
+  buildTips,
+  getTipSignature,
+  parseTipRequest,
+  type Tip,
+  type TipRequest,
+} from "./buildTips";
 
 const SIZE = {
   Width: 563,
   Height: 203,
-};
-
-interface Tip {
-  Title: string;
-  Description: string;
-  // Classes this tip applies to. Empty or containing 0 means "all classes".
-  ClassID: number[];
-  PlayerMinLevel: number;
-  PlayerMaxLevel: number;
-  PlayerMinRealmRank: number;
-  PlayerMaxRealmRank: number;
-  TipID: number;
-  IsNewbieTip: boolean;
-  // Optional — when set the "Go To Feature" button opens the related window.
-  CanOpenUI?: boolean;
-  // Optional — when set the "View Wiki" button opens this URL.
-  WikiURL?: string;
-}
-
-const TIPS = tipData as Tip[];
-
-// DAoC realm rank is derived from the realm level (10 realm levels per rank).
-const getRealmRank = (info?: PlayerInfo) =>
-  Math.floor((info?.realmLevel ?? 0) / 10) + 1;
-
-// The only inputs that affect which tips are shown and in what order. PlayerInfo
-// is pushed frequently with these fields unchanged, so we compare this signature
-// to avoid reshuffling when nothing tip-relevant actually changed.
-const getTipSignature = (
-  info: PlayerInfo | undefined,
-  requestedTipId: number | undefined,
-) =>
-  [
-    info?.level ?? 0,
-    info?.classId ?? 0,
-    getRealmRank(info),
-    info?.isVeteran ?? false,
-    requestedTipId ?? "",
-  ].join("|");
-
-const shuffle = <T,>(items: T[]): T[] => {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 };
 
 // Some features are configured in the launcher itself rather than in a BTUI
@@ -155,66 +113,8 @@ const openTipFeature = (tip: Tip) => {
   }
 };
 
-// Builds the ordered, randomized tip list for the given player.
-//  - Only eligible tips are included, based on the player's level, realm rank,
-//    and class.
-//  - Veterans never see newbie tips — they only get veteran tips.
-//  - Everyone else gets all eligible tips shuffled.
-//  - When the server requests a specific TipID it is pulled to the front so the
-//    window opens on it (even if it wouldn't otherwise qualify).
-function buildTips(
-  playerInfo: PlayerInfo | undefined,
-  requestedTipId: number | undefined,
-): Tip[] {
-  const level = playerInfo?.level ?? 0;
-  const classId = playerInfo?.classId ?? 0;
-  const realmRank = getRealmRank(playerInfo);
-  const isVeteran = playerInfo?.isVeteran ?? false;
-
-  const classRelevant = (tip: Tip) =>
-    tip.ClassID.length === 0 ||
-    tip.ClassID.includes(0) ||
-    tip.ClassID.includes(classId);
-
-  const meetsRequirements = (tip: Tip) =>
-    level >= tip.PlayerMinLevel &&
-    realmRank >= tip.PlayerMinRealmRank &&
-    (tip.PlayerMaxLevel === 0 || level <= tip.PlayerMaxLevel) &&
-    (tip.PlayerMaxRealmRank === 0 || realmRank <= tip.PlayerMaxRealmRank);
-
-  const hasDescription = (tip: Tip) =>
-    (tip.Description ?? "").trim().length > 0;
-
-  const eligible = TIPS.filter(
-    (tip) =>
-      hasDescription(tip) && classRelevant(tip) && meetsRequirements(tip),
-  );
-
-  const veteranTips = eligible.filter((tip) => !tip.IsNewbieTip);
-  const combined = isVeteran ? shuffle(veteranTips) : shuffle(eligible);
-
-  if (requestedTipId !== undefined) {
-    const requested = TIPS.find((tip) => tip.TipID === requestedTipId);
-    if (requested) {
-      return [
-        requested,
-        ...combined.filter((tip) => tip.TipID !== requestedTipId),
-      ];
-    }
-  }
-
-  return combined;
-}
-
-// Normalizes a requested TipID from an extra-data payload. The server uses -1
-// to mean "no specific tip", which we treat as undefined.
-function parseRequestedTipId(source: any): number | undefined {
-  const id = source?.tipId ?? source?.TipID ?? source?.tipID;
-  return typeof id === "number" && id !== -1 ? id : undefined;
-}
-
-function readRequestedTipId(): number | undefined {
-  return parseRequestedTipId(readWindowExtraData());
+function readTipRequest(): TipRequest {
+  return parseTipRequest(readWindowExtraData());
 }
 
 // Rust targets btui-window-hidden at the hidden window's label, but a listener
@@ -244,14 +144,16 @@ function TipsWindow() {
     }
   });
 
-  const [requestedTipId, setRequestedTipId] = useState<number | undefined>(() =>
-    readRequestedTipId(),
-  );
+  const [request, setRequest] = useState<TipRequest>(() => readTipRequest());
+  // A new request from the server (a tip the player just triggered) replaces
+  // the list even while the window is open: that tip is why it opened.
+  const requestChangedRef = useRef(false);
 
   useEffect(() => {
     const applyExtraData = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      setRequestedTipId(parseRequestedTipId(detail));
+      requestChangedRef.current = true;
+      setRequest(parseTipRequest(detail));
     };
     window.addEventListener("btui-window-extra-data", applyExtraData);
     return () =>
@@ -272,10 +174,10 @@ function TipsWindow() {
   // because the signature is updated as soon as the first rebuild happens.
   const rebuildTipsIfChanged = () => {
     if (!playerInfo) return; // wait until we have player info to filter on
-    const signature = getTipSignature(playerInfo, requestedTipId);
+    const signature = getTipSignature(playerInfo, request);
     if (signature === builtSignatureRef.current) return;
     builtSignatureRef.current = signature;
-    setTips(buildTips(playerInfo, requestedTipId));
+    setTips(buildTips(playerInfo, request));
     setCurrentIndex(0);
   };
 
@@ -293,11 +195,16 @@ function TipsWindow() {
   // changes immediately IF the window is currently hidden (invisible, so no
   // flash). This also covers data that changes while the window sits closed.
   useEffect(() => {
-    if (builtSignatureRef.current === null || isHiddenRef.current) {
+    if (
+      builtSignatureRef.current === null ||
+      isHiddenRef.current ||
+      requestChangedRef.current
+    ) {
+      requestChangedRef.current = false;
       rebuildTipsIfChanged();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playerInfo, requestedTipId]);
+  }, [playerInfo, request]);
 
   // Reshuffle when the window is hidden rather than when it reopens. Rust shows
   // the OS window slightly before it emits force_show, so rebuilding on open
@@ -336,11 +243,28 @@ function TipsWindow() {
 
   const currentTip = tips[currentIndex];
 
+  // A single triggered tip can still lead on to the rest: Next switches to
+  // browsing with this tip kept first, so Previous comes back to it.
+  const isSingle = request.mode === "single";
   const canGoPrev = currentIndex > 0;
-  const canGoNext = currentIndex < tips.length - 1;
+  const canGoNext = isSingle || currentIndex < tips.length - 1;
 
   const goPrev = () => canGoPrev && setCurrentIndex((i) => i - 1);
-  const goNext = () => canGoNext && setCurrentIndex((i) => i + 1);
+  const goNext = () => {
+    if (isSingle && playerInfo) {
+      const browse: TipRequest = { ...request, mode: "browse" };
+      const rest = buildTips(playerInfo, browse);
+      builtSignatureRef.current = getTipSignature(playerInfo, browse);
+      setRequest(browse);
+      const list = currentTip
+        ? [currentTip, ...rest.filter((tip) => tip.TipID !== currentTip.TipID)]
+        : rest;
+      setTips(list);
+      setCurrentIndex(list.length > 1 ? 1 : 0);
+      return;
+    }
+    if (canGoNext) setCurrentIndex((i) => i + 1);
+  };
 
   const onViewWiki = () => {
     if (!currentTip?.WikiURL) return;
@@ -432,7 +356,7 @@ function TipsWindow() {
         )}
 
         {/* Auto-show toggle, pinned to the bottom-left corner */}
-        <BTTooltip tooltip="Tips are shown when logging in and when starting a horse route. You can change this with the /tip command as well.">
+        <BTTooltip tooltip="Each tip shows once per account, the first time you do something it is about, and tips also show while you ride a horse route. Unticking this (or /tips off) turns them all off.">
           <div className="absolute bottom-[2px] left-[6px]">
             <DAoCCheckbox
               checked={tipsEnabled}

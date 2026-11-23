@@ -242,7 +242,7 @@ namespace DOL.GS
 			new MountHorseAction(player, mount).Start(400);
 			new GroupLeaderFlightAction(player, mount).Start(1200);
 			if (!player.HideTips)
-			    TipsCommandHandler.SendTipWindow(player, -1);
+			    TipsCommandHandler.SendTipWindow(player, -1, DOL.GS.Tips.TipWindowMode.Browse);
 		}
 
 
@@ -421,7 +421,7 @@ namespace DOL.GS
 						new MountHorseAction(player, mount).Start(400);
 						new HorseRideAction(mount).Start(4000);
 						if (!player.HideTips)
-						    TipsCommandHandler.SendTipWindow(player, -1);
+						    TipsCommandHandler.SendTipWindow(player, -1, DOL.GS.Tips.TipWindowMode.Browse);
 						return true;
 					}
 				}

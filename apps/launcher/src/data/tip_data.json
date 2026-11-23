@@ -15,7 +15,7 @@
   {
     "Title": "Crafting",
     "Description": "Craft weapons, armor, and more through Blackthorn's streamlined /craft window. Crafting ties into salvage, experience, and realm honor, rewarding you as you progress.",
-    "ClassID": [1, 4, 7],
+    "ClassID": [0],
     "PlayerMinLevel": 5,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -938,7 +938,7 @@
   {
     "Title": "Armsman",
     "Description": "Albion's quintessential heavy tank. Armsmen wear the heaviest armor, master polearms and every weapon line, and excel at holding aggro, peeling for casters, and grinding foes down through sheer survivability.",
-    "ClassID": [14],
+    "ClassID": [2],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -951,7 +951,7 @@
   {
     "Title": "Paladin",
     "Description": "A plate-wearing holy knight who buffs the group with chants, heals, and can resurrect allies in emergencies. Paladins are durable front-line tanks that shine at guarding and sustaining their group.",
-    "ClassID": [14],
+    "ClassID": [1],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -964,7 +964,7 @@
   {
     "Title": "Reaver",
     "Description": "A hybrid fighter wielding flexible weapons and Soulrending damage-over-time procs. Reavers combine solid toughness with debuffs and a signature point-blank AoE, making them dangerous solo duelists.",
-    "ClassID": [14],
+    "ClassID": [19],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -977,7 +977,7 @@
   {
     "Title": "Mercenary",
     "Description": "A dual-wielding light tank built for raw melee pressure. Mercenaries deal fast, sustained damage, can guard allies with a shield, and are prized for tearing through an enemy's backline.",
-    "ClassID": [14],
+    "ClassID": [11],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -990,7 +990,7 @@
   {
     "Title": "Cleric",
     "Description": "Albion's primary healer, providing powerful single-target and group heals, resurrections, and stat buffs. Clerics can also smite enemies and are essential to nearly every group and RvR force.",
-    "ClassID": [16],
+    "ClassID": [6],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1003,7 +1003,7 @@
   {
     "Title": "Friar",
     "Description": "A staff-wielding healer-fighter with strong self-buffs, evade, and respectable melee. Friars are famously tough solo, blending heals and enhancement magic with quarterstaff combat.",
-    "ClassID": [16],
+    "ClassID": [10],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1016,7 +1016,7 @@
   {
     "Title": "Infiltrator",
     "Description": "Albion's assassin: a stealthed dual-wield rogue using poisons, critical strikes, and evade to ambush and eliminate targets before they can react.",
-    "ClassID": [17],
+    "ClassID": [9],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1029,7 +1029,7 @@
   {
     "Title": "Minstrel",
     "Description": "A stealthing support rogue who provides group speed, mesmerize, and pet charm through songs. Minstrels are versatile skirmishers prized for their movement speed and utility.",
-    "ClassID": [17],
+    "ClassID": [4],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1042,7 +1042,7 @@
   {
     "Title": "Scout",
     "Description": "Albion's archer: a stealthing bowman with a shield for defense, picking off enemies from range and holding chokepoints in RvR.",
-    "ClassID": [17],
+    "ClassID": [3],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1055,7 +1055,7 @@
   {
     "Title": "Cabalist",
     "Description": "A matter and body mage who commands a spirit pet, damage-over-time spells, and stat debuffs. Cabalists whittle enemies down and make strong solo attrition casters.",
-    "ClassID": [18],
+    "ClassID": [13],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1068,7 +1068,7 @@
   {
     "Title": "Necromancer",
     "Description": "A pet-controlling caster who plays through a powerful undead servant while in shade form. Necromancers deal heavy damage-over-time and can tank through their pet, excelling at PvE and solo play.",
-    "ClassID": [20],
+    "ClassID": [12],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1081,7 +1081,7 @@
   {
     "Title": "Sorcerer",
     "Description": "A mind mage and Albion's key crowd-control caster, wielding mesmerize, a powerful pet, damage, and body debuffs. Sorcerers are pivotal for locking down enemy groups in RvR.",
-    "ClassID": [18],
+    "ClassID": [8],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1094,7 +1094,7 @@
   {
     "Title": "Theurgist",
     "Description": "A pet-summoning elementalist who floods the field with air, earth, and ice minions. Theurgists specialize in disposable pets, powerful snares, and area control in RvR.",
-    "ClassID": [15],
+    "ClassID": [5],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1107,7 +1107,7 @@
   {
     "Title": "Wizard",
     "Description": "Wizards excel at dealing devastating ranged magical damage but have limited defenses. Keep your distance, control the battlefield with crowd control spells, and use terrain to avoid being overwhelmed.",
-    "ClassID": [15],
+    "ClassID": [7],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1120,7 +1120,7 @@
   {
     "Title": "Warrior",
     "Description": "Midgard's premier heavy tank. Warriors wear the heaviest armor, master shields and weapon lines, and are unmatched at peeling for and protecting allies in the thick of battle.",
-    "ClassID": [35],
+    "ClassID": [22],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1133,7 +1133,7 @@
   {
     "Title": "Thane",
     "Description": "A hybrid warrior blessed with lightning spells and shield use. Thanes combine solid melee and guarding with ranged bolts and a point-blank AoE for burst.",
-    "ClassID": [35],
+    "ClassID": [21],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1146,7 +1146,7 @@
   {
     "Title": "Skald",
     "Description": "Midgard's battle-singer, granting group speed and buffs through songs while fighting in melee. Skalds are durable, self-sufficient hybrids valued for mobility and utility.",
-    "ClassID": [35],
+    "ClassID": [24],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1159,7 +1159,7 @@
   {
     "Title": "Berserker",
     "Description": "A frenzied Left Axe warrior who unleashes blistering dual-wield damage and can enter a bear-form frenzy. Berserkers trade defense for some of Midgard's highest melee output.",
-    "ClassID": [35],
+    "ClassID": [31],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1172,7 +1172,7 @@
   {
     "Title": "Savage",
     "Description": "A barehanded fighter who sacrifices health for extreme attack speed through self-buffs. Savages excel at fast, relentless melee pressure.",
-    "ClassID": [35],
+    "ClassID": [32],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1185,7 +1185,7 @@
   {
     "Title": "Shadowblade",
     "Description": "Midgard's assassin: a stealthed Left Axe rogue using poisons and critical strikes to ambush and quickly eliminate targets.",
-    "ClassID": [38],
+    "ClassID": [23],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1198,7 +1198,7 @@
   {
     "Title": "Hunter",
     "Description": "Midgard's archer: a stealthing bowman with a spear, self-buffs, and a summoned pet, striking from range and holding ground in RvR.",
-    "ClassID": [38],
+    "ClassID": [25],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1211,7 +1211,7 @@
   {
     "Title": "Healer",
     "Description": "Midgard's primary healer and crowd-controller, providing heals, resurrection, stat buffs, and mesmerize. Healers are essential to every group and RvR force.",
-    "ClassID": [37],
+    "ClassID": [26],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1224,7 +1224,7 @@
   {
     "Title": "Shaman",
     "Description": "A support caster providing endurance, damage-over-time, disease, and buffs. Shamans keep groups running and debuff enemies to soften them up.",
-    "ClassID": [37],
+    "ClassID": [28],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1237,7 +1237,7 @@
   {
     "Title": "Runemaster",
     "Description": "A damage-focused rune caster with strong direct and area magic, plus bolts and a spirit pet. Runemasters are one of Midgard's premier nuking casters.",
-    "ClassID": [36],
+    "ClassID": [29],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1250,7 +1250,7 @@
   {
     "Title": "Spiritmaster",
     "Description": "A caster who commands spirit pets and hurls suppression damage. Spiritmasters bring pets, damage-over-time, and interrupt-heavy pressure.",
-    "ClassID": [36],
+    "ClassID": [27],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1263,7 +1263,7 @@
   {
     "Title": "Bonedancer",
     "Description": "A necromantic pet class who summons a commander and a horde of bone minions. Bonedancers overwhelm foes with pet swarms and damage-over-time.",
-    "ClassID": [36],
+    "ClassID": [30],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1276,7 +1276,7 @@
   {
     "Title": "Hero",
     "Description": "Hibernia's heavy tank. Heroes wear the strongest armor, master large weapons, spears, and shields, and anchor groups with guarding and durability.",
-    "ClassID": [52],
+    "ClassID": [44],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1289,7 +1289,7 @@
   {
     "Title": "Champion",
     "Description": "A hybrid fighter blending strong melee with utility magic and shield use. Champions are versatile, durable front-liners with self-buffs and light casting.",
-    "ClassID": [52],
+    "ClassID": [45],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1302,7 +1302,7 @@
   {
     "Title": "Blademaster",
     "Description": "A Celtic Dual light tank who unloads fast dual-wield damage and can guard with a shield. Blademasters are relentless melee pressure with high evade.",
-    "ClassID": [52],
+    "ClassID": [43],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1315,7 +1315,7 @@
   {
     "Title": "Warden",
     "Description": "A shield-and-blade support fighter who provides group regeneration chants and can guard allies. Wardens are tough, sustaining front-liners.",
-    "ClassID": [53],
+    "ClassID": [46],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1328,7 +1328,7 @@
   {
     "Title": "Druid",
     "Description": "Hibernia's primary healer, offering heals, resurrection, buffs, and a nature pet. Druids are core to every group and RvR force.",
-    "ClassID": [53],
+    "ClassID": [47],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1341,7 +1341,7 @@
   {
     "Title": "Bard",
     "Description": "Hibernia's battle-singer and crowd-controller, providing group speed, mesmerize, and regeneration through songs. Bards are prized for mobility and CC.",
-    "ClassID": [53],
+    "ClassID": [48],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1354,7 +1354,7 @@
   {
     "Title": "Animist",
     "Description": "A forester caster who plants stationary turret pets to control zones and dungeons. Animists excel at defensive, pet-based area denial.",
-    "ClassID": [57],
+    "ClassID": [55],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1367,7 +1367,7 @@
   {
     "Title": "Eldritch",
     "Description": "A damage caster wielding potent direct and area magic plus bolts. Eldritches are one of Hibernia's premier nukers.",
-    "ClassID": [51],
+    "ClassID": [40],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1380,7 +1380,7 @@
   {
     "Title": "Enchanter",
     "Description": "A caster who commands a powerful animated pet and dishes out area damage. Enchanters also supply group haste buffs and a strong RvR presence.",
-    "ClassID": [51],
+    "ClassID": [41],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1393,7 +1393,7 @@
   {
     "Title": "Mentalist",
     "Description": "A versatile caster with damage, heals, a damage shield, and mesmerize. Mentalists blend offense with support and control.",
-    "ClassID": [51],
+    "ClassID": [42],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1406,7 +1406,7 @@
   {
     "Title": "Nightshade",
     "Description": "Hibernia's assassin: a stealthed Celtic Dual rogue using poisons and critical strikes to ambush and eliminate targets.",
-    "ClassID": [54],
+    "ClassID": [49],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1419,7 +1419,7 @@
   {
     "Title": "Ranger",
     "Description": "Hibernia's archer: a stealthing bowman who can also Celtic Dual in melee, self-buff, and strike from range with deadly precision.",
-    "ClassID": [54],
+    "ClassID": [50],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1432,7 +1432,7 @@
   {
     "Title": "Valewalker",
     "Description": "A scythe-wielding hybrid caster-fighter with self-buffs and arboreal magic. Valewalkers combine two-handed melee with damage-over-time and are strong solo.",
-    "ClassID": [57],
+    "ClassID": [56],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
@@ -1518,6 +1518,32 @@
     "TipID": 117,
     "IsNewbieTip": true,
     "CanOpenUI": true,
+    "WikiURL": ""
+  },
+  {
+    "Title": "Frontier Experience",
+    "Description": "Monsters in the frontiers give experience and bounty points too, and many frontier zones carry extra XP, RP and BP bonuses. Use /zonebonuses to see them, and stay alert: enemy players hunt here as well.",
+    "ClassID": [0],
+    "PlayerMinLevel": 0,
+    "PlayerMaxLevel": 0,
+    "PlayerMinRealmRank": 0,
+    "PlayerMaxRealmRank": 0,
+    "TipID": 118,
+    "IsNewbieTip": false,
+    "CanOpenUI": false,
+    "WikiURL": ""
+  },
+  {
+    "Title": "Cashing In Bounty",
+    "Description": "Bounty points earned in the frontiers also fill a bonus bounty pool. Whisper [cash in bounty] to a guard at one of your realm's home frontier keeps, or to the Taskmaster when one is active, to claim it. /participation shows your pool.",
+    "ClassID": [0],
+    "PlayerMinLevel": 0,
+    "PlayerMaxLevel": 0,
+    "PlayerMinRealmRank": 0,
+    "PlayerMaxRealmRank": 0,
+    "TipID": 119,
+    "IsNewbieTip": false,
+    "CanOpenUI": false,
     "WikiURL": ""
   }
 ]

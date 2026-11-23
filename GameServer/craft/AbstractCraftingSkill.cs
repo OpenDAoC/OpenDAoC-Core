@@ -632,6 +632,7 @@ namespace DOL.GS
 			if (lastCraftedItem != null)
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.BuildCraftedItem.Successfully", product.Name, lastCraftedItem.Quality), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+				DOL.GS.Tips.TipTriggers.OnItemCrafted(player);
 
 				if (recipe.IsForUniqueProduct && lastCraftedItem.Quality == 100)
 				{

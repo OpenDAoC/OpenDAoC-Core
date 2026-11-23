@@ -4779,6 +4779,10 @@ namespace DOL.GS
 
             BountyPoints += finalAmount;
 
+            // Cashing in (modify == false) pays the pool out, so it must not bring the cash-in tip.
+            if (modify)
+                DOL.GS.Tips.TipTriggers.OnBountyPointsGained(this, finalAmount);
+
             if (m_guild != null && Client.Account.PrivLevel == 1)
                 m_guild.BountyPoints += finalAmount;
 
@@ -13730,6 +13734,8 @@ namespace DOL.GS
                     Out.SendMessage("You can't stealth while crafting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
+
+                DOL.GS.Tips.TipTriggers.OnStealth(this);
 
                 if (effectListComponent.ContainsEffectForEffectType(eEffect.Pulse))
                 {

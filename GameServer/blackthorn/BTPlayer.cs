@@ -1072,6 +1072,8 @@ namespace DOL.GS
                         ItemId: equippedArgs.Item.Id_nb));
             }
 
+            DOL.GS.Tips.TipTriggers.OnAction(this, action, eventArgs);
+
             if (TriggerManager.Triggers == null) return false;
 
             PerformanceMeasurer ownedMeasure = null;
@@ -2683,9 +2685,6 @@ namespace DOL.GS
                     {
                         Client.HasSeenPatchNotes = true;
                         ServerNewsCommandHandler.SendPatchNotesPrompt(this);
-
-                        if (!HideTips)
-                            TipsCommandHandler.SendTipWindow(this, -1);
                     }
 
                     // open the mini menu on login
@@ -2787,6 +2786,8 @@ namespace DOL.GS
                     {
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
                     }
+
+                    DOL.GS.Tips.TipTriggers.OnFirstKill(this, npc);
 
                     // Award First Kill bonus when XP gain is enabled. Players below level 5
                     // receive half of the normal bonus to avoid overwhelming early progression.
