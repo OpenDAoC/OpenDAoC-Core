@@ -245,25 +245,25 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
     public override bool IsDoingQuest() => QuestDirectorJournalService.IsVisible(_runtime.Status);
 
     // The player-progress object copies the template's scalar reward fields when it is
-    // created. Epic rewards are level-dependent, so do not use that acceptance-time copy
+    // created. Epic and auto rewards are level-dependent, so do not use that acceptance-time copy
     // for the finish window, BTMap, or the final reward transaction.
-    public override long RewardXP => IsEpicQuest
+    public override long RewardXP => ScalesWithLevel
         ? QuestDirectorRewardCalculator.GetExperience(m_questPlayer, _runtime.BoundDefinition)
         : base.RewardXP;
 
-    public override long EffectiveRewardXP(GamePlayer player) => IsEpicQuest
+    public override long EffectiveRewardXP(GamePlayer player) => ScalesWithLevel
         ? QuestDirectorRewardCalculator.GetExperience(player, _runtime.BoundDefinition)
         : base.EffectiveRewardXP(player);
 
-    public override long EffectiveRewardXPForLevel(int playerLevel) => IsEpicQuest
+    public override long EffectiveRewardXPForLevel(int playerLevel) => ScalesWithLevel
         ? QuestDirectorRewardCalculator.GetExperienceForLevel(_runtime.BoundDefinition, playerLevel)
         : base.EffectiveRewardXPForLevel(playerLevel);
 
-    public override long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel) => IsEpicQuest
+    public override long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel) => ScalesWithLevel
         ? QuestDirectorRewardCalculator.GetExperienceForLevel(_runtime.BoundDefinition, playerLevel)
         : base.EffectiveRewardXPForLevel(playerLevel, capRewardToPlayerLevel);
 
-    private bool IsEpicQuest => QuestDirectorRewardCalculator.UsesEpicExperience(_runtime?.BoundDefinition);
+    private bool ScalesWithLevel => QuestDirectorRewardCalculator.ScalesWithPlayerLevel(_runtime?.BoundDefinition);
 
     public override IReadOnlyList<DQRQuestGoal> RewardWindowGoals
     {

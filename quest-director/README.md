@@ -113,7 +113,7 @@ Active runtime snapshots are stored per character in `DOLCharactersXQuestDirecto
 
 ## Automatic rewards
 
-`experience` takes a number, `epic`, or `auto`. `epic` pays the player's own level x one yellow-con kill at that level x 2, whatever the quest's level, so it suits epics and storylines meant to stay worthwhile at any level. `auto` pays for the work the quest asks for at its `minLevel`.
+`experience` takes a number, `epic`, or `auto`. `epic` pays the player's own level x one yellow-con kill at that level x 2, whatever the quest's level, so it suits epics and storylines meant to stay worthwhile at any level. `auto` pays for the work the quest asks for, priced at the player's level from `minLevel` up to 4 levels above it.
 
 Write `experience="auto"` and/or `money="auto"` on `<rewards>` to have the amounts computed on load
 (`QuestDirectorRewardCalculator`) instead of guessed. The calculator counts the quest's work in
@@ -128,8 +128,12 @@ units, one unit being a kill of an even-level, non-named mob:
   region change; a summoned encounter with no fixed spawn adds no leg;
 - x1.25 when any fight is 5+ levels above `minLevel` or has `healthMultiplier` 4 or more (group).
 
-Experience is units x the larger of (one `minLevel` mob's experience x 4) and (1% of that level),
-capped at 40% of the level; money is
+Experience is units x the larger of (one mob's experience x 4) and (1% of the level), capped at 40%
+of the level (80% up to level 15, sliding to 40% by level 20: early levels are only 15-25 kills, and
+zone tasks there pay about twice grinding), where the level is the player's own when they finish, clamped to `minLevel`..`minLevel`+4
+(each level needs about a third more experience than the last, so a single `minLevel` price was a
+sliver of a level for anyone a few levels over; generated zone tasks are always made at the player's
+level and offered up to 4 over). Money is
 units x one mob's coin drop at `minLevel` x `MONEY_DROP` x 2. `/questdirector rewards <quest id>`
 prints the step-by-step breakdown; the load log prints each auto quest's total.
 

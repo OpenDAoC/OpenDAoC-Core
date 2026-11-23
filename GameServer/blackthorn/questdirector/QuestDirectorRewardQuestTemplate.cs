@@ -26,7 +26,7 @@ public sealed class QuestDirectorRewardQuestTemplate : RewardQuestTemplate
 
     public override long EffectiveRewardXP(DOL.GS.GamePlayer player)
     {
-        if (!QuestDirectorRewardCalculator.UsesEpicExperience(DirectorDefinition))
+        if (!QuestDirectorRewardCalculator.ScalesWithPlayerLevel(DirectorDefinition))
             return base.EffectiveRewardXP(player);
 
         return QuestDirectorRewardCalculator.GetExperience(player, DirectorDefinition);
@@ -34,7 +34,7 @@ public sealed class QuestDirectorRewardQuestTemplate : RewardQuestTemplate
 
     public override long EffectiveRewardXPForLevel(int playerLevel)
     {
-        if (!QuestDirectorRewardCalculator.UsesEpicExperience(DirectorDefinition))
+        if (!QuestDirectorRewardCalculator.ScalesWithPlayerLevel(DirectorDefinition))
             return base.EffectiveRewardXPForLevel(playerLevel);
 
         return QuestDirectorRewardCalculator.GetExperienceForLevel(DirectorDefinition, playerLevel);
@@ -42,7 +42,7 @@ public sealed class QuestDirectorRewardQuestTemplate : RewardQuestTemplate
 
     public override long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel)
     {
-        if (!QuestDirectorRewardCalculator.UsesEpicExperience(DirectorDefinition))
+        if (!QuestDirectorRewardCalculator.ScalesWithPlayerLevel(DirectorDefinition))
             return base.EffectiveRewardXPForLevel(playerLevel, capRewardToPlayerLevel);
 
         return QuestDirectorRewardCalculator.GetExperienceForLevel(DirectorDefinition, playerLevel);

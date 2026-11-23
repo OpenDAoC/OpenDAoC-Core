@@ -19,7 +19,7 @@ namespace Blackthorn.GS.QuestDirector;
 ///
 ///   experience = units x the larger of (XP for one mob of minLevel x <see cref="ExperiencePerUnit"/>)
 ///                and (<see cref="MinLevelSharePerUnit"/> of minLevel's experience span),
-///                capped at <see cref="MaxShareOfLevel"/> of that span
+///                capped at <see cref="MaxShareOfLevelAt"/> of that span (40%, more below level 20)
 ///   money      = units x one mob's coin drop at minLevel x <see cref="MoneyPerUnit"/>
 ///
 /// Generated zone tasks pay 3 mob-kills per unit of work; authored quests pay 4 for the story,
@@ -27,6 +27,16 @@ namespace Blackthorn.GS.QuestDirector;
 /// the higher it is (about 1.2% at 40, 0.4% at 48), so mob-priced units alone shrank from a third
 /// of a level at 40 to an eighth at 48; the per-unit level share keeps authored quests near the
 /// 20-35% of a level that docs/epic-quest-rewards.md budgets for epics.
+///
+/// The units are kept on the rewards and experience is priced again for the player's level when
+/// they finish, from minLevel up to <see cref="AutoLevelWindow"/> levels above it: each level needs
+/// about a third more experience than the last, so a single price at minLevel shrank to a sliver
+/// of a level for anyone who came to the quest a few levels late (generated zone tasks are always
+/// made at the player's level). Past the window it stays at the top of the window's price.
+///
+/// Below level 20 a level is only 15-25 kills, so a 40% cap paid a travel-heavy early quest no more
+/// than grinding while a zone task paid about twice that; the cap is 80% up to level 15 and slides
+/// back to 40% by level 20.
 /// </summary>
 internal static class QuestDirectorRewardCalculator
 {
@@ -36,12 +46,20 @@ internal static class QuestDirectorRewardCalculator
     internal static bool UsesEpicExperience(QuestDirectorDefinition definition) =>
         definition != null && (definition.Rewards.EpicExperience || QuestDirectorNavigationService.IsEpicQuest(definition));
 
+    /// <summary>experience="auto" quests that have been priced: experience follows the player's level.</summary>
+    internal static bool UsesAutoExperience(QuestDirectorDefinition definition) =>
+        definition != null && !UsesEpicExperience(definition) && definition.Rewards.AutoExperience && definition.Rewards.AutoUnits > 0;
+
+    /// <summary>The reward depends on the player's level (epic or auto experience).</summary>
+    internal static bool ScalesWithPlayerLevel(QuestDirectorDefinition definition) =>
+        UsesEpicExperience(definition) || UsesAutoExperience(definition);
+
     internal static long GetExperience(GamePlayer player, QuestDirectorDefinition definition)
     {
         if (definition == null)
             return 0;
 
-        if (!UsesEpicExperience(definition) || player == null)
+        if (!ScalesWithPlayerLevel(definition) || player == null)
             return definition.Rewards.Experience;
 
         return GetExperienceForLevel(definition, player.Level);
@@ -51,6 +69,9 @@ internal static class QuestDirectorRewardCalculator
     {
         if (definition == null)
             return 0;
+
+        if (UsesAutoExperience(definition))
+            return PriceExperience(definition.Rewards.AutoUnits, AutoPriceLevel(definition.MinLevel, playerLevel), DefaultMobExperience, DefaultLevelSpan);
 
         if (!UsesEpicExperience(definition))
             return definition.Rewards.Experience;
@@ -85,8 +106,13 @@ internal static class QuestDirectorRewardCalculator
     public const double ExperiencePerUnit = 4;
     public const double MoneyPerUnit = 2;
     public const double MaxShareOfLevel = 0.40;
+    public const double LowLevelMaxShareOfLevel = 0.80;
+    public const int LowLevelCapFullUntil = 15;
+    public const int LowLevelCapEndsAt = 20;
     public const double MinLevelSharePerUnit = 0.01;
     public const double GroupMultiplier = 1.25;
+    /// <summary>Levels above minLevel that auto experience still follows (ZoneTaskGen offers its tasks up to 4 over).</summary>
+    public const int AutoLevelWindow = 4;
 
     private const double LevelFactorPerLevel = 0.12;
     private const double MinLevelFactor = 0.4;
@@ -102,7 +128,11 @@ internal static class QuestDirectorRewardCalculator
     public sealed record Target(string Name, int Level, bool Named, int HealthMultiplier, ushort RegionId, int X, int Y,
         IReadOnlyList<(string DefinitionId, int Count)> Summons);
 
-    public sealed record Result(double WorkUnits, double TravelUnits, bool Group, long Experience, long Money, IReadOnlyList<string> Lines);
+    public sealed record Result(double WorkUnits, double TravelUnits, bool Group, long Experience, long Money, IReadOnlyList<string> Lines)
+    {
+        /// <summary>Work plus travel, with the group multiplier applied: what experience is priced from.</summary>
+        public double Units { get; init; }
+    }
 
     /// <summary>Resolves an id (or a name when <c>byName</c>) to a target; null when unknown.</summary>
     public delegate Target Lookup(string idOrName, bool byName);
@@ -111,13 +141,8 @@ internal static class QuestDirectorRewardCalculator
         Func<int, long> levelSpan = null, double moneyDrop = -1)
     {
         lookup ??= WorldLookup;
-        mobExperience ??= level => GameServer.ServerRules.GetExperienceForLiving(level);
-        // Level 50 has no real next level: the table's last entry is a placeholder, so price it as level 49.
-        levelSpan ??= level =>
-        {
-            level = Math.Min(level, GamePlayer.MAX_LEVEL - 1);
-            return GamePlayer.GetExperienceAmountForLevel(level) - GamePlayer.GetExperienceAmountForLevel(level - 1);
-        };
+        mobExperience ??= DefaultMobExperience;
+        levelSpan ??= DefaultLevelSpan;
         if (moneyDrop < 0) moneyDrop = DOL.GS.ServerProperties.Properties.MONEY_DROP;
 
         int level = Math.Clamp(quest.MinLevel, 1, 50);
@@ -172,14 +197,54 @@ internal static class QuestDirectorRewardCalculator
         }
 
         double units = (work + travel) * (group ? GroupMultiplier : 1);
-        long cap = (long)(levelSpan(level) * MaxShareOfLevel);
-        double perUnit = Math.Max(mobExperience(level) * ExperiencePerUnit, levelSpan(level) * MinLevelSharePerUnit);
-        long experience = (long)(units * perUnit);
-        if (cap > 0) experience = Math.Min(experience, cap);
+        long span = levelSpan(level);
+        long experience = PriceExperience(units, level, mobExperience, levelSpan);
         long money = (long)(units * MobCoinDrop(level) * moneyDrop * MoneyPerUnit);
         lines.Add($"total {work:0.##} work + {travel:0.##} travel{(group ? $", x{GroupMultiplier} group" : "")} = {units:0.##} units at level {level}: " +
-            $"{experience.ToString("N0", CultureInfo.InvariantCulture)} xp ({(cap > 0 ? 100.0 * experience / (cap / MaxShareOfLevel) : 0):0.#}% of the level), {money} copper");
-        return new Result(work, travel, group, experience, money, lines);
+            $"{experience.ToString("N0", CultureInfo.InvariantCulture)} xp ({(span > 0 ? 100.0 * experience / span : 0):0.#}% of the level), {money} copper");
+        for (int playerLevel = level + 1; playerLevel <= Math.Min(50, level + AutoLevelWindow); playerLevel++)
+        {
+            long atLevel = PriceExperience(units, playerLevel, mobExperience, levelSpan);
+            lines.Add($"  finished at level {playerLevel}: {atLevel.ToString("N0", CultureInfo.InvariantCulture)} xp ({100.0 * atLevel / Math.Max(1, levelSpan(playerLevel)):0.#}% of the level)");
+        }
+        return new Result(work, travel, group, experience, money, lines) { Units = units };
+    }
+
+    /// <summary>The level auto experience is priced at for a player: their own, within minLevel..minLevel+window.</summary>
+    public static int AutoPriceLevel(int minLevel, int playerLevel)
+    {
+        int low = Math.Clamp(minLevel, 1, 50);
+        return Math.Clamp(playerLevel, low, Math.Min(50, low + AutoLevelWindow));
+    }
+
+    /// <summary>Units of work priced at a level: the larger of the mob and level-share rates, capped.</summary>
+    public static long PriceExperience(double units, int level, Func<int, long> mobExperience, Func<int, long> levelSpan)
+    {
+        if (units <= 0) return 0;
+        level = Math.Clamp(level, 1, 50);
+        long span = levelSpan(level);
+        double perUnit = Math.Max(mobExperience(level) * ExperiencePerUnit, span * MinLevelSharePerUnit);
+        long experience = (long)(units * perUnit);
+        long cap = (long)(span * MaxShareOfLevelAt(level));
+        return cap > 0 ? Math.Min(experience, cap) : experience;
+    }
+
+    /// <summary>The cap on auto experience as a share of the level: 80% to level 15, sliding to 40% at 20.</summary>
+    public static double MaxShareOfLevelAt(int level)
+    {
+        if (level <= LowLevelCapFullUntil) return LowLevelMaxShareOfLevel;
+        if (level >= LowLevelCapEndsAt) return MaxShareOfLevel;
+        double t = (level - LowLevelCapFullUntil) / (double)(LowLevelCapEndsAt - LowLevelCapFullUntil);
+        return LowLevelMaxShareOfLevel + (MaxShareOfLevel - LowLevelMaxShareOfLevel) * t;
+    }
+
+    private static long DefaultMobExperience(int level) => GetExperienceForLiving(level);
+
+    // Level 50 has no real next level: the table's last entry is a placeholder, so price it as level 49.
+    private static long DefaultLevelSpan(int level)
+    {
+        level = Math.Min(level, GamePlayer.MAX_LEVEL - 1);
+        return GamePlayer.GetExperienceAmountForLevel(level) - GamePlayer.GetExperienceAmountForLevel(level - 1);
     }
 
     /// <summary>The rewards with any "auto" amount filled in; the rest untouched.</summary>
@@ -189,6 +254,7 @@ internal static class QuestDirectorRewardCalculator
         return rewards with
         {
             Experience = rewards.AutoExperience ? result.Experience : rewards.Experience,
+            AutoUnits = rewards.AutoExperience ? result.Units : 0,
             Money = rewards.AutoMoney ? result.Money : rewards.Money,
         };
     }

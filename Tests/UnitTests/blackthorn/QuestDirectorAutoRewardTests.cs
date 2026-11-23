@@ -43,12 +43,66 @@ public sealed class QuestDirectorAutoRewardTests
 
         double units = result.WorkUnits + result.TravelUnits;
         Assert.True(units > 0);
-        // Per unit: the larger of 4 mobs (400) and 1% of the level (1,000); cap 40% of the level.
-        long expected = Math.Min((long)(units * (result.Group ? QuestDirectorRewardCalculator.GroupMultiplier : 1) * 1_000), 40_000);
+        // Per unit: the larger of 4 mobs (400) and 1% of the level (1,000); cap 80% of the level at level 5.
+        long expected = Math.Min((long)(units * (result.Group ? QuestDirectorRewardCalculator.GroupMultiplier : 1) * 1_000), 80_000);
         Assert.Equal(expected, result.Experience);
         Assert.Equal(result.Experience, rewards.Experience);
         Assert.True(rewards.Money > 0);
         Assert.True(rewards.AutoExperience && rewards.AutoMoney);
+    }
+
+    [Theory]
+    [InlineData(28, 20, 28)]
+    [InlineData(28, 28, 28)]
+    [InlineData(28, 31, 31)]
+    [InlineData(28, 32, 32)]
+    [InlineData(28, 40, 32)]
+    [InlineData(48, 50, 50)]
+    public void AutoExperienceIsPricedAtThePlayersLevelWithinTheWindow(int minLevel, int playerLevel, int expected)
+    {
+        Assert.Equal(expected, QuestDirectorRewardCalculator.AutoPriceLevel(minLevel, playerLevel));
+    }
+
+    [Fact]
+    public void AutoExperienceFollowsThePlayersLevel()
+    {
+        QuestDirectorDefinition quest = Load("tales/alb", "tale-alb-06-the-patrol-in-tepoks-mine");
+        QuestDirectorRewardCalculator.Result result = Calculate(quest);
+        quest = quest with { Rewards = QuestDirectorRewardCalculator.Apply(quest, result) };
+
+        Assert.True(QuestDirectorRewardCalculator.UsesAutoExperience(quest));
+        Assert.False(QuestDirectorRewardCalculator.UsesEpicExperience(quest));
+        Assert.Equal(result.Units, quest.Rewards.AutoUnits);
+
+        long atMin = QuestDirectorRewardCalculator.GetExperienceForLevel(quest, quest.MinLevel);
+        long threeOver = QuestDirectorRewardCalculator.GetExperienceForLevel(quest, quest.MinLevel + 3);
+        long windowTop = QuestDirectorRewardCalculator.GetExperienceForLevel(quest, quest.MinLevel + QuestDirectorRewardCalculator.AutoLevelWindow);
+        Assert.True(atMin > 0);
+        Assert.True(threeOver > atMin);
+        Assert.Equal(windowTop, QuestDirectorRewardCalculator.GetExperienceForLevel(quest, 50));
+        Assert.Equal(atMin, QuestDirectorRewardCalculator.GetExperienceForLevel(quest, 1));
+    }
+
+    [Fact]
+    public void PricedExperienceIsCappedAtTheLevelShare()
+    {
+        Assert.Equal(40_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 30, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(80_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 10, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(5_000, QuestDirectorRewardCalculator.PriceExperience(5, 30, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(0, QuestDirectorRewardCalculator.PriceExperience(0, 30, _ => MobExperience, _ => LevelSpan));
+    }
+
+    [Theory]
+    [InlineData(1, 0.80)]
+    [InlineData(15, 0.80)]
+    [InlineData(16, 0.72)]
+    [InlineData(18, 0.56)]
+    [InlineData(19, 0.48)]
+    [InlineData(20, 0.40)]
+    [InlineData(45, 0.40)]
+    public void LowLevelCapSlidesFromEightyToFortyPercent(int level, double expected)
+    {
+        Assert.Equal(expected, QuestDirectorRewardCalculator.MaxShareOfLevelAt(level), 6);
     }
 
     [Fact]
@@ -60,6 +114,7 @@ public sealed class QuestDirectorAutoRewardTests
         QuestDirectorRewards rewards = QuestDirectorRewardCalculator.Apply(quest, Calculate(quest));
 
         Assert.Equal(123, rewards.Experience);
+        Assert.Equal(0, rewards.AutoUnits);
         Assert.True(rewards.Money > 0);
     }
 

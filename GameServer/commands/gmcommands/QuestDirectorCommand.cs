@@ -45,7 +45,7 @@ public sealed class QuestDirectorCommandHandler : AbstractCommandHandler, IComma
         {
             if (!QuestDirectorRegistry.TryGet(args[2], out var quest)) { DisplayMessage(client, $"Unknown Quest Director '{args[2]}'."); return; }
             var result = QuestDirectorRewardCalculator.Calculate(quest);
-            string kind = QuestDirectorRewardCalculator.UsesEpicExperience(quest) ? " (epic xp, scales with player level)" : quest.Rewards.AutoExperience || quest.Rewards.AutoMoney ? " (auto)" : "";
+            string kind = QuestDirectorRewardCalculator.UsesEpicExperience(quest) ? " (epic xp, scales with player level)" : QuestDirectorRewardCalculator.UsesAutoExperience(quest) ? $" (auto, priced at the player's level up to {System.Math.Min(50, quest.MinLevel + QuestDirectorRewardCalculator.AutoLevelWindow)})" : quest.Rewards.AutoExperience || quest.Rewards.AutoMoney ? " (auto)" : "";
             DisplayMessages(client, $"Rewards now: {quest.Rewards.Experience:N0} xp, {quest.Rewards.Money} copper{kind}. Calculator:");
             foreach (string line in result.Lines) DisplayMessage(client, "  " + line);
             return;

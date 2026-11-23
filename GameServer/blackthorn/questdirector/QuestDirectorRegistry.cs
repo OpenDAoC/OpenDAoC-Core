@@ -732,7 +732,7 @@ public static class QuestDirectorRegistry
             {
                 QuestDirectorRewardCalculator.Result result = QuestDirectorRewardCalculator.Calculate(definition);
                 loaded[definition.Id] = definition with { Rewards = QuestDirectorRewardCalculator.Apply(definition, result) };
-                TryLogInfo($"Quest Director '{definition.Id}' auto rewards: {result.Lines[^1]}");
+                TryLogInfo($"Quest Director '{definition.Id}' auto rewards: {result.Lines.LastOrDefault(line => line.StartsWith("total")) ?? result.Lines[^1]}");
             }
             catch (Exception exception)
             {

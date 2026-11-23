@@ -111,6 +111,9 @@ public sealed record QuestDirectorRewards(long Experience, long Money, int Realm
     /// <summary>experience="auto": computed on load by <see cref="QuestDirectorRewardCalculator"/>.</summary>
     public bool AutoExperience { get; init; }
 
+    /// <summary>experience="auto": the work units it was priced from, so it can be priced again at the player's level.</summary>
+    public double AutoUnits { get; init; }
+
     /// <summary>money="auto": computed on load by <see cref="QuestDirectorRewardCalculator"/>.</summary>
     public bool AutoMoney { get; init; }
 }
