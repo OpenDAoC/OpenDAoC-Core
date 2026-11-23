@@ -473,7 +473,7 @@ namespace DOL.GS
             {
                 foreach (GameDoorBase door in doorsAroundNode)
                 {
-                    if (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction && !CanPetWalkThroughDoor(door))
+                    if (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction && !CanWalkThroughDoor(door))
                         return true;
                 }
             }
@@ -481,9 +481,15 @@ namespace DOL.GS
             return false;
         }
 
-        private bool CanPetWalkThroughDoor(GameDoorBase door)
+        private bool CanWalkThroughDoor(GameDoorBase door)
         {
-            if (Owner.Brain is not IControlledBrain controlled || door.Realm == eRealm.None)
+            if (door.Realm == eRealm.None)
+                return false;
+
+            if (Owner.Brain is KeepGuardBrain)
+                return Owner.Realm == door.Realm;
+
+            if (Owner.Brain is not IControlledBrain controlled)
                 return false;
 
             return Owner.Realm == door.Realm || controlled.GetLivingOwner()?.Realm == door.Realm;
@@ -495,7 +501,7 @@ namespace DOL.GS
             {
                 foreach (GameDoorBase door in doors)
                 {
-                    if (!blockingOnly || (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction && !CanPetWalkThroughDoor(door)))
+                    if (!blockingOnly || (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction && !CanWalkThroughDoor(door)))
                         return true;
                 }
             }
