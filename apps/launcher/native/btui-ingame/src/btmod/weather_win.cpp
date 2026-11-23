@@ -739,7 +739,7 @@ struct DeviceState
     IDirect3DPixelShader9* wet_shader[2]{};
     IDirect3DPixelShader9* snow_shader[2]{};
     IDirect3DPixelShader9* snow_haze_shader[2]{};
-    // Geometry used by both stencil composites and their reduced-resolution bake.
+    // Geometry used by both stencil composites and the snow/haze layer bake.
     struct ScreenTriangle {
         IDirect3DVertexBuffer9* buffer{};
         float width{}, height{};
@@ -2369,7 +2369,7 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
     return gain;
 }
 
-// Shade snow and haze at reduced resolution. The final draws use the live
+// Shade snow and haze into two layers. The final draws use the live
 // full-resolution stencil so character and nameplate edges stay sharp.
 bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
     const D3DSURFACE_DESC& target, const D3DVIEWPORT9& viewport, float far_plane)
@@ -2381,11 +2381,10 @@ bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
         state.layer_refresh = 0;
         return false;
     }
-    // Limit the intermediate snow/haze sampling grid to the density used at
-    // 1080p. Preserve aspect ratio on ultrawide displays. The live stencil
-    // and falling flakes still render at the native back-buffer resolution.
-    const UINT h = std::clamp((target.Height + 3) / 4, 1U, 270U);
-    const UINT w = std::max(1U, (target.Width * h + target.Height - 1) / target.Height);
+    // Grass, branches and rooflines get their coverage from scene depth.
+    // On High, sample each back-buffer pixel so thin surfaces keep their silhouettes.
+    const UINT h = g_settings.low ? std::clamp((target.Height + 3) / 4, 1U, 270U) : target.Height;
+    const UINT w = g_settings.low ? std::max(1U, (target.Width * h + target.Height - 1) / target.Height) : target.Width;
     if (state.layer_width != w || state.layer_height != h)
     {
         D3DCAPS9 caps{};
