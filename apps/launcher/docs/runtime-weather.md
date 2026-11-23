@@ -74,7 +74,12 @@ Climate comes from zones.dat `temperature=` per zone (default 40 = rain; 30 or l
 Raumarik 33, Uppland 30, Kaldrheim 15). Snow needs a cold zone.
 
 Sound: one 22 kHz waveOut stream, synthesised rain, wind and thunder (crack when close, delay
-grows with distance). The device is opened only once there is weather.
+grows with distance). The device is opened only once there is weather. The weather pass runs only
+in the world, so once 30 frames are presented without the world's interface (character select, the
+login screen, a long load) the whole mix fades out in about half a second and the storm is
+forgotten; back in the world it eases in again at whatever the sky has then (log lines
+`out of the world: weather sound faded out` / `back in the world: ...`; with `debug` on, the sound
+level is still logged every 5 s while out of the world).
 
 Four sounds are mixed, each with its own share of the master `volume` (0..1, default 0.7):
 `rain-volume` (rain outdoors, with its drop ticks), `roof-volume` (rain drumming on a roof),

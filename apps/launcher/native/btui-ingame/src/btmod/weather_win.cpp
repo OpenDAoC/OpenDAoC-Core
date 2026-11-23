@@ -3594,6 +3594,11 @@ void __cdecl BeforeUiScene()
 // interface; without this the effects blink off on them.
 int g_frames_since_ui = 1000;
 bool g_drew_this_frame{};
+// Presents without the world's interface (character select, the login screen,
+// a load) before the weather sound is faded out: the weather pass only runs in
+// the world, so without this the mixer kept playing the last storm.
+constexpr int kAwayFrames = 30;
+bool g_away{};
 
 void __cdecl OnUiScene()
 {
@@ -3601,6 +3606,12 @@ void __cdecl OnUiScene()
     if (d3d_queue::WorldDrawnThisFrame()) ++g_count_ui_world;
     g_frames_since_ui = 0;
     g_drew_this_frame = true;
+    if (g_away)
+    {
+        g_away = false;
+        audio::SetAway(false);
+        LogLine(L"back in the world: weather sound follows the sky again");
+    }
     // The game's own snowfall off while btmod's passes have drawn lately.
     static int frames_without_draw = 1000;
     if (g_drawn_since_ui.exchange(0) > 0) frames_without_draw = 0;
@@ -3628,6 +3639,24 @@ void __cdecl OnPresent()
     }
     g_drew_this_frame = false;
     if (g_frames_since_ui < 1000) ++g_frames_since_ui;
+    if (!g_away && g_frames_since_ui >= kAwayFrames)
+    {
+        g_away = true;
+        g_thunder_time = -1.0;
+        audio::SetAway(true);
+        LogLine(L"out of the world: weather sound faded out");
+    }
+    static ULONGLONG next_away_debug = 0;
+    if (g_away && g_settings.debug && GetTickCount64() >= next_away_debug)
+    {
+        next_away_debug = GetTickCount64() + 5000;
+        int blocks = 0;
+        float rms = 0.0f, peak = 0.0f;
+        audio::Stats(&blocks, &rms, &peak);
+        wchar_t line[128];
+        swprintf_s(line, L"debug (out of the world): sound blocks %d rms %.4f peak %.3f", blocks, rms, peak);
+        LogLine(line);
+    }
 }
 
 // At 0x58f1a7 the weather update calls the game's snowfall setter with the
