@@ -1560,7 +1560,7 @@ namespace DOL.GS.Scripts
         private static readonly GameLocation AlbionHomeLocation = new("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
         private static readonly GameLocation AlbionCityLocation = new("City Alb", 10, 36226, 29820, 7971);
         private static readonly GameLocation AlbionKeepLocation = new("Caer Berkstead", (int)ERegion.AlbionMainland, 584271, 390681, 5848, 2160);
-        private static readonly GameLocation AlbionBattlegroundLocation = new("Old Thidranki Alb", OldThidranki.RegionId, 554222, 635086, 5466, 2069);
+        private static readonly GameLocation AlbionBattlegroundLocation = new("Old Thidranki Alb", OldThidranki.RegionId, 551787, 640456, 5504, 2084);
         private static readonly GameLocation AlbionDarknessFallsLocation = new("DF Alb", 249, 31670, 27908, 22893);
         private static readonly GameLocation AlbionHousingEntranceLocation = new("Housing Entrance Alb", 2, 584736, 561341, 3576, 2268);
         private static readonly GameLocation MidgardHadrianLocation = new("Hadrian Mid", (int)ERegion.AlbionMainland, 655200, 293217, 4879);
