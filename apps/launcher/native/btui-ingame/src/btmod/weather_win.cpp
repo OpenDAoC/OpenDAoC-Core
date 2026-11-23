@@ -19,6 +19,7 @@
 
 #include <d3d9.h>
 #include <d3dcompiler.h>
+#include "weather_shaders.generated.h"
 
 #include <algorithm>
 #include <array>
@@ -192,11 +193,23 @@ struct RoofMap
     int version{};
 };
 std::mutex g_roof_mutex;
+std::atomic<int> g_roof_published{};
 RoofMap g_roof_shared;  // the last finished map
 // Game thread: the map being built.
 RoofMap g_roof_work;
 int g_roof_next{-1};  // next cell; -1 = start a new pass
-bool g_roof_done[kRoofGrid * kRoofGrid]{};  // kept from the last map (moved along)
+// A turning camera often revisits strips that just left the map. Keep their
+// sampled heights for the same 30-second refresh period and vertical ray range.
+struct RoofCellSample
+{
+    int x{}, y{};
+    unsigned generation{};
+    float height{};
+};
+constexpr unsigned kRoofCacheSide = 64;
+RoofCellSample g_roof_cache[kRoofCacheSide][kRoofCacheSide]{};
+unsigned g_roof_generation{};
+int g_roof_grid_x{}, g_roof_grid_y{};
 float g_roof_eye_z{};
 // Under a roof: the client's own line of sight, straight up from the camera.
 float g_indoor{};
@@ -697,6 +710,8 @@ struct Drop
     float phase;
 };
 
+enum class ScreenPass { Composite, Layer, Shafts };
+
 struct DeviceState
 {
     IDirect3DDevice9* device{};
@@ -712,9 +727,9 @@ struct DeviceState
     int depth_frames{};
     bool depth_checked{};
     bool depth_failed{};
-    // Each full-screen shader twice: [0] the full look, [1] quality low.
-    IDirect3DPixelShader9* fog_shader[2]{};
-    bool fog_shader_failed[2]{};
+    // Fog variants: full banks, low-quality banks, or distance haze alone.
+    IDirect3DPixelShader9* fog_shader[3]{};
+    bool fog_shader_failed[3]{};
     // Sun shafts: a quarter-size copy of the frame, the mask and the rays.
     IDirect3DTexture9* scene{};
     IDirect3DTexture9* rays{};
@@ -723,6 +738,19 @@ struct DeviceState
     IDirect3DPixelShader9* shaft_mask_shader{};
     IDirect3DPixelShader9* wet_shader[2]{};
     IDirect3DPixelShader9* snow_shader[2]{};
+    IDirect3DPixelShader9* snow_haze_shader[2]{};
+    // Geometry used by both stencil composites and their reduced-resolution bake.
+    struct ScreenTriangle {
+        IDirect3DVertexBuffer9* buffer{};
+        float width{}, height{};
+    } screen[3];
+    IDirect3DTexture9* snow_layers[2]{}; // world and figures (haze only)
+    IDirect3DSurface9* snow_surfaces[2]{};
+    UINT layer_width{}, layer_height{};
+    bool layer_failed{};
+    ULONGLONG layer_refresh{};
+    D3DMATRIX layer_view{}, layer_projection{};
+    float layer_flash{};
     // Full size: white where settled snow may lie, black on figures.
     IDirect3DTexture9* figure_mask{};
     // The frame before snow at 1/4, 1/16 and 1/64 size (light and shadow).
@@ -734,6 +762,10 @@ struct DeviceState
     bool figure_mask_ready{};  // this frame
     bool wet_shader_failed[2]{};
     bool ray_shader_failed{};
+    ULONGLONG shaft_sample_time{};
+    View shaft_view{};
+    Vec3 shaft_sun{};
+    float shaft_proj_x{}, shaft_proj_y{}, shaft_fog{}, shaft_flash{};
     UINT rays_width{};
     UINT rays_height{};
     std::vector<Drop> rain;
@@ -755,6 +787,7 @@ void FreeDeviceObjects()
     if (d.rays != nullptr) d.rays->Release();
     if (d.mask != nullptr) d.mask->Release();
     d.scene = d.rays = d.mask = nullptr;
+    d.shaft_sample_time = 0;
     if (d.figure_mask != nullptr) d.figure_mask->Release();
     d.figure_mask = nullptr;
     if (d.roof != nullptr) d.roof->Release();
@@ -765,6 +798,21 @@ void FreeDeviceObjects()
         if (t != nullptr) t->Release();
         t = nullptr;
     }
+    for (int i = 0; i < 2; ++i)
+    {
+        if (d.snow_surfaces[i]) d.snow_surfaces[i]->Release();
+        if (d.snow_layers[i]) d.snow_layers[i]->Release();
+        d.snow_surfaces[i] = nullptr;
+        d.snow_layers[i] = nullptr;
+    }
+    for (auto& triangle : d.screen)
+    {
+        if (triangle.buffer) triangle.buffer->Release();
+        triangle = {};
+    }
+    d.layer_width = d.layer_height = 0;
+    d.layer_failed = false;
+    d.layer_refresh = 0;
     ReleaseDepth();
 }
 
@@ -1362,81 +1410,44 @@ IDirect3DTexture9* MakeNoiseTexture(IDirect3DDevice9* device)
 // an even haze, broken into banks by drifting noise anchored in the world, and
 // brighter toward the sun. The sky (cleared depth) is fogged as if it were
 // `sky distance` away, so the horizon goes first.
-constexpr char kFogShader[] = R"(
-sampler depth_map : register(s0);
-sampler noise_map : register(s1);
-sampler figure_map : register(s2); // green 0 on name plates (see DrawFigureMask)
-float4 proj : register(c0);       // 1/_11, 1/_22, _33, _43
-float4 right : register(c1);      // view right in the world, the far plane
-float4 up : register(c2);
-float4 fwd : register(c3);       // view forward, where the fog starts
-float4 world_up : register(c4);   // world up, eye height above the fog's floor
-float4 fog : register(c5);        // haze per unit, floor density, 1/scale height, noise amount
-float4 colour : register(c6);
-float4 sun : register(c7);        // toward the sun, glow strength
-float4 sun_colour : register(c8);
-float4 axis1 : register(c9);      // horizontal axes, noise scale
-float4 axis2 : register(c10);
-float4 eye : register(c11);
-float4 drift : register(c12);
-float4 plates : register(c13);    // 1 when the figure map holds this frame's plates
-float4 main(float2 uv : TEXCOORD0) : COLOR
-{
-    float z = tex2D(depth_map, uv).r;
-    float2 ndc = float2(uv.x * 2 - 1, 1 - uv.y * 2);
-    bool sky = z >= 0.999999;
-    // The sky as if it stood at the far plane, where the world stops.
-    float vz = sky ? right.w : min(proj.w / (z - proj.z), right.w);
-    float3 offset = right.xyz * (ndc.x * vz * proj.x) + up.xyz * (ndc.y * vz * proj.y) + fwd.xyz * vz;
-    float full = length(offset);
-    float3 ray = offset / max(full, 0.001);
-    // Clear air out to about your character, so you always see yourself.
-    float dist = max(full - fwd.w, 0);
-    float k = fog.z * dot(ray, world_up.xyz) * dist;
-    float spread = abs(k) > 0.001 ? (1 - exp(-k)) / k : 1 - 0.5 * k;
-    float banks = fog.y * exp(-fog.z * world_up.w) * dist * spread;
-    float3 p = eye.xyz + offset * 0.6;
-    float2 n_uv = float2(dot(p, axis1.xyz), dot(p, axis2.xyz)) * axis1.w;
-#if !LOW
-    float n = tex2D(noise_map, n_uv + drift.xy).a * 0.65 + tex2D(noise_map, n_uv * 2.7 + drift.zw).a * 0.35;
-    banks *= lerp(1, saturate(n * 2.2 - 0.45) * 1.8, fog.w);
-#endif
-    float t = exp(-(banks + fog.x * dist));
-    // The world fades fully into the fog over the last seventh of the draw
-    // distance, so where it stops (the game pulls it in to ~1700 units in a
-    // storm) shows no edge against the sky.
-    float edge = sky ? 0 : smoothstep(right.w * 0.85, right.w * 0.99, full);
-    t *= 1 - edge;
-    // Names are read, not seen through the weather: no fog over a plate.
-    t = lerp(t, 1, (1 - tex2D(figure_map, uv).g) * plates.x);
-    // Brighter toward the sun: a tight core and a wide soft lobe, kept below
-    // white so thick fog still shows shape (and the shafts) near the sun.
-    float toward = saturate(dot(ray, sun.xyz));
-    float glow = (pow(toward, 24) * 0.7 + pow(toward, 4) * 0.3) * sun.w;
-    float3 c = min(colour.rgb + sun_colour.rgb * glow, 0.94);
-    return float4(c * (1 - t), 1 - t);
-}
-)";
 
-IDirect3DPixelShader9* CompileShader(IDirect3DDevice9* device, const char* source, std::size_t length, const char* name,
-    const D3D_SHADER_MACRO* defines = nullptr)
+template<typename Shader>
+Shader* CreateWeatherShader(IDirect3DDevice9* device, const weather_shaders::Program& program,
+    HRESULT (STDMETHODCALLTYPE IDirect3DDevice9::*create)(const DWORD*, Shader**))
 {
-    const HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
-    const auto compile = compiler != nullptr ? reinterpret_cast<pD3DCompile>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
+    Shader* shader{};
+    const DWORD* words = reinterpret_cast<const DWORD*>(program.bytes);
+#ifndef BTMOD_WEATHER_BYTECODE
+    // Cross-builds without the Windows SDK shader compiler use the same HLSL.
+    static const HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
+    static const auto compile = compiler ? reinterpret_cast<pD3DCompile>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
     ID3DBlob* code{};
     ID3DBlob* errors{};
-    IDirect3DPixelShader9* shader{};
-    if (compile == nullptr || FAILED(compile(source, length, name, defines, nullptr, "main", "ps_2_b", 0, 0, &code, &errors)) ||
-        FAILED(device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &shader)))
+    if (compile && SUCCEEDED(compile(program.source, std::strlen(program.source), program.name, program.defines,
+        nullptr, "main", program.profile, 0, 0, &code, &errors)))
+        words = static_cast<const DWORD*>(code->GetBufferPointer());
+    if (errors)
     {
-        shader = nullptr;
-        std::string message = std::string("shader ") + name + " unavailable";
-        if (errors != nullptr) message += std::string(": ") + static_cast<const char*>(errors->GetBufferPointer());
+        const std::string message(static_cast<const char*>(errors->GetBufferPointer()), errors->GetBufferSize());
         LogLine(std::wstring(message.begin(), message.end()));
+        errors->Release();
     }
-    if (code != nullptr) code->Release();
-    if (errors != nullptr) errors->Release();
+#endif
+    if (!words || FAILED((device->*create)(words, &shader)))
+    {
+        const std::string message = std::string("weather shader unavailable: ") + program.name;
+        LogLine(std::wstring(message.begin(), message.end()));
+        shader = nullptr;
+    }
+#ifndef BTMOD_WEATHER_BYTECODE
+    if (code) code->Release();
+#endif
     return shader;
+}
+
+IDirect3DPixelShader9* MakeWeatherPixelShader(IDirect3DDevice9* device, const weather_shaders::Program& program)
+{
+    return CreateWeatherShader(device, program, &IDirect3DDevice9::CreatePixelShader);
 }
 
 struct ScreenTexturedVertex
@@ -1446,14 +1457,49 @@ struct ScreenTexturedVertex
     float u, v;
 };
 
-void DrawScreenQuad(IDirect3DDevice9* device, float width, float height, D3DCOLOR colour)
+HRESULT DrawScreenQuad(IDirect3DDevice9* device, float width, float height, D3DCOLOR colour)
 {
     const float l = -0.5f, t = -0.5f, r = width - 0.5f, b = height - 0.5f;
     const ScreenTexturedVertex quad[6] = {{l, t, 0, 1, colour, 0, 0}, {r, t, 0, 1, colour, 1, 0},
         {r, b, 0, 1, colour, 1, 1}, {l, t, 0, 1, colour, 0, 0}, {r, b, 0, 1, colour, 1, 1},
         {l, b, 0, 1, colour, 0, 1}};
     device->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
-    device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(ScreenTexturedVertex));
+    return device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(ScreenTexturedVertex));
+}
+
+// XYZRHW uses D3D9 pixel centres. A single oversized triangle covers the same
+// rectangle and interpolates the same UVs without an internal diagonal.
+HRESULT DrawWeatherScreen(IDirect3DDevice9* device, UINT width, UINT height, ScreenPass pass)
+{
+    auto& cached = g_device_state.screen[static_cast<int>(pass)];
+    const float w = static_cast<float>(width), h = static_cast<float>(height);
+    constexpr DWORD fvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+    if (cached.width != w || cached.height != h)
+    {
+        if (cached.buffer) cached.buffer->Release();
+        cached = {nullptr, w, h};
+        const ScreenTexturedVertex vertices[] = {
+            {-0.5f, -0.5f, 0, 1, 0xffffffff, 0, 0},
+            {2 * w - 0.5f, -0.5f, 0, 1, 0xffffffff, 2, 0},
+            {-0.5f, 2 * h - 0.5f, 0, 1, 0xffffffff, 0, 2}};
+        if (SUCCEEDED(device->CreateVertexBuffer(sizeof(vertices), D3DUSAGE_WRITEONLY, fvf,
+            D3DPOOL_MANAGED, &cached.buffer, nullptr)))
+        {
+            void* dst{};
+            if (SUCCEEDED(cached.buffer->Lock(0, sizeof(vertices), &dst, 0)))
+            {
+                std::memcpy(dst, vertices, sizeof(vertices));
+                if (FAILED(cached.buffer->Unlock())) { cached.buffer->Release(); cached.buffer = nullptr; }
+            }
+            else { cached.buffer->Release(); cached.buffer = nullptr; }
+        }
+    }
+    if (cached.buffer && SUCCEEDED(device->SetStreamSource(0, cached.buffer, 0, sizeof(ScreenTexturedVertex))))
+    {
+        device->SetFVF(fvf);
+        return device->DrawPrimitive(D3DPT_TRIANGLELIST, 0, 1);
+    }
+    return DrawScreenQuad(device, w, h, 0xffffffff);
 }
 
 void SetPointSampler(IDirect3DDevice9* device, DWORD stage)
@@ -1477,11 +1523,14 @@ void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     }
     DeviceState& state = g_device_state;
     if (f.fog_haze <= 0.0f && f.fog_floor <= 0.0f) return;
-    const int q = g_settings.low ? 1 : 0;
+    // With no low-lying banks, only distance haze contributes. A separate
+    // variant removes the height integral and both noise reads at either quality.
+    const bool haze_only = f.fog_floor == 0.0f;
+    const int q = haze_only ? 2 : (g_settings.low ? 1 : 0);
     if (state.fog_shader[q] == nullptr && !state.fog_shader_failed[q])
     {
-        const D3D_SHADER_MACRO macros[] = {{"LOW", q ? "1" : "0"}, {nullptr, nullptr}};
-        state.fog_shader[q] = CompileShader(device, kFogShader, sizeof(kFogShader) - 1, q ? "weather-fog-low" : "weather-fog", macros);
+        state.fog_shader[q] = MakeWeatherPixelShader(device, haze_only ? weather_shaders::haze :
+            (q ? weather_shaders::fog_low : weather_shaders::fog_high));
         state.fog_shader_failed[q] = state.fog_shader[q] == nullptr;
     }
     if (state.fog_shader[q] == nullptr || state.noise == nullptr) return;
@@ -1549,137 +1598,7 @@ struct ParticleVertex
 
 constexpr int kParticleBatch = 6000;  // drops per draw: 6 vertices each, 16-bit indices
 
-constexpr char kSnowVertexShader[] = R"(
-float4x4 view_proj : register(c0); // the view's rotation x projection: eye-relative
-float4 h1 : register(c4);    // horizontal axis 1, box width
-float4 h2 : register(c5);    // horizontal axis 2, 1 / box width
-float4 upv : register(c6);   // world up, box height
-float4 eye : register(c7);   // the eye in box coordinates (wrapped), 1 / box height
-float4 acc : register(c8);   // fall time, wind integral (2), indoor clear radius
-float4 fwd : register(c9);   // view forward, radius
-float4 along : register(c10); // stretch axis, its length per unit of speed
-float4 across : register(c11); // across it, world units per pixel at unit depth
-float4 tone : register(c12); // brightness
-struct In
-{
-    float4 a : POSITION;   // h1, h2, v, speed
-    float4 b : TEXCOORD0;  // phase, length, own brightness, spin offset
-    float4 c : TEXCOORD1;  // corner x, y, u, v
-};
-struct Out
-{
-    float4 pos : POSITION;
-    float4 colour : COLOR0;
-    float2 uv : TEXCOORD0;
-};
-Out main(In i)
-{
-    Out o;
-    float speed = i.a.w;
-    float rate = 1.2 + speed * 0.01;
-    float phase = i.b.x + rate * acc.x;
-    float sp, cp, s8, c8;
-    sincos(phase, sp, cp);
-    sincos(phase * 0.8, s8, c8);
-    // The CPU's d.h += (wind * speed + sin(phase) * 22) * dt, integrated.
-    float o1 = i.a.x + speed * acc.y - 22 * cp / rate - eye.x;
-    float o2 = i.a.y + speed * acc.z + 22 * s8 / (0.8 * rate) - eye.y;
-    float ov = i.a.z - speed * acc.x - eye.z;
-    o1 -= h1.w * floor(o1 * h2.w + 0.5);
-    o2 -= h1.w * floor(o2 * h2.w + 0.5);
-    ov -= upv.w * floor(ov * eye.w + 0.5);
-    float3 to = h1.xyz * o1 + h2.xyz * o2 + upv.xyz * ov;
-    float ahead = dot(to, fwd.xyz);
-    float dist = length(to);
-    float fade = 1 - dist / fwd.w;
-    float alpha = min(1, 0.95 * fade * min(1, (dist - 15) / 60));
-    bool shown = ahead >= 15 && dist <= fwd.w && dist >= acc.w && alpha > 0.01;
-    float pixel = max(0.01, ahead * across.w);
-    float s = clamp(i.b.y * 1.1, pixel, pixel * 3.4);
-    float stretch = clamp(speed * along.w * 0.012 / max(0.5, s), 1, 2.5);
-    float sn, cs;
-    sincos(phase * 0.35 + i.b.w, sn, cs);
-    float3 ax = across.xyz * s;
-    float3 ay = along.xyz * (s * stretch);
-    float3 r = ax * cs + ay * sn;
-    float3 u = ay * cs - ax * sn;
-    float3 p = to + r * i.c.x + u * i.c.y;
-    o.pos = shown ? mul(float4(p, 1), view_proj) : float4(0, 0, -2, 1);
-    float lum = min(1, tone.x * i.b.z);
-    float a8 = min(1, alpha * (1.15 - 0.1 * stretch));
-    o.colour = float4(lum * a8, lum * a8, min(1, lum * 1.02) * a8, a8);
-    o.uv = i.c.zw;
-    return o;
-}
-)";
 
-constexpr char kRainVertexShader[] = R"(
-float4x4 view_proj : register(c0);
-float4 h1 : register(c4);
-float4 h2 : register(c5);
-float4 upv : register(c6);
-float4 eye : register(c7);
-float4 acc : register(c8);   // fall time, wind integral (2), indoor clear radius
-float4 fwd : register(c9);   // view forward, radius
-float4 fall : register(c10); // the way drops fall, world units per pixel at unit depth
-float4 colour : register(c11); // rgb, base alpha
-struct In
-{
-    float4 a : POSITION;   // h1, h2, v, speed
-    float4 b : TEXCOORD0;  // length, own brightness
-    float4 c : TEXCOORD1;  // side (-1, 0, 1), top (1) or bottom (0), lit (the bottom middle)
-};
-struct Out
-{
-    float4 pos : POSITION;
-    float4 colour : COLOR0;
-};
-Out main(In i)
-{
-    Out o;
-    float speed = i.a.w;
-    float o1 = i.a.x + speed * acc.y - eye.x;
-    float o2 = i.a.y + speed * acc.z - eye.y;
-    float ov = i.a.z - speed * acc.x - eye.z;
-    o1 -= h1.w * floor(o1 * h2.w + 0.5);
-    o2 -= h1.w * floor(o2 * h2.w + 0.5);
-    ov -= upv.w * floor(ov * eye.w + 0.5);
-    float3 bottom = h1.xyz * o1 + h2.xyz * o2 + upv.xyz * ov;
-    float ahead = dot(bottom, fwd.xyz);
-    float dist = length(bottom);
-    float fade = 1 - dist / fwd.w;
-    float near_fade = min(1, (dist - 20) / 140);
-    float alpha = colour.w * fade * max(0, near_fade) * i.b.y;
-    bool shown = ahead >= 20 && dist <= fwd.w && dist >= acc.w && alpha > 0.01;
-    float width = max(0.4, ahead * fall.w * 1.7);
-    float3 side = normalize(cross(fall.xyz, bottom)) * (width * 0.5);
-    float3 p = bottom - fall.xyz * (i.b.x * i.c.y) + side * i.c.x;
-    o.pos = shown ? mul(float4(p, 1), view_proj) : float4(0, 0, -2, 1);
-    float a = min(1, alpha * 1.35);
-    o.colour = float4(saturate(colour.rgb) * a, a) * i.c.z;
-    return o;
-}
-)";
-
-IDirect3DVertexShader9* CompileVertexShader(IDirect3DDevice9* device, const char* source, std::size_t length, const char* name)
-{
-    const HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
-    const auto compile = compiler != nullptr ? reinterpret_cast<pD3DCompile>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
-    ID3DBlob* code{};
-    ID3DBlob* errors{};
-    IDirect3DVertexShader9* shader{};
-    if (compile == nullptr || FAILED(compile(source, length, name, nullptr, nullptr, "main", "vs_2_0", 0, 0, &code, &errors)) ||
-        FAILED(device->CreateVertexShader(static_cast<const DWORD*>(code->GetBufferPointer()), &shader)))
-    {
-        shader = nullptr;
-        std::string message = std::string("shader ") + name + " unavailable";
-        if (errors != nullptr) message += std::string(": ") + static_cast<const char*>(errors->GetBufferPointer());
-        LogLine(std::wstring(message.begin(), message.end()));
-    }
-    if (code != nullptr) code->Release();
-    if (errors != nullptr) errors->Release();
-    return shader;
-}
 
 struct GpuParticles
 {
@@ -1759,8 +1678,11 @@ bool PrepareParticles(IDirect3DDevice9* device)
         {0, 32, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 1},
         D3DDECL_END()};
     if (FAILED(device->CreateVertexDeclaration(elements, &g.declaration))) g.declaration = nullptr;
-    g.snow_shader = CompileVertexShader(device, kSnowVertexShader, sizeof(kSnowVertexShader) - 1, "weather-snow-vs");
-    g.rain_shader = CompileVertexShader(device, kRainVertexShader, sizeof(kRainVertexShader) - 1, "weather-rain-vs");
+    D3DCAPS9 caps{};
+    const bool vs3 = SUCCEEDED(device->GetDeviceCaps(&caps)) && caps.VertexShaderVersion >= D3DVS_VERSION(3, 0);
+    g.snow_shader = CreateWeatherShader(device, vs3 ? weather_shaders::flakes3 : weather_shaders::flakes2,
+        &IDirect3DDevice9::CreateVertexShader);
+    g.rain_shader = CreateWeatherShader(device, weather_shaders::drops2, &IDirect3DDevice9::CreateVertexShader);
     // The same seeds the CPU path uses (see DrawRain / DrawSnow).
     DeviceState& state = g_device_state;
     if (state.snow.empty()) Seed(state.snow, kMaxSnow, 1800.0f, 1300.0f, 70.0f, 150.0f, 2.5f, 6.0f);
@@ -1872,14 +1794,16 @@ bool DrawSnowGpu(IDirect3DDevice9* device, const Frame& f, const View& view, flo
     const Vec3 along = m_len1 > 1e-4f ? m_screen1 * (1.0f / m_len1) : view.up;
     const Vec3 across = Normalized(Cross(along, view.forward));
     SetParticleView(device, f, view, box_h, box_v);
-    const float c[5][4] = {
+    const float c[6][4] = {
         {static_cast<float>(g.snow_time), static_cast<float>(g.snow_wind[0]), static_cast<float>(g.snow_wind[1]), f.indoor * kIndoorClear},
         {view.forward.x, view.forward.y, view.forward.z, radius},
         {along.x, along.y, along.z, m_len1},
         {across.x, across.y, across.z, pixel_scale},
-        {bright, 0.0f, 0.0f, 0.0f},
+        {bright, std::fabs(f.projection._11), std::fabs(f.projection._22), 0.0f},
+        {Dot(across, view.right) * f.projection._11, Dot(across, view.up) * f.projection._22,
+            Dot(along, view.right) * f.projection._11, Dot(along, view.up) * f.projection._22},
     };
-    device->SetVertexShaderConstantF(8, &c[0][0], 5);
+    device->SetVertexShaderConstantF(8, &c[0][0], 6);
     UseTexture(device, g_device_state.flake);
     device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
     device->SetVertexDeclaration(g.declaration);
@@ -2019,205 +1943,43 @@ void DrawFigureMask(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, con
 // take a faint sheen of the sky at low angles. Normals come from the depth buffer: each pixel's world
 // position against its neighbours', taking the side across no edge. The
 // result multiplies and adds onto the frame in one blend (ONE, SRCALPHA).
-constexpr char kWetShader[] = R"(
-sampler depth_map : register(s0);
-sampler noise_map : register(s1);
-float4 proj : register(c0);      // 1/_11, 1/_22, _33, _43
-float4 right : register(c1);     // view right in the world, texel width
-float4 up : register(c2);        // view up, texel height
-float4 fwd : register(c3);       // view forward, the far plane
-float4 world_up : register(c4);  // world up, wetness
-float4 sky : register(c5);       // sheen colour
-float4 axis1 : register(c6);     // horizontal axes
-float4 axis2 : register(c7);
-float4 eye : register(c8);
-float4 sun : register(c9);       // toward the sun, glint strength
-float4 sun_colour : register(c10);
-float4 rain : register(c11);     // time, splashes 0..1, dry radius (under a roof)
-float4 snow : register(c12);     // settled snow colour, how much has settled
-float4 roof : register(c13);     // roof map: corner x, y, 1 / size, on
-sampler roof_map : register(s5);  // heights (-z) of the first thing above each cell
-sampler figure_map : register(s2); // white where snow may lie, black on figures
-sampler light_low : register(s3);  // the frame before snow, 1/16 size: its light and shadow
-sampler light_ref : register(s4);  // the same, 1/64 size: what is normal around here
-#if !SNOW
-float Splash(float2 g, float t0)
-{
-    // One splash per cell at a time: a bright dot, then a ring spreading.
-    float2 cell = floor(g);
-    float2 l = frac(g);
-    float h = frac(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453);
-    float t = frac(t0 + h);
-    float2 c = float2(0.2 + 0.6 * frac(h * 13.7), 0.2 + 0.6 * frac(h * 71.3));
-    float d = length(l - c);
-    float r = 0.03 + t * 0.2;
-    float ring = saturate(1 - abs(d - r) / 0.022) * (1 - t) * (1 - t);
-    float dot0 = saturate(1 - d / 0.045) * saturate(1 - t / 0.12);
-    return (ring * 0.7 + dot0) * step(frac(h * 5.3), rain.y);
-}
-#endif
-float3 Offset(float2 uv, float z)
-{
-    // z - _33 is negative in front of the far plane (_43 is too).
-    float vz = proj.w / min(z - proj.z, -0.000001);
-    float2 ndc = float2(uv.x * 2 - 1, 1 - uv.y * 2);
-    return right.xyz * (ndc.x * vz * proj.x) + up.xyz * (ndc.y * vz * proj.y) + fwd.xyz * vz;
-}
-float4 main(float2 uv : TEXCOORD0) : COLOR
-{
-    float2 dx = float2(right.w, 0) * 3;
-    float2 dy = float2(0, up.w) * 3;
-    float z = tex2D(depth_map, uv).r;
-    float zl = tex2D(depth_map, uv - dx).r;
-    float zr = tex2D(depth_map, uv + dx).r;
-    float zu = tex2D(depth_map, uv - dy).r;
-    float zd = tex2D(depth_map, uv + dy).r;
-    float3 p = Offset(uv, z);
-    float3 ex = abs(zr - z) < abs(z - zl) ? Offset(uv + dx, zr) - p : p - Offset(uv - dx, zl);
-    float3 ey = abs(zd - z) < abs(z - zu) ? Offset(uv + dy, zd) - p : p - Offset(uv - dy, zu);
-    float3 n = normalize(cross(ex, ey));
-    float3 v = -normalize(p);
-    n = dot(n, v) < 0 ? -n : n;
-    float dist = length(p);
-    float mask = saturate((dot(n, world_up.xyz) - 0.72) * 4.0) * (1 - smoothstep(fwd.w * 0.45, fwd.w * 0.8, dist));
-    mask *= z < 0.999999 ? 1 : 0;
-    // Under a roof the floor stays dry; the ground outside the door does not.
-    mask *= saturate((dist - rain.z) / 150);
-    // Not on characters (cloaks and armour would show their polygons).
-    float open = saturate(tex2D(figure_map, uv).r + rain.w);
-    mask *= open;
-    float wet = saturate(world_up.w) * mask;
-    float3 w = eye.xyz + p;
-    float2 g = float2(dot(w, axis1.xyz), dot(w, axis2.xyz)) / 28.0;
-    // Wet ground: evenly darker.
-    float darken = wet * 0.22;
-#if !SNOW
-#if LOW
-    float splash = 0;
-#else
-    float splash = (Splash(g, rain.x * 1.7) + Splash(g * 1.13 + 0.5, rain.x * 1.7 + 0.37)) * mask * (1 - smoothstep(500, 1100, dist));
-#endif
-    float fresnel = pow(1 - saturate(dot(n, v)), 3);
-    // A sheen of the sky at low angles.
-    float3 sheen = sky.rgb * wet * fresnel * 0.14;
-    // The sun glinting off it.
-    float3 r = reflect(-v, n);
-    float glint = pow(saturate(dot(r, sun.xyz)), 60) * 0.3 * sun.w;
-    return float4(sheen + sun_colour.rgb * glint * wet + sky.rgb * splash * 0.32, 1 - darken);
-#else
-    // Settled snow, thick: anything facing even somewhat up is buried, so the
-    // game's big terrain triangles all saturate to the same white (no facets);
-    // only steep faces show through. A little of the frame's own shading
-    // stays (building and tree shadows), plus soft drifts, a fine grain and
-    // sparkles close by. Leaves on trees that face up take it too.
-    // Low-poly models (the bindstone, rocks) are flat-shaded: per-pixel
-    // normals give every triangle its own amount of snow. A direction from
-    // a wider baseline (8 px each way) runs smoothly across the faces; where
-    // a tap lands on something else (an outline) the pixel's own is kept.
-#if LOW
-    // Low cost: the pixel's own direction (low-poly models show their facets).
-    float3 ns = n;
-#else
-    float2 wx = dx * 8, wy = dy * 8;
-    float3 qa = Offset(uv + wx, tex2D(depth_map, uv + wx).r) - p;
-    float3 qb = Offset(uv - wx, tex2D(depth_map, uv - wx).r) - p;
-    float3 qc = Offset(uv + wy, tex2D(depth_map, uv + wy).r) - p;
-    float3 qd = Offset(uv - wy, tex2D(depth_map, uv - wy).r) - p;
-    float3 nw = normalize(cross(qa - qb, qc - qd));
-    nw = dot(nw, v) < 0 ? -nw : nw;
-    float4 len = float4(length(qa), length(qb), length(qc), length(qd));
-    float spread = max(max(len.x, len.y), max(len.z, len.w));
-    // And only where all four taps lie on this pixel's own surface (within
-    // ~30 degrees of its plane): a tap on a post or beam standing in front of
-    // a wall tilted the wide direction toward the eye, and a strip of the
-    // wall beside every post took snow that changed shape each frame as the
-    // taps crossed the post's edge (walls "flashing" while walking).
-    float4 off = float4(dot(qa, n), dot(qb, n), dot(qc, n), dot(qd, n));
-    float planar = all(abs(off) < len * 0.5) ? 1 : 0;
-    // (Ground already facing up keeps its own: near a character the wide
-    // taps land on the character and left a bare rim round its feet.)
-    // Nor next to a character: taps on it gave the wall behind a halo of
-    // snow in the character's shape.
-    float clear_of_figures = min(min(tex2D(figure_map, uv + wx).r, tex2D(figure_map, uv - wx).r),
-                                 min(tex2D(figure_map, uv + wy).r, tex2D(figure_map, uv - wy).r)) + rain.w;
-    float3 ns = (spread < dist * 0.05 + 40 && dot(n, world_up.xyz) < 0.85 && clear_of_figures > 0.5 && planar > 0.5) ? nw : n;
-#endif
-    float upness = dot(ns, world_up.xyz);
-    // Sides too: snow sticks in patches on steep faces (walls, trunks,
-    // leaves facing out), heavier the less steep, broken up by noise.
-    // On a wall the pattern lies on the wall: along it and up it (a sheared
-    // mapping stretched every patch into a diagonal streak).
-    // (The wall's axis by its main direction: a per-pixel direction wobbles,
-    // and large world coordinates turned that into speckle.)
-#if LOW
-    float side = 0;  // low cost: no patches on walls
-#else
-    float2 sg = float2(abs(n.x) > abs(n.y) ? w.y : w.x, w.z) * 0.0357;  // 1/28
-    float side = smoothstep(-0.35, 0.1, upness) * smoothstep(0.35, 0.75, tex2D(noise_map, sg * 0.15).a * 0.6 + tex2D(noise_map, sg * 0.041 + 0.37).a * 0.5 - 0.05 + 0.3 * upness);
-#endif
-    float level = max(smoothstep(0.1, 0.4, upness), side * 0.5) * (z < 0.999999 ? 1 : 0);
-    level *= saturate((dist - rain.z) / 150) * (1 - smoothstep(fwd.w * 0.8, fwd.w * 0.98, dist));
-    // Covered: the roof map says something is over this point (a roof, an
-    // eave, a lintel): its height there is well above the point's. Soft over 40 units.
-    float2 rg = (w.xy - roof.xy) * roof.z;
-    // Only real cover: 150+ units above the point. Lower hits are steps,
-    // foundations and collision boxes wider than the house, not a roof.
-    float over = tex2D(roof_map, rg).r - 150 + w.z;
-    float inside = (rg.x > 0 && rg.x < 1 && rg.y > 0 && rg.y < 1) ? roof.w : 0;
-    level *= 1 - saturate(over / 40) * inside;
-    if (rain.w > 6.5) return float4(saturate(over / 40) * inside, level, tex2D(figure_map, uv).r, 0);
-    // None on characters (players and NPCs).
-    // Large-scale variation (a few hundred units): some walls and roof
-    // slopes hold more, some less, so buildings don't all look the same.
-    float vary = tex2D(noise_map, g * 0.011 + float2(w.z, -w.z) * 0.0004).a;
-    // Where level is 0 (under a roof, steep) there is none at all: thick
-    // snow (snow.w * 1.6 > 1) otherwise laid up to 60% inside buildings.
-    float cover = saturate(snow.w * 1.6 - (1 - level) - (vary - 0.5) * 0.6) * saturate(level * 4) * 0.9 * open;
-    float drift = 0.95 + 0.1 * tex2D(noise_map, g * 0.03).a;
-    // Fine grain from two layers, the second turned about 31 degrees and at
-    // another scale, so no grid lines up: a single layer repeated every 14
-    // units in a square grid on the ground. (Only literals the shader
-    // already has: ps_2_b stops at c31.)
-    float2 gt = g + float2(g.y, -g.x) * 0.6;
-    float grain = 0.95 + 0.05 * (tex2D(noise_map, g * 2.0).a + tex2D(noise_map, gt).a);
-    float2 sc = floor(g * 7.0);
-    float sh = frac(sin(dot(sc, float2(127.1, 311.7))) * 43758.5453);
-    // (One factor for all three view axes: the shader is at ps_2_b's c31.)
-    float twinkle = step(0.5, frac(sh * 13.7 + dot(v, 13.7)));
-    float sparkle = step(0.993, sh) * twinkle * (1 - smoothstep(500, 1100, dist));
-    float shade = 1;
-    float3 tone = 1.03;
-    // Faces toward the sun a touch brighter, faces away a touch bluer.
-    float lit = saturate(dot(n, sun.xyz)) * sun.w;
-    tone *= lerp(float3(0.9, 0.93, 1.0), float3(1.06, 1.04, 1.0), lit);
-    float3 add = (snow.rgb * tone * drift * grain + sparkle * 0.5 * shade) * cover;
-    return float4(add, (1 - darken) * (1 - cover));
-#endif
-}
-)";
 
 // Diagnostics: wet passes drawn; time in DrawSnow (worker thread).
 double g_snow_us{};
 int g_snow_frames{};
 std::atomic<int> g_count_wet{};
 
-void DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target, float far_plane)
+void SetLinearClamp(IDirect3DDevice9* device, DWORD stage);
+
+// Returns true when both snow-layer render targets were written.
+bool DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target, float far_plane, bool layer = false, float shaft_gain = 0.0f)
 {
-    if (f.wet <= 0.01f && f.splash <= 0.01f && f.snow_cover <= 0.01f) return;
+    if (f.wet <= 0.01f && f.splash <= 0.01f && f.snow_cover <= 0.01f) return false;
     DeviceState& state = g_device_state;
     // Two variants of one source (ps_2_b has too few constant registers for
     // both): rain (wet ground, splashes, glint) and snow (settled snow).
     const int q = g_settings.low ? 1 : 0;
-    if (state.wet_shader[q] == nullptr && !state.wet_shader_failed[q])
+    if (!state.noise) return false;
+    if (layer)
     {
-        const char* low = q ? "1" : "0";
-        const D3D_SHADER_MACRO rain[] = {{"SNOW", "0"}, {"LOW", low}, {nullptr, nullptr}};
-        const D3D_SHADER_MACRO snow[] = {{"SNOW", "1"}, {"LOW", low}, {nullptr, nullptr}};
-        state.wet_shader[q] = CompileShader(device, kWetShader, sizeof(kWetShader) - 1, q ? "weather-wet-low" : "weather-wet", rain);
-        state.snow_shader[q] = CompileShader(device, kWetShader, sizeof(kWetShader) - 1, q ? "weather-snow-low" : "weather-snow", snow);
-        state.wet_shader_failed[q] = state.wet_shader[q] == nullptr || state.snow_shader[q] == nullptr;
+        if (!state.snow_haze_shader[q])
+            state.snow_haze_shader[q] = MakeWeatherPixelShader(device, q ? weather_shaders::layer_low : weather_shaders::layer_high);
+        if (!state.snow_haze_shader[q]) return false;
     }
-    if (state.wet_shader[q] == nullptr || state.snow_shader[q] == nullptr || state.noise == nullptr) return;
+    else
+    {
+        if (!state.wet_shader[q] && !state.wet_shader_failed[q])
+        {
+            state.wet_shader[q] = MakeWeatherPixelShader(device, q ? weather_shaders::rain_low : weather_shaders::rain_high);
+            D3DCAPS9 caps{};
+            if (SUCCEEDED(device->GetDeviceCaps(&caps)) && caps.PixelShaderVersion >= D3DPS_VERSION(3, 0))
+                state.snow_shader[q] = MakeWeatherPixelShader(device, q ? weather_shaders::snow3_low : weather_shaders::snow3_high);
+            if (!state.snow_shader[q])
+                state.snow_shader[q] = MakeWeatherPixelShader(device, q ? weather_shaders::snow2_low : weather_shaders::snow2_high);
+            state.wet_shader_failed[q] = !state.wet_shader[q] || !state.snow_shader[q];
+        }
+        if (!state.wet_shader[q] || !state.snow_shader[q]) return false;
+    }
     ++g_count_wet;
     const float sheen[3] = {std::clamp(f.fog_rgb[0] * 1.15f + 0.05f, 0.0f, 1.0f),
         std::clamp(f.fog_rgb[1] * 1.15f + 0.05f, 0.0f, 1.0f), std::clamp(f.fog_rgb[2] * 1.15f + 0.08f, 0.0f, 1.0f)};
@@ -2270,17 +2032,17 @@ void DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     bool have_roof = false;
     if (f.snow_cover > 0.01f && g_settings.shelter)
     {
-        RoofMap map;
-        {
-            std::scoped_lock lock(g_roof_mutex);
-            if (g_roof_shared.version != state.roof_version) map = g_roof_shared;
-            else map.version = -2;
-        }
         if (state.roof == nullptr &&
             FAILED(device->CreateTexture(kRoofGrid, kRoofGrid, 1, 0, D3DFMT_R32F, D3DPOOL_MANAGED, &state.roof, nullptr)))
             state.roof = nullptr;
-        if (state.roof != nullptr && map.version > 0)
+        const int version = g_roof_published.load(std::memory_order_acquire);
+        if (state.roof && version > 0 && version != state.roof_version)
         {
+            RoofMap map;
+            {
+                std::scoped_lock lock(g_roof_mutex);
+                map = g_roof_shared;
+            }
             D3DLOCKED_RECT locked{};
             if (SUCCEEDED(state.roof->LockRect(0, &locked, nullptr, 0)))
             {
@@ -2310,12 +2072,12 @@ void DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
         {view.eye.x, view.eye.y, view.eye.z, 0.0f},
         {f.sun[0], f.sun[1], f.sun[2], f.have_sun ? std::clamp(1.0f - 1.5f * f.rain, 0.0f, 1.0f) : 0.0f},
         {f.sun_colour[0], f.sun_colour[1], f.sun_colour[2], 0.0f},
-        {std::fmod(f.time, 1000.0f), std::clamp(f.splash * 0.9f, 0.0f, 0.9f), f.indoor * kIndoorClear, state.figure_mask_ready ? (g_settings.debug_normals > 0 ? 1.0f + g_settings.debug_normals : 0.0f) : 1.0f},
+        {std::fmod(f.time, 1000.0f), std::clamp(f.splash * 0.9f, 0.0f, 0.9f), f.indoor * kIndoorClear, !layer && state.figure_mask_ready ? (g_settings.debug_normals > 0 ? 1.0f + g_settings.debug_normals : 0.0f) : 1.0f},
         {snow_tone[0], snow_tone[1], snow_tone[2], std::clamp(f.snow_cover, 0.0f, 1.0f)},
         {state.roof_origin[0], state.roof_origin[1], 1.0f / (kRoofCell * kRoofGrid), have_roof ? 1.0f : 0.0f},
     };
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
-    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, !layer);
     device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCALPHA);
     device->SetTexture(0, state.depth_texture);
@@ -2326,37 +2088,66 @@ void DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     device->SetSamplerState(1, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
     device->SetSamplerState(1, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
     device->SetSamplerState(1, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
-    device->SetTexture(2, state.figure_mask_ready ? state.figure_mask : nullptr);
-    SetPointSampler(device, 2);
+    if (!layer)
+    {
+        device->SetTexture(2, state.figure_mask_ready ? state.figure_mask : nullptr);
+        SetPointSampler(device, 2);
+    }
     device->SetTexture(5, have_roof ? state.roof : nullptr);
     device->SetSamplerState(5, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
     device->SetSamplerState(5, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
     device->SetSamplerState(5, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
     device->SetSamplerState(5, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
     device->SetSamplerState(5, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
-    device->SetTexture(3, have_light ? state.light[1] : nullptr);
-    device->SetTexture(4, have_light ? state.light[2] : nullptr);
-    for (DWORD stage = 3; stage <= 4; ++stage)
+    if (!layer)
     {
-        device->SetSamplerState(stage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-        device->SetSamplerState(stage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
-        device->SetSamplerState(stage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-        device->SetSamplerState(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
-        device->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+        device->SetTexture(3, have_light ? state.light[1] : nullptr);
+        device->SetTexture(4, have_light ? state.light[2] : nullptr);
+        SetLinearClamp(device, 3);
+        SetLinearClamp(device, 4);
     }
-    device->SetPixelShader(f.snow_cover > 0.01f ? state.snow_shader[q] : state.wet_shader[q]);
+    IDirect3DPixelShader9* shader = f.snow_cover > 0.01f ? state.snow_shader[q] : state.wet_shader[q];
+    if (layer)
+    {
+        shader = state.snow_haze_shader[q];
+        const float glow = f.have_sun ? 0.55f : 0.0f;
+        const float haze[4][4] = {
+            {f.fog_rgb[0], f.fog_rgb[1], f.fog_rgb[2], f.fog_haze},
+            {f.sun_colour[0] * glow, f.sun_colour[1] * glow, f.sun_colour[2] * glow, std::clamp(1.0f - f.gloom + f.flash * 0.6f, 0.35f, 1.0f)},
+            {f.fog_floor, f.fog_falloff, f.fog_noise, shaft_gain},
+            {std::fmod(f.time * 0.004f, 1.0f), std::fmod(f.time * 0.0013f, 1.0f),
+                std::fmod(f.time * -0.007f, 1.0f), std::fmod(f.time * 0.003f, 1.0f)},
+        };
+        device->SetPixelShaderConstantF(14, &haze[0][0], 4);
+        if (shaft_gain > 0)
+        {
+            const View& sample = state.shaft_view;
+            const float projection[3][4] = {
+                {sample.right.x, sample.right.y, sample.right.z, 0.5f * state.shaft_proj_x},
+                {sample.up.x, sample.up.y, sample.up.z, -0.5f * state.shaft_proj_y},
+                {sample.forward.x, sample.forward.y, sample.forward.z, 0}
+            };
+            device->SetPixelShaderConstantF(18, projection[0], 3);
+        }
+        device->SetTexture(6, shaft_gain > 0 ? state.mask : nullptr);
+        SetLinearClamp(device, 6);
+    }
+    device->SetPixelShader(shader);
     device->SetPixelShaderConstantF(0, &c[0][0], 14);
-    DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFFFFFFFFU);
+    if (layer) DrawWeatherScreen(device, state.layer_width, state.layer_height, ScreenPass::Layer);
+    else DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xffffffff);
     device->SetPixelShader(nullptr);
     device->SetTexture(0, nullptr);
     device->SetTexture(1, nullptr);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    if (layer) device->SetTexture(6, nullptr);
+    return layer;
 }
 
 // ---- sun shafts ------------------------------------------------------------
 
-// Three half-size passes (classic screen-space light shafts, with the depth
+// Three reduced-resolution passes (classic screen-space light shafts, with the depth
 // to say what is open sky):
 //  1. mask: open-sky pixels (cleared depth) glow by how close they look to the
 //     sun, plus the frame's own bright sky; everything solid is black, so
@@ -2365,68 +2156,24 @@ void DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
 //     steps don't show as bands,
 //  3. a short second blur of that, which smooths the rays,
 // then added over the frame, warm and strong with a low sun and more fog.
-constexpr char kShaftMaskShader[] = R"(
-sampler scene : register(s0);
-sampler depth_map : register(s1);
-float4 right : register(c1);      // view right in the world, 1/_11
-float4 up : register(c2);         // view up in the world, 1/_22
-float4 fwd : register(c3);
-float4 sun : register(c4);        // toward the sun, brightness threshold
-float4 sun_colour : register(c5); // rgb, glow strength
-float4 depth : register(c6);      // _33, _43, how foggy (0..1), distance where fog lights up
-float4 main(float2 uv : TEXCOORD0) : COLOR
-{
-    float z = tex2D(depth_map, uv).r;
-    // Open sky lights the shafts; in fog, so does fog far enough away that it
-    // hides what is behind it. What is near (trees, walls, hills) stays dark
-    // and cuts the light into rays.
-    float vz = depth.y / max(z - depth.x, 0.00001);
-    float sky = z >= 0.999999 ? 1 : saturate((vz - depth.w) / (depth.w * 2.5)) * depth.z;
-    float2 ndc = float2(uv.x * 2 - 1, 1 - uv.y * 2);
-    float3 dir = normalize(right.xyz * (ndc.x * right.w) + up.xyz * (ndc.y * up.w) + fwd.xyz);
-    float c = saturate(dot(dir, sun.xyz));
-    float glow = pow(c, 32) * 1.1 + pow(c, 8) * 0.12;
-    float3 col = tex2D(scene, uv).rgb;
-    float bright = saturate((dot(col, float3(0.3, 0.59, 0.11)) - sun.w) * 2.5);
-    return float4((col * bright * 0.35 + sun_colour.rgb * glow * sun_colour.w) * sky, 1);
-}
-)";
 
-constexpr char kShaftBlurShader[] = R"(
-sampler source : register(s0);
-float4 sun : register(c0);   // sun uv, reach (fraction of the way to the sun), decay per tap
-float4 gain : register(c1);  // x: output gain
-float4 main(float2 uv : TEXCOORD0) : COLOR
-{
-    float2 delta = (sun.xy - uv) * (sun.z / 32.0);
-    float jitter = frac(sin(dot(uv, float2(12.9898, 78.233))) * 43758.5453);
-    float2 p = uv + delta * jitter;
-    float3 sum = 0;
-    float weight = 1.0;
-    for (int i = 0; i < 32; ++i)
-    {
-        sum += tex2D(source, p).rgb * weight;
-        weight *= sun.w;
-        p += delta;
-    }
-    return float4(sum * (gain.x / 32.0), 1);
-}
-)";
 
-bool PrepareShafts(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
+bool PrepareShafts(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, UINT divisor)
 {
     DeviceState& state = g_device_state;
     if (state.shaft_mask_shader == nullptr && !state.ray_shader_failed)
     {
-        state.shaft_mask_shader = CompileShader(device, kShaftMaskShader, sizeof(kShaftMaskShader) - 1, "weather-shaft-mask");
-        state.ray_shader = CompileShader(device, kShaftBlurShader, sizeof(kShaftBlurShader) - 1, "weather-shaft-blur");
+        state.shaft_mask_shader = MakeWeatherPixelShader(device, weather_shaders::shaft_mask);
+        state.ray_shader = MakeWeatherPixelShader(device, weather_shaders::shaft_blur);
         state.ray_shader_failed = state.shaft_mask_shader == nullptr || state.ray_shader == nullptr;
     }
     if (state.ray_shader_failed) return false;
-    const UINT w = std::max(64U, target.Width / 2);
-    const UINT h = std::max(64U, target.Height / 2);
+    // The two 32-tap blurs only need broad rays through heavy snowfall.
+    const UINT w = std::max(64U, target.Width / divisor);
+    const UINT h = std::max(64U, target.Height / divisor);
     if (state.scene != nullptr && (state.rays_width != w || state.rays_height != h))
     {
+        state.shaft_sample_time = 0;
         for (IDirect3DTexture9** t : {&state.scene, &state.rays, &state.mask})
         {
             if (*t != nullptr) (*t)->Release();
@@ -2463,13 +2210,14 @@ void SetLinearClamp(IDirect3DDevice9* device, DWORD stage)
     device->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
 }
 
-void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target)
+float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target, IDirect3DSurface9* bake_target = nullptr)
 {
-    if (!f.have_sun || f.shafts <= 0.01f || g_settings.low) return;
+    const bool bake = bake_target != nullptr;
+    if (!f.have_sun || f.shafts <= 0.01f || g_settings.low) return 0.0f;
     const Vec3 sun{f.sun[0], f.sun[1], f.sun[2]};
     const float above = Dot(sun, view.world_up);
     const float facing = Dot(sun, view.forward);
-    if (above < -0.03f || facing < 0.02f) return;
+    if (above < -0.03f || facing < 0.02f) return 0.0f;
     // Where the sun is on screen; it may be off it (rays still stream in).
     const Vec3 far_point = view.eye + sun * 20000.0f;
     const D3DMATRIX& v = f.view;
@@ -2477,7 +2225,7 @@ void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, c
     const float vx = far_point.x * v._11 + far_point.y * v._21 + far_point.z * v._31 + v._41;
     const float vy = far_point.x * v._12 + far_point.y * v._22 + far_point.z * v._32 + v._42;
     const float vz = far_point.x * v._13 + far_point.y * v._23 + far_point.z * v._33 + v._43;
-    if (vz <= 1.0f) return;
+    if (vz <= 1.0f) return 0.0f;
     const float u = (vx * p._11 + vz * p._31) / vz * 0.5f + 0.5f;
     const float w = -(vy * p._22 + vz * p._32) / vz * 0.5f + 0.5f;
     // Fade out as the sun goes off screen: gone about a screen beyond the edge.
@@ -2488,15 +2236,28 @@ void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, c
     const float rise = std::clamp((above + 0.03f) / 0.08f, 0.0f, 1.0f);
     const float strength = f.shafts * on_screen * rise * std::clamp(facing * 1.8f, 0.0f, 1.0f) * (0.45f + 0.9f * low) *
         (0.6f + 0.8f * std::min(1.0f, f.fog_density));
-    if (strength <= 0.01f || !PrepareShafts(device, target)) return;
+    if (strength <= 0.01f || !PrepareShafts(device, target, bake ? 8U : (f.snow > 0.75f ? 4U : 2U))) return 0.0f;
     DeviceState& state = g_device_state;
+    const float gain = std::min(0.5f, strength * 0.4f);
+    const ULONGLONG now = GetTickCount64();
+    const Vec3 offset = view.eye - state.shaft_view.eye;
+    // Reproject the blurred light between nearby views. The ground, haze,
+    // silhouettes and flakes still use the current frame. Bound translation
+    // and rotation to limit parallax at the edges of nearby occluders.
+    if (bake && state.shaft_sample_time && now - state.shaft_sample_time < 32 &&
+        Dot(offset, offset) <= 144.0f && Dot(view.forward, state.shaft_view.forward) > 0.99939f &&
+        Dot(view.up, state.shaft_view.up) > 0.99939f && Dot(sun, state.shaft_sun) > 0.99999f &&
+        p._11 == state.shaft_proj_x && p._22 == state.shaft_proj_y &&
+        std::fabs(f.fog_density - state.shaft_fog) < 0.01f && f.flash == state.shaft_flash)
+        return gain;
+    state.shaft_sample_time = 0;
     ++g_count_shafts;
     g_shaft_u = u;
     g_shaft_v = w;
     g_shaft_strength = strength;
 
-    IDirect3DSurface9* back{};
-    if (FAILED(device->GetRenderTarget(0, &back)) || back == nullptr) return;
+    IDirect3DSurface9* back = bake_target;
+    if (!bake && (FAILED(device->GetRenderTarget(0, &back)) || !back)) return 0.0f;
     IDirect3DSurface9* surfaces[3]{};
     state.scene->GetSurfaceLevel(0, &surfaces[0]);
     state.mask->GetSurfaceLevel(0, &surfaces[1]);
@@ -2504,16 +2265,14 @@ void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, c
     const auto release = [&] {
         for (IDirect3DSurface9* s : surfaces)
             if (s != nullptr) s->Release();
-        back->Release();
+        if (!bake) back->Release();
     };
     if (surfaces[0] == nullptr || surfaces[1] == nullptr || surfaces[2] == nullptr ||
         FAILED(device->StretchRect(back, nullptr, surfaces[0], nullptr, D3DTEXF_LINEAR)))
     {
         release();
-        return;
+        return 0.0f;
     }
-    const float qw = static_cast<float>(state.rays_width);
-    const float qh = static_cast<float>(state.rays_height);
     D3DVIEWPORT9 quarter{0, 0, state.rays_width, state.rays_height, 0.0f, 1.0f};
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
     device->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
@@ -2545,7 +2304,7 @@ void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, c
         {p._33, p._43, fogginess, 900.0f},
     };
     device->SetPixelShaderConstantF(1, &mask_constants[0][0], 6);
-    DrawScreenQuad(device, qw, qh, 0xFFFFFFFFU);
+    DrawWeatherScreen(device, state.rays_width, state.rays_height, ScreenPass::Shafts);
     device->SetTexture(1, nullptr);
 
     // 2. Long blur toward the sun.
@@ -2556,7 +2315,7 @@ void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, c
     SetLinearClamp(device, 0);
     const float long_blur[2][4] = {{u, w, 0.9f, 0.95f}, {1.6f, 0.0f, 0.0f, 0.0f}};
     device->SetPixelShaderConstantF(0, &long_blur[0][0], 2);
-    DrawScreenQuad(device, qw, qh, 0xFFFFFFFFU);
+    DrawWeatherScreen(device, state.rays_width, state.rays_height, ScreenPass::Shafts);
 
     // 3. Short blur of that.
     device->SetRenderTarget(0, surfaces[1]);
@@ -2564,9 +2323,24 @@ void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, c
     device->SetTexture(0, state.rays);
     const float short_blur[2][4] = {{u, w, 0.22f, 0.985f}, {1.15f, 0.0f, 0.0f, 0.0f}};
     device->SetPixelShaderConstantF(0, &short_blur[0][0], 2);
-    DrawScreenQuad(device, qw, qh, 0xFFFFFFFFU);
+    DrawWeatherScreen(device, state.rays_width, state.rays_height, ScreenPass::Shafts);
     device->SetPixelShader(nullptr);
 
+    if (bake)
+    {
+        // The caller binds the snow targets next and restores the original
+        // back buffer after the bake. Avoid a full-size target round trip.
+        device->SetTexture(0, nullptr);
+        state.shaft_view = view;
+        state.shaft_sun = sun;
+        state.shaft_proj_x = p._11;
+        state.shaft_proj_y = p._22;
+        state.shaft_fog = f.fog_density;
+        state.shaft_flash = f.flash;
+        state.shaft_sample_time = now;
+        release();
+        return gain;
+    }
     // Added over the frame.
     device->SetRenderTarget(0, back);
     D3DVIEWPORT9 full{0, 0, target.Width, target.Height, 0.0f, 1.0f};
@@ -2575,15 +2349,142 @@ void DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, c
     device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
     UseTexture(device, state.mask);
-    const float g = std::min(0.5f, strength * 0.4f);
     DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height),
-        D3DCOLOR_COLORVALUE(g, g, g, 1.0f));
+        D3DCOLOR_COLORVALUE(gain, gain, gain, 1.0f));
     device->SetTexture(0, nullptr);
     device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
     release();
+    return gain;
+}
+
+// Shade snow and haze at reduced resolution. The final draws use the live
+// full-resolution stencil so character and nameplate edges stay sharp.
+bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
+    const D3DSURFACE_DESC& target, const D3DVIEWPORT9& viewport, float far_plane)
+{
+    DeviceState& state = g_device_state;
+    if (state.layer_failed || f.snow_cover <= 0.01f || (f.fog_haze <= 0 && f.fog_floor <= 0) ||
+        g_settings.debug_normals != 0 || g_settings.snow_shade)
+    {
+        state.layer_refresh = 0;
+        return false;
+    }
+    // Limit the intermediate snow/haze sampling grid to the density used at
+    // 1080p. Preserve aspect ratio on ultrawide displays. The live stencil
+    // and falling flakes still render at the native back-buffer resolution.
+    const UINT h = std::clamp((target.Height + 3) / 4, 1U, 270U);
+    const UINT w = std::max(1U, (target.Width * h + target.Height - 1) / target.Height);
+    if (state.layer_width != w || state.layer_height != h)
+    {
+        D3DCAPS9 caps{};
+        if (FAILED(device->GetDeviceCaps(&caps)) || caps.NumSimultaneousRTs < 2 || caps.PixelShaderVersion < D3DPS_VERSION(3, 0))
+        {
+            state.layer_failed = true;
+            return false;
+        }
+        for (int i = 0; i < 2; ++i)
+        {
+            if (state.snow_surfaces[i]) state.snow_surfaces[i]->Release();
+            if (state.snow_layers[i]) state.snow_layers[i]->Release();
+            state.snow_surfaces[i] = nullptr;
+            state.snow_layers[i] = nullptr;
+            if (FAILED(device->CreateTexture(w, h, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8,
+                D3DPOOL_DEFAULT, &state.snow_layers[i], nullptr)) ||
+                FAILED(state.snow_layers[i]->GetSurfaceLevel(0, &state.snow_surfaces[i])))
+            {
+                state.layer_failed = true;
+                return false;
+            }
+        }
+        state.layer_refresh = 0;
+        state.layer_width = w;
+        state.layer_height = h;
+    }
+    // Snow cover and haze change slowly at a fixed viewpoint. Sample the
+    // current scene at least every 50 ms, and immediately on camera changes
+    // or lightning. Stencil edges and falling particles still update every frame.
+    const ULONGLONG now = GetTickCount64();
+    if (now >= state.layer_refresh || std::memcmp(&state.layer_view, &f.view, sizeof(f.view)) != 0 ||
+        std::memcmp(&state.layer_projection, &f.projection, sizeof(f.projection)) != 0 || f.flash != state.layer_flash)
+    {
+        IDirect3DSurface9* back{};
+        if (FAILED(device->GetRenderTarget(0, &back))) return false;
+        IDirect3DSurface9* previous_second{};
+        device->GetRenderTarget(1, &previous_second);
+        device->SetDepthStencilSurface(nullptr);
+        // Sample the scene and its depth before attaching the snow layers.
+        // Both layers then composite the same shafts with the snow and haze.
+        const float shaft_gain = DrawSunShafts(device, f, view, target, back);
+        const bool targets_ready = SUCCEEDED(device->SetRenderTarget(0, state.snow_surfaces[0])) &&
+            SUCCEEDED(device->SetRenderTarget(1, state.snow_surfaces[1]));
+        device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
+        device->SetRenderState(D3DRS_COLORWRITEENABLE1, 0xF);
+        const bool drawn = targets_ready && DrawWet(device, f, view, target, far_plane, true, shaft_gain);
+        device->SetTexture(0, nullptr);
+        device->SetRenderTarget(1, previous_second);
+        if (previous_second) previous_second->Release();
+        device->SetRenderTarget(0, back);
+        back->Release();
+        device->SetViewport(&viewport);
+        device->SetDepthStencilSurface(state.depth_surface);
+        device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        if (!drawn)
+        {
+            state.layer_failed = true;
+            return false;
+        }
+        state.layer_view = f.view;
+        state.layer_projection = f.projection;
+        state.layer_flash = f.flash;
+        state.layer_refresh = now + 50;
+    }
+
+    const DWORD figures = g_settings.figures ? d3d_queue::kFigureStencil : 0;
+    const DWORD plates = f.plates ? d3d_queue::kPlateStencil : 0;
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0x7);
+    device->SetRenderState(D3DRS_ZENABLE, FALSE);
+    device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
+    device->SetRenderState(D3DRS_TWOSIDEDSTENCILMODE, FALSE);
+    device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+    device->SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+    device->SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+    device->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+    device->SetRenderState(D3DRS_STENCILMASK, figures | plates);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCALPHA);
+    const int passes = figures ? 2 : 1;
+    const bool full_view = viewport.X == 0 && viewport.Y == 0 &&
+        viewport.Width == target.Width && viewport.Height == target.Height;
+    bool cleared = false;
+    for (int i = 0; i < passes; ++i)
+    {
+        device->SetRenderState(D3DRS_STENCILREF, i == 0 ? 0 : figures);
+        if (i == 0) UseTexture(device, state.snow_layers[0]);
+        else device->SetTexture(0, state.snow_layers[1]);
+        // The last fullscreen draw visits every stencil sample. Clear both
+        // accepted and rejected samples after testing their original marks.
+        const bool clear_on_draw = full_view && i + 1 == passes;
+        if (clear_on_draw)
+        {
+            device->SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
+            device->SetRenderState(D3DRS_MULTISAMPLEMASK, 0xffffffffU);
+            device->SetRenderState(D3DRS_STENCILWRITEMASK, 0xff);
+            device->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_ZERO);
+            device->SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_ZERO);
+        }
+        const HRESULT hr = DrawWeatherScreen(device, target.Width, target.Height, ScreenPass::Composite);
+        cleared = clear_on_draw && SUCCEEDED(hr);
+    }
+    device->SetTexture(0, nullptr);
+    device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+    if (!cleared) device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_ZENABLE, TRUE);
+    return true;
 }
 
 bool OnBackBuffer(IDirect3DDevice9* device, D3DSURFACE_DESC* out)
@@ -2632,6 +2533,7 @@ struct GpuTimerSet
     IDirect3DQuery9* stamps[kMarkCount]{};
     bool used[kMarkCount]{};
     bool pending{};
+    bool layered{};
 };
 
 struct GpuTimers
@@ -2644,6 +2546,12 @@ struct GpuTimers
     // Accumulated: ms per pass, frames counted, and the frame start to start
     // period on the GPU (the GPU frame time when it runs flat out).
     double ms[kMarkCount]{};
+    double peak_ms{};
+    double empty_peak_ms{};
+    int empty_over_budget{};
+    int ground_dominated{};
+    int flakes_dominated{};
+    int over_budget{};
     int frames{};
     double period_ms{};
     int periods{};
@@ -2683,12 +2591,39 @@ bool CollectGpuSet(GpuTimerSet& s)
     s.pending = false;
     if (disjoint || frequency == 0 || !s.used[kMarkStart] || !s.used[kMarkEnd]) return true;
     const double to_ms = 1000.0 / static_cast<double>(frequency);
+    const double elapsed = static_cast<double>(stamps[kMarkEnd] - stamps[kMarkStart]) * to_ms;
+    g_gpu.peak_ms = std::max(g_gpu.peak_ms, elapsed);
+    if (elapsed >= 0.10) ++g_gpu.over_budget;
+    // On the layered path shafts are baked before the wet marker. There are
+    // no device commands between the wet and shafts timestamps on this path.
+    if (s.layered && s.used[kMarkWet] && s.used[kMarkShafts] && stamps[kMarkShafts] >= stamps[kMarkWet])
+    {
+        const double empty = static_cast<double>(stamps[kMarkShafts] - stamps[kMarkWet]) * to_ms;
+        g_gpu.empty_peak_ms = std::max(g_gpu.empty_peak_ms, empty);
+        if (empty >= 0.10) ++g_gpu.empty_over_budget;
+    }
+    UINT64 longest = 0;
+    int longest_mark = kMarkStart;
     UINT64 previous = stamps[kMarkStart];
     for (int k = 1; k < kMarkCount; ++k)
     {
         if (!s.used[k]) continue;
-        if (stamps[k] >= previous) g_gpu.ms[k] += static_cast<double>(stamps[k] - previous) * to_ms;
+        if (stamps[k] >= previous)
+        {
+            const UINT64 ticks = stamps[k] - previous;
+            g_gpu.ms[k] += static_cast<double>(ticks) * to_ms;
+            if (ticks > longest)
+            {
+                longest = ticks;
+                longest_mark = k;
+            }
+        }
         previous = stamps[k];
+    }
+    if (elapsed >= 0.10)
+    {
+        if (longest_mark == kMarkWet) ++g_gpu.ground_dominated;
+        if (longest_mark == kMarkSnow) ++g_gpu.flakes_dominated;
     }
     ++g_gpu.frames;
     if (g_gpu.last_start != 0 && g_gpu.last_frequency == frequency && stamps[kMarkStart] > g_gpu.last_start)
@@ -2819,9 +2754,16 @@ std::wstring GpuReport()
         total += ms;
         at += swprintf_s(line + at, std::size(line) - at, L" %hs %.3f", kMarkNames[k], ms);
     }
-    swprintf_s(line + at, std::size(line) - at, L" | total %.3f", total);
+    swprintf_s(line + at, std::size(line) - at, L" | total %.3f peak %.3f at/over 0.10 ms %d quality %ls | empty interval peak %.3f at/over %d | slow frames led by ground %d flakes %d other %d",
+        total, g_gpu.peak_ms, g_gpu.over_budget, g_settings.low ? L"low" : L"high", g_gpu.empty_peak_ms, g_gpu.empty_over_budget,
+        g_gpu.ground_dominated, g_gpu.flakes_dominated, g_gpu.over_budget - g_gpu.ground_dominated - g_gpu.flakes_dominated);
     std::fill(std::begin(g_gpu.ms), std::end(g_gpu.ms), 0.0);
     g_gpu.frames = 0;
+    g_gpu.peak_ms = 0;
+    g_gpu.empty_peak_ms = 0;
+    g_gpu.empty_over_budget = 0;
+    g_gpu.ground_dominated = g_gpu.flakes_dominated = 0;
+    g_gpu.over_budget = 0;
     g_gpu.period_ms = 0.0;
     g_gpu.periods = 0;
     return line;
@@ -2848,14 +2790,20 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         if (state.shaft_mask_shader != nullptr) state.shaft_mask_shader->Release();
         for (int q = 0; q < 2; ++q)
         {
-            for (IDirect3DPixelShader9** shader : {&state.wet_shader[q], &state.snow_shader[q], &state.fog_shader[q]})
+            for (IDirect3DPixelShader9** shader : {&state.wet_shader[q], &state.snow_shader[q], &state.snow_haze_shader[q]})
             {
                 if (*shader != nullptr) (*shader)->Release();
                 *shader = nullptr;
             }
-            state.wet_shader_failed[q] = state.fog_shader_failed[q] = false;
+            state.wet_shader_failed[q] = false;
         }
         state.flake = state.noise = nullptr;
+        for (size_t q = 0; q < std::size(state.fog_shader); ++q)
+        {
+            if (state.fog_shader[q] != nullptr) state.fog_shader[q]->Release();
+            state.fog_shader[q] = nullptr;
+            state.fog_shader_failed[q] = false;
+        }
         state.ray_shader = state.shaft_mask_shader = nullptr;
         state.ray_shader_failed = false;
         FreeParticles();
@@ -2914,7 +2862,11 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
     g_proj_max[0] = std::max(g_proj_max[0], f.projection._33);
     g_proj_min[1] = std::min(g_proj_min[1], f.projection._43);
     g_proj_max[1] = std::max(g_proj_max[1], f.projection._43);
-    if (!depth_ready) ++g_count_no_depth;
+    if (!depth_ready)
+    {
+        ++g_count_no_depth;
+        state.layer_refresh = 0;
+    }
     float far_plane = 16000.0f;
     if (f.projection._33 > 1.0f + 1e-6f)
     {
@@ -2923,28 +2875,42 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         if (near_plane > 0.0f && candidate > near_plane && candidate < 1e6f) far_plane = candidate;
     }
     GpuBegin(device);
-    DrawGloom(device, viewport, f.gloom, f.flash);
-    MarkGpu(kMarkGloom);
+    const bool layered = depth_ready && DrawSnowLayers(device, f, view, target, viewport, far_plane);
+    if (g_gpu.current >= 0) g_gpu.sets[g_gpu.current].layered = layered;
+    if (!layered)
+    {
+        DrawGloom(device, viewport, f.gloom, f.flash);
+        MarkGpu(kMarkGloom);
+    }
     if (depth_ready)
     {
         ++g_count_fog;
-        if (((f.wet > 0.01f || f.snow_cover > 0.01f) && g_settings.figures) || f.plates) DrawFigureMask(device, target, viewport);
+        if (!layered)
+        {
+            if (((f.wet > 0.01f || f.snow_cover > 0.01f) && g_settings.figures) || f.plates)
+                DrawFigureMask(device, target, viewport);
+            else
+            {
+                state.figure_mask_ready = false;
+                if (f.figure_marks) device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
+            }
+            MarkGpu(kMarkFigures);
+            device->SetDepthStencilSurface(nullptr);
+            DrawWet(device, f, view, target, far_plane);
+            MarkGpu(kMarkWet);
+            DrawFog(device, f, view, target);
+            MarkGpu(kMarkFog);
+        }
         else
         {
-            state.figure_mask_ready = false;
-            // The water pass marked figures: clear the bit for the next frame.
-            if (f.figure_marks) device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
+            MarkGpu(kMarkWet); // Includes haze and scene darkening in this draw.
         }
-        MarkGpu(kMarkFigures);
-        // A texture can't be read while it is the bound depth buffer.
-        device->SetDepthStencilSurface(nullptr);
-        DrawWet(device, f, view, target, far_plane);
-        MarkGpu(kMarkWet);
-        DrawFog(device, f, view, target);
-        MarkGpu(kMarkFog);
-        DrawSunShafts(device, f, view, target);
+        if (!layered)
+        {
+            DrawSunShafts(device, f, view, target);
+            device->SetDepthStencilSurface(state.depth_surface);
+        }
         MarkGpu(kMarkShafts);
-        device->SetDepthStencilSurface(state.depth_surface);
     }
     DrawBolt(device, f, view, far_plane, pixel_scale);
     MarkGpu(kMarkBolt);
@@ -3026,28 +2992,20 @@ void BuildRoofMap(const Vec3& eye, int cells)
         const bool moved = std::fabs(eye.x - cx) > 5.0f * kRoofCell || std::fabs(eye.y - cy) > 5.0f * kRoofCell;
         const bool climbed = std::fabs(eye.z - g_roof_eye_z) > 400.0f;
         const bool old = g_clock - built_at >= 30.0;
-        if (g_roof_shared.version > 0 && !moved && !climbed && !old) return;
-        g_roof_work.origin[0] = std::floor(eye.x / kRoofCell) * kRoofCell - kRoofCell * kRoofGrid * 0.5f;
-        g_roof_work.origin[1] = std::floor(eye.y / kRoofCell) * kRoofCell - kRoofCell * kRoofGrid * 0.5f;
-        std::fill(std::begin(g_roof_done), std::end(g_roof_done), false);
-        if (g_roof_shared.version > 0 && !climbed && !old)
+        static std::uint32_t last_picker{};
+        const auto picker = ReadOr<std::uint32_t>(game::Address(sym::LosPicker.va), 0);
+        const bool new_scene = picker != last_picker;
+        last_picker = picker;
+        if (g_roof_shared.version > 0 && !moved && !climbed && !old && !new_scene) return;
+        g_roof_grid_x = static_cast<int>(std::floor(eye.x / kRoofCell)) - kRoofGrid / 2;
+        g_roof_grid_y = static_cast<int>(std::floor(eye.y / kRoofCell)) - kRoofGrid / 2;
+        g_roof_work.origin[0] = g_roof_grid_x * kRoofCell;
+        g_roof_work.origin[1] = g_roof_grid_y * kRoofCell;
+        if (old || climbed || new_scene || !g_roof_shared.version ||
+            std::fabs(eye.x - cx) > kRoofGrid * kRoofCell ||
+            std::fabs(eye.y - cy) > kRoofGrid * kRoofCell)
         {
-            // Moved along: the cells the last map already has are kept (the
-            // same rays would find the same heights), only the new strips are
-            // traced. Their columns keep the last map's height range.
-            const int di = static_cast<int>(std::lround((g_roof_work.origin[0] - g_roof_shared.origin[0]) / kRoofCell));
-            const int dj = static_cast<int>(std::lround((g_roof_work.origin[1] - g_roof_shared.origin[1]) / kRoofCell));
-            for (int j = 0; j < kRoofGrid; ++j)
-                for (int i = 0; i < kRoofGrid; ++i)
-                {
-                    const int oi = i + di, oj = j + dj;
-                    if (oi < 0 || oj < 0 || oi >= kRoofGrid || oj >= kRoofGrid) continue;
-                    g_roof_work.heights[j * kRoofGrid + i] = g_roof_shared.heights[oj * kRoofGrid + oi];
-                    g_roof_done[j * kRoofGrid + i] = true;
-                }
-        }
-        else
-        {
+            ++g_roof_generation;
             built_at = g_clock;
             g_roof_eye_z = eye.z;
         }
@@ -3057,9 +3015,15 @@ void BuildRoofMap(const Vec3& eye, int cells)
     const float bottom = g_roof_eye_z + 1500.0f;
     for (int n = 0; n < cells && g_roof_next < kRoofGrid * kRoofGrid; ++g_roof_next)
     {
-        if (g_roof_done[g_roof_next]) continue;
-        ++n;
         const int i = g_roof_next % kRoofGrid, j = g_roof_next / kRoofGrid;
+        const int gx = g_roof_grid_x + i, gy = g_roof_grid_y + j;
+        auto& cached = g_roof_cache[static_cast<unsigned>(gy) % kRoofCacheSide][static_cast<unsigned>(gx) % kRoofCacheSide];
+        if (cached.generation == g_roof_generation && cached.x == gx && cached.y == gy)
+        {
+            g_roof_work.heights[g_roof_next] = cached.height;
+            continue;
+        }
+        ++n;
         const float x = g_roof_work.origin[0] + (static_cast<float>(i) + 0.5f) * kRoofCell;
         const float y = g_roof_work.origin[1] + (static_cast<float>(j) + 0.5f) * kRoofCell;
         const Vec3 from{x, y, top};
@@ -3072,32 +3036,61 @@ void BuildRoofMap(const Vec3& eye, int cells)
         }
         if (column == 0)
         {
-            float clear = top, blocked = bottom;
-            for (int k = 0; k < 8; ++k)
+            // Adjacent columns often hit the same ground or roof height. Test
+            // that previous interval first, then bisect the remaining range.
+            // Both paths resolve the original 256 vertical intervals.
+            static int previous_interval = 128;
+            constexpr int intervals = 256;
+            const float step = (bottom - top) / intervals;
+            int lo = 0, hi = intervals;
+            const int guess = previous_interval;
+            if (guess > 0 && LineOfSight(from, Vec3{x, y, top + guess * step}) == 0)
+                hi = guess;
+            else
             {
-                const float mid = 0.5f * (clear + blocked);
-                if (LineOfSight(from, Vec3{x, y, mid}) == 1) clear = mid;
-                else blocked = mid;
+                lo = guess;
+                if (guess + 1 < intervals && LineOfSight(from, Vec3{x, y, top + (guess + 1) * step}) == 1)
+                    lo = guess + 1;
+                else
+                    hi = guess + 1;
             }
-            height = -clear;
+            while (hi - lo > 1)
+            {
+                const int mid = (lo + hi) / 2;
+                if (LineOfSight(from, Vec3{x, y, top + mid * step}) == 1) lo = mid;
+                else hi = mid;
+            }
+            previous_interval = lo;
+            const float blocked = top + hi * step;
+            height = -(top + lo * step);
             // Real cover has open air under it; a collision block (often
             // bigger than the house it stands for) is solid. Look again from
             // just under the hit: unless there are 150+ units of air before
             // the next surface, that next surface is the ground here.
             const Vec3 under{x, y, blocked + 60.0f};
-            if (under.z < bottom && LineOfSight(under, Vec3{x, y, bottom}) == 0)
+            if (under.z < bottom)
             {
-                float clear2 = under.z, blocked2 = bottom;
-                for (int k = 0; k < 7; ++k)
+                // The old seven bisections distinguish 128 intervals. Only a
+                // second hit in the first 90 units can change the stored height.
+                // Probe the first interval boundary at or beyond that distance.
+                const float step = (bottom - under.z) / 128.0f;
+                int hi = std::min(128, static_cast<int>(std::ceil(90.0f / step)));
+                if (LineOfSight(under, Vec3{x, y, under.z + hi * step}) == 0)
                 {
-                    const float mid = 0.5f * (clear2 + blocked2);
-                    if (LineOfSight(under, Vec3{x, y, mid}) == 1) clear2 = mid;
-                    else blocked2 = mid;
+                    int lo = 0;
+                    while (hi - lo > 1)
+                    {
+                        const int mid = (lo + hi) / 2;
+                        if (LineOfSight(under, Vec3{x, y, under.z + mid * step}) == 1) lo = mid;
+                        else hi = mid;
+                    }
+                    const float clear2 = under.z + lo * step;
+                    if (clear2 - blocked < 150.0f) height = -clear2;
                 }
-                if (clear2 - blocked < 150.0f) height = -clear2;
             }
         }
-        g_roof_work.heights[j * kRoofGrid + i] = height;
+        cached = {gx, gy, g_roof_generation, height};
+        g_roof_work.heights[g_roof_next] = height;
         ++g_roof_cells;
     }
     if (g_roof_next >= kRoofGrid * kRoofGrid)
@@ -3106,6 +3099,7 @@ void BuildRoofMap(const Vec3& eye, int cells)
         const int version = g_roof_shared.version + 1;
         g_roof_shared = g_roof_work;
         g_roof_shared.version = version;
+        g_roof_published.store(version, std::memory_order_release);
         g_roof_next = -1;
     }
 }

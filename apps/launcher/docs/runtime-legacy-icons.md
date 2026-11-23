@@ -31,7 +31,7 @@ reuse rows.
 ## What the patch does
 
 1. **Data.** `resources/legacy_icons/make_legacy_icons.py --si <SI client>
-   --client <1.127 client> --classic <cata+ client> --btclient <btclient checkout>` writes the SI icon
+--client <1.127 client> --classic <cata+ client> --btclient <btclient checkout>` writes the SI icon
    of every spell and style (`src/legacy_icons_data.generated.h`) and packs
    only the SI pictures the patch can draw into `icons/legacy/SI1.bmp`.. in
    the btclient checkout. The sheets are client files: btclient ships them to
@@ -57,27 +57,22 @@ reuse rows.
    start the other, "Wispfire 2" / "Wisp Glow"), which keeps real renames
    ("Healing Spirit 4" -> "Soothing Spirit"). On the 1.127 Blackthorn data:
    ~3750 spells and styles, ~1650 rows, ~250 moved to ~220 spare rows.
-   Spells SI's tables do not name (Minor Earth Invigoration: SI's id 3294 was
-   another spell) and later spells that reuse old pictures: a row with no SI
-   icon takes the SI icon of the rows drawing the same modern picture
-   (Earth Invigoration's rows draw Saint's Vigor's picture, so SI 835, the
-   endurance icon). A tier the borrowed picture lacks steps along SI's
-   numbering (Earth Invigoration's five tiers get 835..839), never into
-   another sheet or onto one of SI's empty placeholder cells
-   (left out of the packed sheets). Rows below 2200 that nothing names keep their own
-   number as SI icon. Only rows that spells and styles use; ~770 more rows.
-   **Spells SI never had** come last and win:
-   `resources/legacy_icons/custom_icons.json` lists the database spell and its
-   Icon column (the client spells.csv id the server sends, which is what the
-   client keys on: every spell sharing that id gets the picture). They get the
-   picture the cata+ client's classic icon set draws for that id
-   (`--classic <cata+ client>`, `icons/classic/`): spells.csv id -> icons.csv
-   row -> baseIconId -> that cell of the classic sheet, frame painted in, no
-   modern tier border (Cure Nearsight, 14382: row 2998, picture 34 of
-   `SPL_0.bmp`). Tiers that share a picture look the same, as they do in that
-   client. The script packs them into `icons/legacy/BT1.bmp` (icon ids 2200+,
-   more sheets after 100 pictures); each such spell gets a spare row drawing
-   its cell.
+   For rows without an SI match, the client looks for rows drawing the same
+   modern picture and borrows their SI icon. Missing tiers step along SI's
+   numbering within the same sheet, skipping empty cells. Unclaimed rows below
+   2200 retain their own number when that SI cell exists.
+   The Healer's single-target Major and Greater heals use the large and small
+   square glyphs respectively, with the frame for each rank.
+   Explicit entries in `resources/legacy_icons/custom_icons.json` take priority.
+   The generator resolves each client spell ID through spells.csv and icons.csv,
+   then copies the base picture from the later client's classic icon sheet.
+   An optional `frame` selects an SI rank border. Cure Nearsight, Cure Disease II
+   and Shaman Earth Invigoration use this to distinguish ranks. Cure Disease II
+   uses client spell 3125. Rank I uses its equivalent modern icon so the classic
+   setting can distinguish the ranks. The five single-target Shaman diseases
+   use the original red spiral at SI cells 940 through 944.
+   Apply the database migration in GameServer/database/fix_classic_cure_disease_rank_icons.sql when deploying the rank split.
+   The generator packs distinct picture and frame combinations into the BT sheets.
    Last, every mapped row's icon id is turned into its packed cell.
 3. **Sheets.** The first time an SI icon is drawn, each sheet is read from
    `icons/legacy/` beside `game1127.dll` and checked against its hash. A

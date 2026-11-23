@@ -164,6 +164,7 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/btmod/monster_corpse_win.cpp
         src/btmod/probe_win.cpp
     )
+    include(cmake/WeatherShaders.cmake)
     target_include_directories(btmod_core PUBLIC include)
     target_compile_definitions(btmod_core PRIVATE
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE

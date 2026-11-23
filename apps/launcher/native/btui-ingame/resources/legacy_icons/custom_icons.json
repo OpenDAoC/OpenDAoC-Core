@@ -17,37 +17,44 @@
   {
     "spellId": 981,
     "name": "Shield Mind",
-    "icon": 981
+    "icon": 981,
+    "frame": "green"
   },
   {
     "spellId": 982,
     "name": "Harden Mind",
-    "icon": 982
+    "icon": 982,
+    "frame": "blue"
   },
   {
     "spellId": 983,
     "name": "Steel Mind",
-    "icon": 983
+    "icon": 983,
+    "frame": "yellow"
   },
   {
     "spellId": 984,
     "name": "Invulnerable Mind",
-    "icon": 984
+    "icon": 984,
+    "frame": "purple"
   },
   {
     "spellId": 985,
     "name": "Solidarity of Mind",
-    "icon": 985
+    "icon": 985,
+    "frame": "blue"
   },
   {
     "spellId": 986,
     "name": "Unity of Mind",
-    "icon": 986
+    "icon": 986,
+    "frame": "yellow"
   },
   {
     "spellId": 987,
     "name": "Brotherhood of the Mind",
-    "icon": 987
+    "icon": 987,
+    "frame": "purple"
   },
   {
     "spellId": 1560,
@@ -262,11 +269,49 @@
   {
     "spellId": 3110156,
     "name": "Cure Nearsight I",
+    "frame": "neutral",
     "icon": 14382
   },
   {
     "spellId": 3110157,
     "name": "Cure Nearsight II",
+    "frame": "yellow",
     "icon": 14384
+  },
+  {
+    "spellId": 49,
+    "name": "Cure Disease II",
+    "frame": "green",
+    "icon": 3125
+  },
+  {
+    "spellId": 3294,
+    "name": "Minor Earth Invigoration",
+    "icon": 3294,
+    "frame": "neutral"
+  },
+  {
+    "spellId": 3295,
+    "name": "Lesser Earth Invigoration",
+    "icon": 3295,
+    "frame": "green"
+  },
+  {
+    "spellId": 3296,
+    "name": "Earth Invigoration",
+    "icon": 3296,
+    "frame": "blue"
+  },
+  {
+    "spellId": 3297,
+    "name": "Greater Earth Invigoration",
+    "icon": 3297,
+    "frame": "yellow"
+  },
+  {
+    "spellId": 3298,
+    "name": "Superior Earth Invigoration",
+    "icon": 3298,
+    "frame": "purple"
   }
 ]

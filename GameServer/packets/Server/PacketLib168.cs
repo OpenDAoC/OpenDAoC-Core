@@ -908,6 +908,9 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte) 'N');
 					pak.WriteByte((byte) 'C');
 					pak.WriteShort(staying ? corpse.SecondsLeft : (ushort) 0);
+					// The dying monster's id (0 once it has left the world): a client that saw it die
+					// keeps that monster's own corpse as the body instead of laying this one down.
+					pak.WriteShort(staying ? corpse.DyingSourceId : (ushort) 0);
 				}
 				else if (obj is GameNPC replaced && replaced.IsReplacedByMonsterCorpseFor(m_gameClient.Player))
 				{

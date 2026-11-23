@@ -29,10 +29,18 @@ namespace DOL.GS
         private long _expiresAt;
         private string _sourceLootList;
         private string _sourceName;
+        private GameNPC _source;
         private readonly System.Collections.Generic.HashSet<GamePlayer> _dugBy = new();
         private readonly object _dugByLock = new();
 
         /// <summary>Seconds this body has left on the ground (sent to clients that see it lie down).</summary>
+        /// <summary>
+        /// The dying monster this body stands in for, while it is still in the world (the moment
+        /// of death), else 0. Clients that saw it die keep its own corpse, already falling from
+        /// the killing blow, as the body (btmod monster corpses), so it does not fall twice.
+        /// </summary>
+        public ushort DyingSourceId => _source is { ObjectState: eObjectState.Active } source ? source.ObjectID : (ushort) 0;
+
         public ushort SecondsLeft => (ushort) System.Math.Clamp((_expiresAt - GameLoop.GameLoopTime + 999) / 1000, 1, ushort.MaxValue);
 
         public MonsterCorpse() : base(new BlankBrain()) { }
@@ -94,6 +102,7 @@ namespace DOL.GS
             // The loot list /dig would use for this kill (AbstractServerRules.RecordLastMobKill).
             corpse._sourceLootList = string.IsNullOrEmpty(npc.LootListID) ? npc.Name?.ToLowerInvariant() : npc.LootListID;
             corpse._sourceName = npc.Name;
+            corpse._source = npc;
 
             if (!corpse.AddToWorld())
                 return null;
@@ -217,6 +226,7 @@ namespace DOL.GS
 
         public override void Delete()
         {
+            _source = null;
             _decayTimer?.Stop();
             _decayTimer = null;
             base.Delete();

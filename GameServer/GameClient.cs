@@ -339,7 +339,7 @@ namespace DOL.GS
         {
             try
             {
-                if (SessionID != 0 && Player != null)
+                if (SessionID != 0 && Player is { ObjectState: not GameObject.eObjectState.Deleted })
                 {
                     if (ClientState is eClientState.Playing or eClientState.WorldEnter or eClientState.Linkdead)
                     {
@@ -546,7 +546,8 @@ namespace DOL.GS
                     if (state.ClientState is eClientState.Disconnected)
                        return;
 
-                    if (state.SessionID == 0 || state.Player == null)
+                    // A character can finish quitting before the transport closes. Timers owned by a deleted player never tick.
+                    if (state.SessionID == 0 || state.Player == null || state.Player.ObjectState == GameObject.eObjectState.Deleted)
                     {
                         state.Quit();
                         return;

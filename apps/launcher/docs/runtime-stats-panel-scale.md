@@ -53,7 +53,7 @@ the work happens once `d3d9.dll` is loaded.
     copies of the game's glyph-cache atlas, rebuilt when the cache changes.
 
   Decorative fonts (buttons, titles, Barbedor) and all icon and frame art are
-  enlarged with a sharp-bilinear pixel shader instead.
+  enlarged with point sampling to keep adjacent atlas borders out of the panel.
 
 ## How it works (`native/btui-ingame/src/stats_window_scale_win.cpp`)
 
