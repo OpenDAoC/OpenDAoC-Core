@@ -271,8 +271,21 @@ float4 main(float2 uv : TEXCOORD0
 #if LOW
     float side = 0;  // low cost: no patches on walls
 #else
+#if FAST_SNOW
+    // Both mappings, blended by how the wall faces: picking one per pixel
+    // switched between two unrelated patterns wherever the direction wobbled
+    // across the diagonal, and the wall showed a lattice of dots that moved
+    // with the camera. (The ps_2_b legacy variant has no constants to spare.)
+    float2 sgx = float2(w.y, w.z) * 0.0357;  // 1/28
+    float2 sgy = float2(w.x, w.z) * 0.0357;
+    float along = saturate((abs(ns.x) - abs(ns.y)) * 4 + 0.5);
+    float patch = lerp(tex2D(noise_map, sgy * 0.15).a * 0.6 + tex2D(noise_map, sgy * 0.041 + 0.37).a * 0.5,
+                       tex2D(noise_map, sgx * 0.15).a * 0.6 + tex2D(noise_map, sgx * 0.041 + 0.37).a * 0.5, along);
+    float side = smoothstep(-0.35, 0.1, upness) * smoothstep(0.35, 0.75, patch - 0.05 + 0.3 * upness);
+#else
     float2 sg = float2(abs(n.x) > abs(n.y) ? w.y : w.x, w.z) * 0.0357;  // 1/28
     float side = smoothstep(-0.35, 0.1, upness) * smoothstep(0.35, 0.75, tex2D(noise_map, sg * 0.15).a * 0.6 + tex2D(noise_map, sg * 0.041 + 0.37).a * 0.5 - 0.05 + 0.3 * upness);
+#endif
 #endif
     float level = max(smoothstep(0.1, 0.4, upness), side * 0.5) * (z < 0.999999 ? 1 : 0);
     level *= saturate((dist - rain.z) / 150) * (1 - smoothstep(fwd.w * 0.8, fwd.w * 0.98, dist));

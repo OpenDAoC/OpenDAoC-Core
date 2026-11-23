@@ -326,6 +326,8 @@ export interface UiOptions extends BtuiRendererOptions {
 
 /** Volumes 0..1: the master volume and each weather sound's share of it. */
 export interface WeatherSoundOptions {
+  /** Which defaults were applied (the launcher's WEATHER_SOUND_VERSION). */
+  version?: number;
   master: number;
   rain: number;
   roof: number;

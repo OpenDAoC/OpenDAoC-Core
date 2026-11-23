@@ -11,6 +11,8 @@ export const WEATHER_SETTINGS_FILE = "btmod-weather.txt";
 
 /** Volumes 0..1: the master volume and each sound's share of it. */
 export interface WeatherSoundSettings {
+  /** WEATHER_SOUND_VERSION once the defaults below were applied to it. */
+  version?: number;
   master: number;
   rain: number;
   roof: number;
@@ -18,8 +20,13 @@ export interface WeatherSoundSettings {
   thunder: number;
 }
 
+// 2: the default master volume went from 0.7 to 0.35 (weather 50% quieter).
+export const WEATHER_SOUND_VERSION = 2;
+const OLD_DEFAULT_MASTER = 0.7;
+
 export const defaultWeatherSound: WeatherSoundSettings = {
-  master: 0.7,
+  version: WEATHER_SOUND_VERSION,
+  master: 0.35,
   rain: 1,
   roof: 1,
   wind: 1,
@@ -27,7 +34,7 @@ export const defaultWeatherSound: WeatherSoundSettings = {
 };
 
 // Setting -> btmod key, in the order they are added to a file that lacks them.
-const KEYS: [keyof WeatherSoundSettings, string][] = [
+const KEYS: [Exclude<keyof WeatherSoundSettings, "version">, string][] = [
   ["master", "volume"],
   ["rain", "rain-volume"],
   ["roof", "roof-volume"],
@@ -43,8 +50,16 @@ function volume(value: unknown, fallback: number): number {
 
 export function normalizeWeatherSound(source: unknown): WeatherSoundSettings {
   const value = (source ?? {}) as Partial<Record<string, unknown>>;
+  // Saved before version 2, the old default master volume is the old default,
+  // not a choice: it becomes the new one, once.
+  const oldDefault =
+    value.version !== WEATHER_SOUND_VERSION &&
+    value.master === OLD_DEFAULT_MASTER;
   return {
-    master: volume(value.master, defaultWeatherSound.master),
+    version: WEATHER_SOUND_VERSION,
+    master: oldDefault
+      ? defaultWeatherSound.master
+      : volume(value.master, defaultWeatherSound.master),
     rain: volume(value.rain, defaultWeatherSound.rain),
     roof: volume(value.roof, defaultWeatherSound.roof),
     wind: volume(value.wind, defaultWeatherSound.wind),

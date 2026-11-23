@@ -81,7 +81,8 @@ forgotten; back in the world it eases in again at whatever the sky has then (log
 `out of the world: weather sound faded out` / `back in the world: ...`; with `debug` on, the sound
 level is still logged every 5 s while out of the world).
 
-Four sounds are mixed, each with its own share of the master `volume` (0..1, default 0.7):
+Four sounds are mixed, each with its own share of the master `volume` (0..1, default 0.35; 0.7 until 2026-11, and a launcher config still holding
+that old default is moved to 0.35 once):
 `rain-volume` (rain outdoors, with its drop ticks), `roof-volume` (rain drumming on a roof),
 `wind-volume` (the wind of snow storms and blizzards) and `thunder-volume` (rumble and crack), each
 0..1, default 1. The launcher's **Settings > Sounds > Weather** sliders (`uiOptions.weatherSound`)

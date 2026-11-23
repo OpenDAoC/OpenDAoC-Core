@@ -42,6 +42,19 @@ export interface ParticipationInfo {
   nextTick: number;
   intervalMs: number;
   rewards: { key: string; points: number }[];
+  /** Frontier only: extra experience over PvE zones; missing when there is none. */
+  xpBonus?: FrontierXpBonus | null;
+}
+
+export interface FrontierXpBonus {
+  /** Total extra experience, e.g. 50 = +50%. */
+  percent: number;
+  /** From the RvR zone XP rate over the normal rate. */
+  ratePercent: number;
+  /** From the zone's own bonus (already doubled in active frontier zones). */
+  zonePercent: number;
+  /** The zone is an active frontier zone (zone bonus doubled). */
+  activeZone: boolean;
 }
 
 export class PlayerInfo {

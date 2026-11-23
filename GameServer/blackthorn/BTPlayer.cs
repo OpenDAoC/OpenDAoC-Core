@@ -436,9 +436,38 @@ namespace DOL.GS
                     nextTick = FrontierParticipationService.NextTick,
                     intervalMs = FrontierParticipationService.AwardIntervalMs,
                     rewards = FrontierParticipationService.DisplayRewards.Select(r => new { key = r.Key, points = r.Points }).ToArray(),
+                    xpBonus = BuildFrontierXpBonus(zone),
                 };
 
             return null;
+        }
+
+        /// <summary>
+        /// How much more monster experience this frontier zone gives than PvE zones, from the same
+        /// rates the kill reward uses: the RvR zone rate over the normal rate, then the zone bonus
+        /// on top (doubled in active frontier zones). Null when there is nothing extra to show,
+        /// including bolstered Old Frontiers players, who keep only 10% of monster experience.
+        /// </summary>
+        private object BuildFrontierXpBonus(Zone zone)
+        {
+            if (BolsterType == EBolsterType.OldFrontiers)
+                return null;
+
+            double normalRate = Properties.XP_RATE > 0 ? Properties.XP_RATE : 1.0;
+            int ratePercent = (int)Math.Round((Properties.RvR_XP_RATE / normalRate - 1.0) * 100);
+            int zonePercent = Properties.ENABLE_ZONE_BONUSES ? Math.Max(0, ZoneBonus.GetXPBonus(zone)) : 0;
+            int totalPercent = (int)Math.Round(((1 + ratePercent / 100.0) * (1 + zonePercent / 100.0) - 1.0) * 100);
+
+            if (totalPercent <= 0)
+                return null;
+
+            return new
+            {
+                percent = totalPercent,
+                ratePercent,
+                zonePercent,
+                activeZone = FrontierPortalService.IsPrimaryZone(zone) || FrontierPortalService.IsSecondaryZone(zone),
+            };
         }
 
         public object GetBTPlayerInfo()
