@@ -339,9 +339,11 @@ function AttributePanel({ sheet }: { sheet: CharacterSheet | null }) {
                 <div className="ysabeauBold text-white">{a.name}</div>
                 <div>Base {a.baseValue}</div>
                 <div>
-                  Items {signed(a.item)} (cap {a.itemCap})
-                  {a.item > a.itemCap ? " - over cap" : ""}
+                  Items {signed(itemShown)} (cap {a.itemCap})
                 </div>
+                {a.item > a.itemCap ? (
+                  <div className="text-yellow-300">{a.item - a.itemCap} more on items is over the cap and does nothing</div>
+                ) : null}
                 <div>Buffs {signed(a.buff)}</div>
                 {a.ability ? <div>Realm abilities {signed(a.ability)}</div> : null}
               </div>
@@ -372,7 +374,10 @@ function ResistPanel({ sheet }: { sheet: CharacterSheet | null }) {
             tooltip={
               <div className="text-[13px] leading-5">
                 <div className="ysabeauBold text-white">{r.name}</div>
-                <div>Items {signed(r.item)}% (cap {r.itemCap}%)</div>
+                <div>Items {signed(itemShown)}% (cap {r.itemCap}%)</div>
+                {r.item > r.itemCap ? (
+                  <div className="text-yellow-300">{r.item - r.itemCap}% more on items is over the cap and does nothing</div>
+                ) : null}
                 <div>Buffs {signed(r.buff)}%</div>
                 {r.racial ? <div>Racial {signed(r.racial)}%</div> : null}
               </div>

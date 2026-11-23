@@ -159,25 +159,13 @@ namespace DOL.GS
             (eResist.Energy, "energy", "Energy"),
         ];
 
-        private static eProperty CapBonusFor(eStat stat) => stat switch
-        {
-            eStat.STR => eProperty.StrCapBonus,
-            eStat.DEX => eProperty.DexCapBonus,
-            eStat.CON => eProperty.ConCapBonus,
-            eStat.QUI => eProperty.QuiCapBonus,
-            eStat.INT => eProperty.IntCapBonus,
-            eStat.PIE => eProperty.PieCapBonus,
-            eStat.CHR => eProperty.ChaCapBonus,
-            eStat.EMP => eProperty.EmpCapBonus,
-            _ => eProperty.Undefined,
-        };
-
         /// <summary>
         /// The item bonus caps the property calculators apply (propertycalc/*): 0 = none applied there.
         /// </summary>
         private static int BonusCap(GamePlayer player, eProperty p, int statCapBonusCap)
         {
-            int level = player.Level;
+            // The calculators cap these by the level the player fights at (bolster included).
+            int level = player.LevelToUse;
             if (p >= eProperty.StrCapBonus && p <= eProperty.AcuCapBonus) return statCapBonusCap;
             if (p >= eProperty.ResCapBonus_First && p <= eProperty.ResCapBonus_Last) return 5;
             if (IsSkillBonus(p)) return level / 5 + 1;
@@ -257,7 +245,6 @@ namespace DOL.GS
         public static CharacterSheetDto Build(GamePlayer player)
         {
             int level = player.Level;
-            int itemCapBase = (int) (level * 1.5);
             int bonusCap = level / 2 + 1;
             var characterClass = player.CharacterClass;
             bool acuity = StatCalculator.ShouldApplyAcuityBonus(characterClass);
@@ -268,13 +255,9 @@ namespace DOL.GS
                 eProperty property = (eProperty) stat;
                 bool manaStat = stat == characterClass.ManaStat;
 
-                int cap = itemCapBase;
-                eProperty capBonus = CapBonusFor(stat);
-                if (capBonus != eProperty.Undefined)
-                    cap += player.ItemBonus[capBonus];
-                if (manaStat)
-                    cap += player.ItemBonus[eProperty.AcuCapBonus];
-                cap = Math.Min(cap, itemCapBase + bonusCap);
+                // The same cap StatCalculator.CalcValueFromItems holds the item bonus to, mythical cap raises included.
+                int cap = StatCalculator.GetItemBonusCap(player) + StatCalculator.GetItemBonusCapIncrease(player, property)
+                    + StatCalculator.GetMythicalItemBonusCapIncrease(player, property);
 
                 int baseValue = player.GetBaseStat(stat);
                 if (stat == eStat.CON)
@@ -307,11 +290,12 @@ namespace DOL.GS
                 });
             }
 
-            int resistCap = (level >> 1) + 1;
             var resists = new List<CharacterSheetResistDto>(Resists.Length);
             foreach (var (resist, key, name) in Resists)
             {
                 eProperty property = (eProperty) resist;
+                // As ResistCalculator.CalcValueFromItems: half the level + 1, plus up to 5 from resist cap raises.
+                int resistCap = player.LevelToUse / 2 + 1 + ResistCalculator.GetItemBonusCapIncrease(player, property);
                 resists.Add(new CharacterSheetResistDto
                 {
                     key = key,

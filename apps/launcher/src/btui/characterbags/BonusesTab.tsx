@@ -74,7 +74,6 @@ function CombatColumn({ sheet }: { sheet: CharacterSheet | null }) {
 
 const signed = (v: number) => (v > 0 ? `+${v}` : `${v}`);
 
-/** A bonus row: the value alone, its cap and how far over or under it in a tooltip. */
 /** A combat row, with how its number is worked out in a tooltip when the server sent it. */
 function FormulaRow({ name, value, formula }: { name: string; value: ReactNode; formula?: CharacterSheetFormula }) {
   const row = <Row name={name} value={value} />;
@@ -86,14 +85,17 @@ function FormulaRow({ name, value, formula }: { name: string; value: ReactNode; 
   );
 }
 
+/** A bonus row: the amount that counts, its cap and how far over or under it in a tooltip. */
 function BonusRow({ bonus }: { bonus: CharacterSheetBonus }) {
   const capped = bonus.cap > 0;
   const over = capped && bonus.value > bonus.cap;
   const full = capped && bonus.value === bonus.cap;
+  // Show what counts: anything past the cap does nothing, so it is not added to the number.
+  const counted = capped ? Math.min(bonus.value, bonus.cap) : bonus.value;
   const row = (
     <Row
       name={bonus.name}
-      value={signed(bonus.value)}
+      value={signed(counted)}
       tone={over ? "text-yellow-300" : full ? "text-btgold" : "text-white"}
     />
   );
@@ -104,10 +106,9 @@ function BonusRow({ bonus }: { bonus: CharacterSheetBonus }) {
       tooltip={
         <div className="text-[13px] leading-5">
           <div className="ysabeauBold text-white">{bonus.name}</div>
-          <div>Items {signed(bonus.value)}</div>
-          <div>Cap {bonus.cap}</div>
+          <div>Items {signed(counted)} (cap {bonus.cap})</div>
           {over ? (
-            <div className="text-yellow-300">{bonus.value - bonus.cap} over the cap - the extra does nothing</div>
+            <div className="text-yellow-300">{bonus.value - bonus.cap} more on items is over the cap and does nothing</div>
           ) : full ? (
             <div className="text-btgold">At the cap</div>
           ) : (
