@@ -17,6 +17,7 @@ namespace DOL.GS.Services
 		public const string ItemEnhanced = "ItemEnhanced";
 		public const string LootChestOpened = "LootChestOpened";
 		public const string HighUtilityItemSoldToMerchant = "HighUtilityItemSoldToMerchant";
+		public const string HighUtilityItemBoughtBack = "HighUtilityItemBoughtBack";
 		public const string HighUtilityItemDestroyed = "HighUtilityItemDestroyed";
 		public const string PlayerTradeCompleted = "PlayerTradeCompleted";
 		public const string MarketItemListed = "MarketItemListed";

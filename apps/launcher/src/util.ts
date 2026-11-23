@@ -121,6 +121,7 @@ export enum WindowType {
   KeyBindings,
   KeepReforge,
   LootChest,
+  Buyback,
   LFG,
   Group,
   MiniMenuToggle,

@@ -37,6 +37,12 @@ namespace DOL.GS
 		/// Timestamp when the item was sold
 		/// </summary>
 		public DateTime SoldTime { get; set; }
+
+		/// <summary>
+		/// Stable id for this entry, so a buy request names the item rather than a list
+		/// position that shifts as soon as anything else is sold or bought back.
+		/// </summary>
+		public string Id { get; } = Guid.NewGuid().ToString("N");
 		
 		public BuybackItem(DbInventoryItem item, long soldPrice)
 		{
@@ -127,7 +133,7 @@ namespace DOL.GS
 
 			var buybackList = GetBuybackList(player);
 			if (buybackList != null && buybackList.Count > 0)
-				SayTo(player, $"Do you wish to [buy back] items you have sold me?");
+				SayTo(player, "Do you wish to [buy back] what you sold me?");
 			
 			TurnTo(player, 10000);
 			SendMerchantWindow(player);
@@ -719,7 +725,11 @@ namespace DOL.GS
 					}
 				}
 
-                ShowBuybackWindow(player, false);
+                // Selling used to swap the native merchant window over to the buyback list after
+                // every sale. Only refresh a buyback view the player already has open.
+                if (IsPlayerInBuybackMode(player))
+                    ShowBuybackWindow(player, false);
+                BTUIBuybackWindow.RefreshIfOpen(player);
                 return;
 			}
 			else
@@ -781,17 +791,7 @@ namespace DOL.GS
 				player.TempProperties.SetProperty(BUYBACK_ITEMS_PROPERTY, buybackList);
 			}
 			
-			// Snapshot the item as a new, unpersisted inventory row so buyback does not reuse the row being sold/deleted.
-			var itemSnapshot = GameInventoryItem.Create(item);
-			itemSnapshot.ObjectId = DOL.Database.UniqueID.IdGenerator.GenerateID();
-			itemSnapshot.IsPersisted = false;
-			itemSnapshot.AllowAdd = true;
-			itemSnapshot.OwnerID = null;
-			// ItemData contains enhancement/progression state that is not present in
-			// the item template. Copy it to the new inventory row so buyback restores
-			// the item faithfully without reusing the deleted row's relation.
-			BlackthornPatternItemCopyHelper.CopyProgressionData(item, itemSnapshot);
-			var buybackItem = new BuybackItem(itemSnapshot, soldPrice);
+			var buybackItem = new BuybackItem(SnapshotForBuyback(item), soldPrice);
 			
 			// Add to the beginning of the list (most recent first)
 			buybackList.Insert(0, buybackItem);
@@ -803,6 +803,24 @@ namespace DOL.GS
 			}
 		}
 		
+		/// <summary>
+		/// Copies an item as a new, unpersisted inventory row, so buyback never reuses a row
+		/// that has been sold (deleted) or removed again.
+		/// </summary>
+		private static DbInventoryItem SnapshotForBuyback(DbInventoryItem item)
+		{
+			var itemSnapshot = GameInventoryItem.Create(item);
+			itemSnapshot.ObjectId = DOL.Database.UniqueID.IdGenerator.GenerateID();
+			itemSnapshot.IsPersisted = false;
+			itemSnapshot.AllowAdd = true;
+			itemSnapshot.OwnerID = null;
+			// ItemData contains enhancement/progression state that is not present in
+			// the item template. Copy it to the new inventory row so buyback restores
+			// the item faithfully without reusing the deleted row's relation.
+			BlackthornPatternItemCopyHelper.CopyProgressionData(item, itemSnapshot);
+			return itemSnapshot;
+		}
+
 		/// <summary>
 		/// Gets the buyback list for a player
 		/// </summary>
@@ -904,7 +922,7 @@ namespace DOL.GS
 		}
 		
 		/// <summary>
-		/// Handles a player buying back an item
+		/// Handles a player buying back an item from the native merchant window
 		/// </summary>
 		protected virtual void OnPlayerBuyback(GamePlayer player, int item_slot, int number)
 		{
@@ -912,75 +930,96 @@ namespace DOL.GS
 				return;
 
 			var buybackList = GetBuybackList(player);
-			if (buybackList == null || buybackList.Count == 0)
+			if (buybackList == null || buybackList.Count == 0 || item_slot < 0 || item_slot >= buybackList.Count)
 			{
-				player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
+				player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 				ShowBuybackWindow(player, true);
 				return;
 			}
-			int buybackIndex = item_slot;
 
-            if (buybackIndex < 0 || buybackIndex >= buybackList.Count)
-            {
-                player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-                ShowBuybackWindow(player, true);
-                return;
-            }
+			if (TryBuyback(player, buybackList[item_slot]?.Id, out string error))
+				ShowBuybackWindow(player);
+			else if (!string.IsNullOrEmpty(error))
+				player.Out.SendMessage(error, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+		}
 
-			var buybackItem = buybackList[buybackIndex];
+		/// <summary>
+		/// Buys back one entry of the player's buyback list, named by its <see cref="BuybackItem.Id"/>.
+		/// Must run on the game loop. Returns false with a player-facing error when nothing was bought.
+		/// </summary>
+		public bool TryBuyback(GamePlayer player, string buybackId, out string error)
+		{
+			error = null;
+			if (player == null)
+				return false;
+
+			var buybackList = GetBuybackList(player);
+			int buybackIndex = buybackList == null || string.IsNullOrEmpty(buybackId)
+				? -1
+				: buybackList.FindIndex(entry => entry?.Id == buybackId);
+			BuybackItem buybackItem = buybackIndex < 0 ? null : buybackList[buybackIndex];
 			if (buybackItem == null || buybackItem.Item == null || buybackItem.SoldPrice <= 0)
 			{
-				player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-                ShowBuybackWindow(player);
-                return;
+				error = "This item is no longer available for buyback.";
+				return false;
 			}
-			
+
 			long totalValue = buybackItem.SoldPrice;
-			
+
 			lock (player.Inventory.Lock)
 			{
+				if (!IsWithinRadius(player, GS.ServerProperties.Properties.WORLD_PICKUP_DISTANCE))
+				{
+					error = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerSell.TooFarAway", GetName(0, true));
+					return false;
+				}
+
 				if (player.GetCurrentMoney() < totalValue)
 				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return;
+					error = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue));
+					return false;
 				}
-				
-				if (!this.IsWithinRadius(player, GS.ServerProperties.Properties.WORLD_PICKUP_DISTANCE))
-				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerSell.TooFarAway", GetName(0, true)), eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-					return;
-				}
-				 
-				
+
 				if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, buybackItem.Item))
 				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return;
+					error = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace");
+					return false;
 				}
-				
-				// Remove the item from buyback list
-				  buybackList = GetBuybackList(player);
-				if (buybackList != null && buybackIndex < buybackList.Count)
-				{
-					buybackList.RemoveAt(buybackIndex);
-				}
-				player.TempProperties.SetProperty(BUYBACK_ITEMS_PROPERTY, buybackList);
-				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, buybackItem.Item.Template, 1);
-				
+
+				// Take the entry off the list before charging, so it can never be bought twice,
+				// and never hand the item over unpaid: if the charge fails, take it back.
+				buybackList.Remove(buybackItem);
+
 				string message = $"You buy back {buybackItem.Item.GetName(0, false)} for {Money.GetString(totalValue)}.";
-				
-				long moneyBeforePurchase = player.GetCurrentMoney();
 				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, buybackItem.Item, totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
-					throw new Exception("Money amount changed while buying back item.");
+					DbInventoryItem given = buybackItem.Item;
+					player.Inventory.RemoveItem(given);
+					buybackItem.Item = SnapshotForBuyback(given);
+					buybackList.Insert(Math.Min(buybackIndex, buybackList.Count), buybackItem);
+					error = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue));
+					return false;
 				}
-				EconomyGuardService.RecordMerchantPurchase(player, buybackItem.Item.Template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
-				
+
+				// Deliberately not EconomyGuardService.RecordMerchantPurchase: that counts crafting
+				// material purchases as expenses that offset later sale income, so selling and
+				// buying back materials would build credit that hides real gold income.
+				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, buybackItem.Item.Template, buybackItem.Item.Count);
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
-				
-				// Refresh the buyback window
-				ShowBuybackWindow(player);
+
+				if (AuditLogService.IsHighUtility(buybackItem.Item))
+				{
+					AuditLogService.Record(player, AuditLogService.HighUtilityItemBoughtBack, new
+					{
+						player = AuditLogService.SnapshotPlayer(player),
+						merchant = new { id = InternalID, Name },
+						item = AuditLogService.SnapshotItem(buybackItem.Item),
+						moneyPaid = totalValue
+					});
+				}
 			}
+
+			return true;
 		}
 
             /// <summary>
@@ -1001,7 +1040,12 @@ namespace DOL.GS
 			{
 				// Clear any previous buyback mode
 				player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
-				
+
+				// Launcher players get the BTUI Buyback window; the native merchant window
+				// fallback is kept for anyone playing without the launcher.
+				if (BTUIBuybackWindow.TryOpen(this, player))
+					return true;
+
 				ShowBuybackWindow(player);
 				return true;
 			}
