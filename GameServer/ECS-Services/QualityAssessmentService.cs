@@ -769,6 +769,10 @@ namespace DOL.GS
         /// </summary>
         private static void ApplyGradualStaffFocusBonus(GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, int preEnhancementLevel, eCraftingSkill enhancementType, (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds)
         {
+            // All focus replaces the staff's single focus lines (it already covers them).
+            // Keep the best one as a floor so the staff never loses focus mid-stage.
+            int replacedFocusValue = RemoveSingleFocusBonuses(item);
+
             // Find existing focus slot or create new one
             int focusSlot = -1;
             
@@ -810,6 +814,7 @@ namespace DOL.GS
                 
                 int currentFocusValue = GetBonus(item, focusSlot);
                 int newFocusValue = Math.Min(currentFocusValue + focusToAddNow, targetFocusValue);
+                newFocusValue = Math.Max(newFocusValue, Math.Min(replacedFocusValue, 50));
                 
                 if (newFocusValue > currentFocusValue)
                 {
@@ -820,6 +825,27 @@ namespace DOL.GS
             }
         }
 
+
+        /// <summary>
+        /// Clears single focus bonuses (Focus_Fire etc.) from an item and returns the highest value removed.
+        /// </summary>
+        public static int RemoveSingleFocusBonuses(DbInventoryItem item)
+        {
+            int highest = 0;
+
+            for (int i = 1; i <= 10; i++)
+            {
+                eProperty bonusType = (eProperty)GetBonusType(item, i);
+                if (bonusType == eProperty.AllFocusLevels || !SkillBase.CheckPropertyType(bonusType, ePropertyType.Focus))
+                    continue;
+
+                highest = Math.Max(highest, GetBonus(item, i));
+                SetBonusType(item, i, (int)eProperty.Undefined);
+                SetBonus(item, i, 0);
+            }
+
+            return highest;
+        }
 
         /*
 
