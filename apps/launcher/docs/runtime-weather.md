@@ -61,7 +61,8 @@ showed as unsnowed, unfogged squares.
 Passes, in order: storm gloom (multiply), wet ground and settled snow, fog, sun shafts (three half-size passes: a mask of
 open-sky pixels glowing by closeness to the sun, so buildings, hills and trees cut it; a long radial
 blur toward the sun, dithered per pixel against banding; a short second blur; added warm, strongest
-with a low sun and in fog; still drawn with the sun up to about a screen off the edge, fading), lightning bolt, rain streaks (camera-wrapped box, wind
+with a low sun and in fog, and fading out over what is already near white (frame + rays - 0.6 x rays x frame,
+`kShaftKnee`; the blizzard haze does the same in `ground.hlsl`), so the sky round the sun keeps its shading; still drawn with the sun up to about a screen off the edge, fading), lightning bolt, rain streaks (camera-wrapped box, wind
 slant, ~1.6 px wide), snow flakes, flash. The sun is the game's NiDirectionalLight at 0x20892c8
 (world direction +0x110, colour +0xf4). Some world frames have no interface pass; those draw at
 Present instead, or the effects blink, but only when the world was drawn that frame (the game also
@@ -310,6 +311,13 @@ rays) and moved to half size: same cost (310 vs 331 fps), no flicker.
 In fog, distant fog (past ~900 units, by depth) lights the shaft mask too, so trees and hills
 cut rays through a fog bank (god rays at dawn); the fog's own sun glow has a tight core and a soft
 lobe, capped below white, so a thick bank near the sun keeps its shape.
+Toned down (2026-11-23) after players called the glare insane. Measured in West Downs at 3440x1440, mean
+luminance (0-255) in a box round the sun added by the shafts, and the share of that box clipped to white:
+clear sky, sun ~20 degrees up: +21.8 (82% clipped) before, +12.8 (0%) after; clear midday looking up: +22.5
+(100%) before, +8.0 (0%) after; full blizzard, sun ~20 degrees up: +34.2 (99% clipped, 14% of the frame)
+before, +27.6 (49%, 4% of the frame) after. Rays over dark trees lost ~20% (gain 0.4 -> 0.28, cap 0.5 -> 0.35);
+over bright sky they lose more, through the fade above. The mist and fog glows were measured too and
+are not the cause: with shafts off the box never clipped.
 
 Lightning bolts are drawn pulled in toward the eye (scaled to cover the same part of the screen),
 because a storm cuts the draw distance to ~1700 units and strikes are up to 10000 away; widths are

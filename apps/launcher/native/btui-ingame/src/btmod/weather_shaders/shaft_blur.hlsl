@@ -14,5 +14,8 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
         weight *= sun.w;
         p += delta;
     }
-    return float4(sum * (gain.x / 32.0), 1);
+    // Alpha: how bright the rays are, so the composite can fade them out
+    // over what is already near white (see DrawSunShafts).
+    float3 rays = sum * (gain.x / 32.0);
+    return float4(rays, dot(rays, float3(0.3, 0.59, 0.11)));
 }
