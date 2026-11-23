@@ -436,11 +436,9 @@ namespace DOL.GS
 				}
 				var item = GameInventoryItem.Create(template);
 
-                if (!player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (!TryDeliverPaidStock(player, template, amountToBuy, totalValue,
+				    () => player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack), recordExpense: true))
 					return;
-				}
 				
 				// TrackTownPurchase(player, item);
 				
@@ -452,13 +450,7 @@ namespace DOL.GS
 				else
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
-				// Check if player has enough money and subtract the money
-				long moneyBeforePurchase = player.GetCurrentMoney();
-				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
-				{
-					throw new Exception("Money amount changed while adding items.");
-				}
-				EconomyGuardService.RecordMerchantPurchase(player, template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
+				player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
                 InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 
@@ -502,6 +494,21 @@ namespace DOL.GS
 			return TryCompletePurchase(player: player, template: template, amountToBuy: count, totalValue: count * template.UnitPrice, ignoreRangeRequirement: ignoreRangeRequirement);
 		}
 
+        internal static bool TryDeliverPaidStock(GamePlayer player, DbItemTemplate template, int quantity, long charge,
+            Func<bool> deliver, EMoneySink sink = EMoneySink.MerchantPurchase, bool recordExpense = false, object context = null)
+        {
+            context ??= new MoneyContext("Item", template.Id_nb, template.Name, quantity);
+            if (player.TryPayForDelivery(sink, context, charge, deliver, out bool affordable, recordExpense ? template : null))
+                return true;
+
+            string language = player.Client.Account.Language;
+            string error = affordable
+                ? LanguageMgr.GetTranslation(language, "GameMerchant.OnPlayerBuy.NotInventorySpace")
+                : LanguageMgr.GetTranslation(language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(charge));
+            player.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return false;
+        }
+
 		private bool TryCompletePurchase(GamePlayer player, DbItemTemplate template, int amountToBuy, long totalValue, bool ignoreRangeRequirement)
 		{
 			lock (player.Inventory.Lock)
@@ -520,11 +527,9 @@ namespace DOL.GS
 				}
 
                 var item = GameInventoryItem.Create(template);
-                if (!player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-				}
+				if (!TryDeliverPaidStock(player, template, amountToBuy, totalValue,
+				    () => player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack), recordExpense: true))
+					return false;
 				
 				// TrackTownPurchase(player, item);
 				
@@ -536,13 +541,7 @@ namespace DOL.GS
 				else
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
-				// Check if player has enough money and subtract the money
-				long moneyBeforePurchase = player.GetCurrentMoney();
-				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
-				{
-					throw new Exception("Money amount changed while adding items.");
-				}
-				EconomyGuardService.RecordMerchantPurchase(player, template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
+				player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
 
                 BTPlayer btPlayer = player as BTPlayer;
@@ -593,11 +592,9 @@ namespace DOL.GS
 
                 var townController = QuestGenTimer.FindTownInfluenceController(
                     player.CurrentRegionID, player.X, player.Y, player.Z);
-                if (!TownPurchaseTracking.AddToBackpack(player.Inventory, item, amountToBuy, townController?.Name))
-				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (!TryDeliverPaidStock(player, template, amountToBuy, totalValue,
+				    () => TownPurchaseTracking.AddToBackpack(player.Inventory, item, amountToBuy, townController?.Name), recordExpense: true))
 					return;
-				}
 
 				InventoryLogging.LogInventoryAction("(TRADEITEMS;" + TradeItems.ItemsListID + ")", player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
@@ -607,13 +604,7 @@ namespace DOL.GS
 				else
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
-				// Check if player has enough money and subtract the money
-				long moneyBeforePurchase = player.GetCurrentMoney();
-				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
-				{
-					throw new Exception("Money amount changed while adding items.");
-				}
-				EconomyGuardService.RecordMerchantPurchase(player, template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
+				player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
 				if (auditHousingPurchase)
 				{
@@ -778,31 +769,26 @@ namespace DOL.GS
 		/// <param name="player">The player who sold the item</param>
 		/// <param name="item">The item that was sold</param>
 		/// <param name="soldPrice">The price it was sold for</param>
-		protected virtual void AddItemToBuybackList(GamePlayer player, DbInventoryItem item, long soldPrice)
-		{
-			if (player == null || item == null || soldPrice <= 0)
-				return;
-				
-			// Get or create the buyback list
-			var buybackList = player.TempProperties.GetProperty<List<BuybackItem>>(BUYBACK_ITEMS_PROPERTY);
-			if (buybackList == null)
-			{
-				buybackList = new List<BuybackItem>();
-				player.TempProperties.SetProperty(BUYBACK_ITEMS_PROPERTY, buybackList);
-			}
-			
-			var buybackItem = new BuybackItem(SnapshotForBuyback(item), soldPrice);
-			
-			// Add to the beginning of the list (most recent first)
-			buybackList.Insert(0, buybackItem);
-			
-			// Limit the list size
-			while (buybackList.Count > MAX_BUYBACK_ITEMS)
-			{
-				buybackList.RemoveAt(buybackList.Count - 1);
-			}
-		}
-		
+        protected virtual void AddItemToBuybackList(GamePlayer player, DbInventoryItem item, long soldPrice)
+        {
+            if (player == null || item == null || soldPrice <= 0)
+                return;
+
+            lock (player.Inventory.Lock)
+            {
+                List<BuybackItem> buybackList = GetBuybackList(player);
+                if (buybackList == null)
+                {
+                    buybackList = new();
+                    player.TempProperties.SetProperty(BUYBACK_ITEMS_PROPERTY, buybackList);
+                }
+
+                buybackList.Insert(0, new BuybackItem(SnapshotForBuyback(item), soldPrice));
+                if (buybackList.Count > MAX_BUYBACK_ITEMS)
+                    buybackList.RemoveAt(buybackList.Count - 1);
+            }
+        }
+
 		/// <summary>
 		/// Copies an item as a new, unpersisted inventory row, so buyback never reuses a row
 		/// that has been sold (deleted) or removed again.
@@ -924,103 +910,90 @@ namespace DOL.GS
 		/// <summary>
 		/// Handles a player buying back an item from the native merchant window
 		/// </summary>
-		protected virtual void OnPlayerBuyback(GamePlayer player, int item_slot, int number)
-		{
-			if (player == null || number <= 0)
-				return;
+        protected virtual void OnPlayerBuyback(GamePlayer player, int item_slot, int number)
+        {
+            if (player == null || number <= 0)
+                return;
 
-			var buybackList = GetBuybackList(player);
-			if (buybackList == null || buybackList.Count == 0 || item_slot < 0 || item_slot >= buybackList.Count)
-			{
-				player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-				ShowBuybackWindow(player, true);
-				return;
-			}
+            lock (player.Inventory.Lock)
+            {
+                List<BuybackItem> list = GetBuybackList(player);
+                if (list == null || item_slot < 0 || item_slot >= list.Count)
+                {
+                    player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+                    ShowBuybackWindow(player, true);
+                    return;
+                }
 
-			if (TryBuyback(player, buybackList[item_slot]?.Id, out string error))
-				ShowBuybackWindow(player);
-			else if (!string.IsNullOrEmpty(error))
-				player.Out.SendMessage(error, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-		}
+                if (TryBuyback(player, list[item_slot]?.Id, out string error))
+                    ShowBuybackWindow(player);
+                else if (!string.IsNullOrEmpty(error))
+                    player.Out.SendMessage(error, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+            }
+        }
 
-		/// <summary>
-		/// Buys back one entry of the player's buyback list, named by its <see cref="BuybackItem.Id"/>.
-		/// Must run on the game loop. Returns false with a player-facing error when nothing was bought.
-		/// </summary>
-		public bool TryBuyback(GamePlayer player, string buybackId, out string error)
-		{
-			error = null;
-			if (player == null)
-				return false;
+        /// <summary>Buys back one entry identified by its stable ID from the merchant window.</summary>
+        public bool TryBuyback(GamePlayer player, string buybackId, out string error)
+        {
+            error = null;
+            if (player == null)
+                return false;
 
-			var buybackList = GetBuybackList(player);
-			int buybackIndex = buybackList == null || string.IsNullOrEmpty(buybackId)
-				? -1
-				: buybackList.FindIndex(entry => entry?.Id == buybackId);
-			BuybackItem buybackItem = buybackIndex < 0 ? null : buybackList[buybackIndex];
-			if (buybackItem == null || buybackItem.Item == null || buybackItem.SoldPrice <= 0)
-			{
-				error = "This item is no longer available for buyback.";
-				return false;
-			}
+            lock (player.Inventory.Lock)
+            {
+                List<BuybackItem> list = GetBuybackList(player);
+                int index = list == null || string.IsNullOrEmpty(buybackId)
+                    ? -1
+                    : list.FindIndex(entry => entry?.Id == buybackId);
+                BuybackItem entry = index < 0 ? null : list[index];
+                if (entry?.Item == null || entry.SoldPrice <= 0)
+                {
+                    error = "This item is no longer available for buyback.";
+                    return false;
+                }
 
-			long totalValue = buybackItem.SoldPrice;
+                string language = player.Client.Account.Language;
+                if (!IsWithinRadius(player, GS.ServerProperties.Properties.WORLD_PICKUP_DISTANCE))
+                {
+                    error = LanguageMgr.GetTranslation(language, "GameMerchant.OnPlayerSell.TooFarAway", GetName(0, true));
+                    return false;
+                }
 
-			lock (player.Inventory.Lock)
-			{
-				if (!IsWithinRadius(player, GS.ServerProperties.Properties.WORLD_PICKUP_DISTANCE))
-				{
-					error = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerSell.TooFarAway", GetName(0, true));
-					return false;
-				}
+                DbInventoryItem item = entry.Item;
+                long charge = entry.SoldPrice;
+                // Buyback does not count as a crafting expense for Economy Guard.
+                if (!player.TryPayForDelivery(EMoneySink.MerchantPurchase, item, charge, () =>
+                {
+                    list.RemoveAt(index);
+                    if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
+                        return true;
+                    list.Insert(Math.Min(index, list.Count), entry);
+                    return false;
+                }, out bool affordable))
+                {
+                    error = affordable
+                        ? LanguageMgr.GetTranslation(language, "GameMerchant.OnPlayerBuy.NotInventorySpace")
+                        : LanguageMgr.GetTranslation(language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(charge));
+                    return false;
+                }
 
-				if (player.GetCurrentMoney() < totalValue)
-				{
-					error = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue));
-					return false;
-				}
-
-				if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, buybackItem.Item))
-				{
-					error = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace");
-					return false;
-				}
-
-				// Take the entry off the list before charging, so it can never be bought twice,
-				// and never hand the item over unpaid: if the charge fails, take it back.
-				buybackList.Remove(buybackItem);
-
-				string message = $"You buy back {buybackItem.Item.GetName(0, false)} for {Money.GetString(totalValue)}.";
-				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, buybackItem.Item, totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
-				{
-					DbInventoryItem given = buybackItem.Item;
-					player.Inventory.RemoveItem(given);
-					buybackItem.Item = SnapshotForBuyback(given);
-					buybackList.Insert(Math.Min(buybackIndex, buybackList.Count), buybackItem);
-					error = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue));
-					return false;
-				}
-
-				// Deliberately not EconomyGuardService.RecordMerchantPurchase: that counts crafting
-				// material purchases as expenses that offset later sale income, so selling and
-				// buying back materials would build credit that hides real gold income.
-				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, buybackItem.Item.Template, buybackItem.Item.Count);
-				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
-
-				if (AuditLogService.IsHighUtility(buybackItem.Item))
-				{
-					AuditLogService.Record(player, AuditLogService.HighUtilityItemBoughtBack, new
-					{
-						player = AuditLogService.SnapshotPlayer(player),
-						merchant = new { id = InternalID, Name },
-						item = AuditLogService.SnapshotItem(buybackItem.Item),
-						moneyPaid = totalValue
-					});
-				}
-			}
-
-			return true;
-		}
+                player.Out.SendMessage($"You buy back {item.GetName(0, false)} for {Money.GetString(charge)}.",
+                    eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+                InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, item.Template, item.Count);
+                InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, charge);
+                if (AuditLogService.IsHighUtility(item))
+                {
+                    AuditLogService.Record(player, AuditLogService.HighUtilityItemBoughtBack, new
+                    {
+                        player = AuditLogService.SnapshotPlayer(player),
+                        merchant = new { id = InternalID, Name },
+                        item = AuditLogService.SnapshotItem(item),
+                        moneyPaid = charge
+                    });
+                }
+                return true;
+            }
+        }
 
             /// <summary>
             /// Called when this NPC receives a whisper from a living

@@ -85,6 +85,13 @@ namespace DOL.Database
             IsDeleted = false;
         }
 
+        /// <summary>Reads a column value from the snapshot of the last persisted row.</summary>
+        public bool TryGetOriginalValue(ElementBinding binding, out object value)
+        {
+            value = _snapshot == null ? null : binding.GetValue(_snapshot);
+            return _snapshot != null;
+        }
+
         public void TakeSnapshot()
         {
             // Called when an object has been created and its properties initialized.

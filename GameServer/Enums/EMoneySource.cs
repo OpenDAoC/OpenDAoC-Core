@@ -27,5 +27,6 @@ public enum EMoneySource
     CraftOrder = 23,
     MarketRefund = 24,
     TradeRefund = 25,
+    BountyEscrow = 26,
     Unknown = 100
 }

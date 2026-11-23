@@ -312,7 +312,7 @@ namespace DOL.GS
 
         public virtual bool SetSellPrice(GamePlayer player, eInventorySlot slot, uint price)
         {
-            if (!CharacterModeRules.CanUseSharedEconomy(player))
+            if (price > int.MaxValue || !CharacterModeRules.CanUseSharedEconomy(player))
                 return false;
 
             if (player.ActiveInventoryObject is not GameConsignmentMerchant)
@@ -575,6 +575,16 @@ namespace DOL.GS
 
             cloak.Emblem = house.Emblem;
             BroadcastLivingEquipmentUpdate();
+        }
+
+        internal bool TryBuyListedItem(GamePlayer player, eInventorySlot slot, string itemId, int expectedPrice, out string error)
+        {
+            ConsignmentState state = GetState();
+            if (state != null)
+                return state.TryPurchase(player, this, slot, true, itemId, expectedPrice, out error);
+
+            error = "Merchant is unavailable.";
+            return false;
         }
 
         private ConsignmentState GetState()

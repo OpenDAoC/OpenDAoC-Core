@@ -1001,14 +1001,10 @@ namespace Blackthorn.GS
 
                 Stopwatch watch3 = Stopwatch.StartNew();
                 // Check if player has inventory space
-                if (!player.Inventory.AddTemplate(item, amountToBuy,
-                    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-                {
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
-                        "GameMerchant.OnPlayerBuy.NotInventorySpace"),
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (!GameMerchant.TryDeliverPaidStock(player, template, amountToBuy, totalValue,
+                    () => player.Inventory.AddTemplate(item, amountToBuy,
+                        eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack), recordExpense: true))
                     return;
-                }
                 foreach (var boughtItem in player.Inventory.AllItems.Where(invItem =>
                     invItem != null
                     && invItem.Id_nb == template.Id_nb
@@ -1018,17 +1014,6 @@ namespace Blackthorn.GS
                 }
                 watch3.Stop();
                 log.Info($"[PERFORMANCE] ProcessItemPurchase(main) took {watch3.ElapsedMilliseconds}ms");
-
-                // Remove money from player
-                long moneyBeforePurchase = player.GetCurrentMoney();
-                if (!player.RemoveMoney(EMoneySink.MerchantPurchase, template, totalValue))
-                {
-                    player.Out.SendMessage("Payment failed. Please try again.",
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
-                DOL.GS.Services.EconomyGuardService.RecordMerchantPurchase(player, template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
 
                 // Notify player
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,

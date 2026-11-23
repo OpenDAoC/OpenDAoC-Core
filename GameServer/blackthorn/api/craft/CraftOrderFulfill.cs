@@ -92,40 +92,14 @@ namespace DOL.GS
                                 return;
                             }
 
-                            var deliveredGems = new List<DbInventoryItem>(matchedGems.Count);
-                            for (int i = 0; i < matchedGems.Count; i++)
-                                deliveredGems.Add(CreateDeliveredGem(matchedGems[i]));
-
-                            if (!TryRemoveMatchedGems(crafter, matchedGems))
-                            {
-                                responseCompletionSource.SetResult(new { success = false, error = "Could not remove spellcraft gems from inventory" });
-                                return;
-                            }
-
                             GamePlayer gemOrderer = ClientService.Instance.GetPlayerByExactName(order.OrdererName);
-                            bool gemsDelivered = TryDeliverItems(deliveredGems, order, gemOrderer, out string gemOfflineOrdererObjectId, out string gemDeliveryLocation);
-                            if (!gemsDelivered)
+                            long gemPayout = order.TotalEscrowed;
+                            if (!TrySettleDelivery(crafter, order, matchedGems, onePerEntry: true, gemOrderer,
+                                out string gemOfflineOrdererObjectId, out string gemDeliveryLocation))
                             {
-                                RestoreRemovedGems(crafter, matchedGems);
-
-                                const string fullError = "Cannot deliver gems: orderer's vault and inventory are full.";
-                                crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                                CraftOrderHelper.NotifyPlayer(gemOrderer, gemOfflineOrdererObjectId,
-                                    $"A crafter tried to fulfill your order for '{order.ItemName}' but your vault and backpack are full. Please make room and ask them to try again.");
-                                responseCompletionSource.SetResult(new { success = false, error = fullError });
+                                responseCompletionSource.SetResult(new { success = false, error = "Could not settle spellcraft delivery. Check vault and backpack space." });
                                 return;
                             }
-
-                            long gemPayout = order.TotalEscrowed;
-                            if (gemPayout > 0)
-                            {
-                                crafter.AddMoney(EMoneySource.CraftOrder, gemPayout);
-                                InventoryLogging.LogInventoryAction(crafter, crafter, eInventoryActionType.Other, gemPayout);
-                            }
-
-                            order.Status = "fulfilled";
-                            order.UpdatedAt = DateTime.UtcNow;
-                            GameServer.Database.SaveObject(order);
 
                             string gemItemLabel = string.IsNullOrWhiteSpace(order.TemplateName)
                                 ? order.ItemName
@@ -213,59 +187,14 @@ namespace DOL.GS
 							return;
 						}
 
-                        // ── Step 2: Remove item from crafter (keep DB row alive) ──────────
-                        if (!crafter.Inventory.RemoveItemWithoutDbDeletion(matchedItem))
-                        {
-                            responseCompletionSource.SetResult(new { success = false, error = "Could not remove item from inventory" });
-                            return;
-                        }
-
-                        // ── Step 3: Deliver item to orderer ───────────────────────────────
                         GamePlayer onlineOrderer = ClientService.Instance.GetPlayerByExactName(order.OrdererName);
-                        bool delivered = TryDeliverItem(matchedItem, order, onlineOrderer, out string offlineOrdererObjectId, out string deliveryLocation);
-
-                        if (!delivered)
+                        long payout = order.TotalEscrowed;
+                        if (!TrySettleDelivery(crafter, order, [matchedItem], onePerEntry: false, onlineOrderer,
+                            out string offlineOrdererObjectId, out string deliveryLocation))
                         {
-                            // Restore item to crafter. We just freed a slot so this must succeed.
-                            eInventorySlot restoreSlot = crafter.Inventory.FindFirstEmptySlot(
-                                eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-
-                            if (restoreSlot != eInventorySlot.Invalid)
-                            {
-                                crafter.Inventory.AddItem(restoreSlot, matchedItem);
-                            }
-                            else
-                            {
-                                // Should be unreachable: we just freed a slot by removing the item.
-                                log.ErrorFormat("CraftOrderFulfill: cannot restore '{0}' to '{1}' — backpack full after removal.", matchedItem.Id_nb, crafter.Name);
-                                matchedItem.OwnerID = crafter.InternalID;
-                                matchedItem.Dirty = true;
-                                if (matchedItem.IsPersisted)
-                                    GameServer.Database.SaveObject(matchedItem);
-                                else
-                                    GameServer.Database.AddObject(matchedItem);
-                            }
-
-                            const string fullError = "Cannot deliver item: orderer's vault and inventory are full.";
-                            crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                            CraftOrderHelper.NotifyPlayer(onlineOrderer, offlineOrdererObjectId,
-                                $"A crafter tried to fulfill your order for '{order.ItemIdNb}' but your vault and backpack are full. Please make room and ask them to try again.");
-                            responseCompletionSource.SetResult(new { success = false, error = fullError });
+                            responseCompletionSource.SetResult(new { success = false, error = "Could not settle delivery. Check vault and backpack space." });
                             return;
                         }
-
-                        // ── Step 4: Transfer escrowed money to crafter (if any) ──────────
-                        long payout = order.TotalEscrowed;
-                        if (payout > 0)
-                        {
-                            crafter.AddMoney(EMoneySource.CraftOrder, payout);
-                            InventoryLogging.LogInventoryAction(crafter, crafter, eInventoryActionType.Other, payout);
-                        }
-
-                        // ── Step 5: Mark order fulfilled ──────────────────────────────────
-                        order.Status = "fulfilled";
-                        order.UpdatedAt = DateTime.UtcNow;
-                        GameServer.Database.SaveObject(order);
 
                         // ── Step 6: Notify crafter and orderer ───────────────────────────
                         string itemLabel = string.IsNullOrWhiteSpace(order.TemplateName)
@@ -336,79 +265,6 @@ namespace DOL.GS
         /// Offline orderers are served via direct DB writes.
         /// Returns true on success.
         /// </summary>
-        private static bool TryDeliverItem(DbInventoryItem item, DbCraftOrder order, GamePlayer onlineOrderer,
-            out string offlineOrdererObjectId, out string deliveryLocation)
-        {
-            offlineOrdererObjectId = null;
-            deliveryLocation = null;
-            string vaultOwnerId;
-            int vaultLastSlot;
-            string offlineBackpackOwnerId = null; // Only populated for offline orderers.
-
-            if (onlineOrderer != null)
-            {
-                // Use live player data — no DB call needed.
-                vaultOwnerId = onlineOrderer.AccountVault.GetOwner(null);
-                vaultLastSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(onlineOrderer.Client.Account.Name, onlineOrderer.Realm);
-            }
-            else
-            {
-                DbCoreCharacter character = GameServer.Database.SelectObject<DbCoreCharacter>(
-                    DB.Column("Name").IsEqualTo(order.OrdererName));
-
-                if (character == null)
-                {
-                    log.WarnFormat("CraftOrderFulfill: cannot find character '{0}' to deliver item.", order.OrdererName);
-                    return false;
-                }
-
-                vaultOwnerId = $"{character.AccountName}_{(eRealm)character.Realm}";
-                vaultLastSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(character.AccountName, (eRealm)character.Realm);
-                offlineBackpackOwnerId = character.ObjectId;
-                offlineOrdererObjectId = character.ObjectId;
-            }
-
-            // ── Try account vault (slots 2500–2699) ──────────────────────────
-            int? freeVaultSlot = AccountVaultDelivery.FindFreeSlot(vaultOwnerId, AccountVaultFirstSlot, vaultLastSlot);
-            if (freeVaultSlot.HasValue)
-            {
-                if (!AccountVaultDelivery.PlaceItemInSlot(item, vaultOwnerId, freeVaultSlot.Value))
-                    return false;
-
-                if (onlineOrderer != null)
-                    AccountVaultDelivery.RefreshOnlineVaultDelivery(onlineOrderer, item);
-
-                deliveryLocation = "account vault";
-                return true;
-            }
-
-            // ── Try backpack (slots 40–79) ────────────────────────────────────
-            if (onlineOrderer != null)
-            {
-                // Use live inventory: no DB round-trip and keeps server-side m_items consistent.
-                eInventorySlot freeSlot = onlineOrderer.Inventory.FindFirstEmptySlot(
-                    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-
-                if (freeSlot != eInventorySlot.Invalid && onlineOrderer.Inventory.AddItem(freeSlot, item))
-                {
-                    deliveryLocation = "backpack";
-                    return true;
-                }
-            }
-            else
-            {
-                int? freeBackpackSlot = AccountVaultDelivery.FindFreeSlot(offlineBackpackOwnerId, BackpackFirstSlot, BackpackLastSlot);
-
-                if (freeBackpackSlot.HasValue && AccountVaultDelivery.PlaceItemInSlot(item, offlineBackpackOwnerId, freeBackpackSlot.Value))
-                {
-                    deliveryLocation = "backpack";
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         private static bool TryGetRequiredGemKeys(string orderStatsJson, out List<long> requiredGemKeys)
         {
             requiredGemKeys = null;
@@ -489,170 +345,152 @@ namespace DOL.GS
             return true;
         }
 
-        private static bool TryRemoveMatchedGems(GamePlayer crafter, List<DbInventoryItem> matchedGems)
-        {
-            var removedGems = new List<DbInventoryItem>(matchedGems.Count);
-            crafter.Inventory.BeginChanges();
-            try
-            {
-                for (int i = 0; i < matchedGems.Count; i++)
-                {
-                    if (!crafter.Inventory.RemoveCountFromStack(matchedGems[i], 1))
-                    {
-                        RestoreRemovedGems(crafter, removedGems);
-                        return false;
-                    }
+        private sealed record DeliveryItem(DbInventoryItem Source, DbInventoryItem Destination,
+            eInventorySlot SourceSlot, int OriginalCount);
 
-                    removedGems.Add(matchedGems[i]);
-                }
-
-                return true;
-            }
-            finally
-            {
-                crafter.Inventory.CommitChanges();
-            }
-        }
-
-        private static void RestoreRemovedGems(GamePlayer crafter, List<DbInventoryItem> matchedGems)
-        {
-            crafter.Inventory.BeginChanges();
-            try
-            {
-                for (int i = 0; i < matchedGems.Count; i++)
-                {
-                    DbInventoryItem sourceGem = matchedGems[i];
-                    if (sourceGem.OwnerID == crafter.InternalID && sourceGem.Count > 0)
-                    {
-                        crafter.Inventory.AddCountToStack(sourceGem, 1);
-                        continue;
-                    }
-
-                    eInventorySlot restoreSlot = crafter.Inventory.FindFirstEmptySlot(
-                        eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                    if (restoreSlot == eInventorySlot.Invalid)
-                        continue;
-
-                    DbInventoryItem restoredGem = CreateDeliveredGem(sourceGem);
-                    crafter.Inventory.AddItem(restoreSlot, restoredGem);
-                }
-            }
-            finally
-            {
-                crafter.Inventory.CommitChanges();
-            }
-        }
-
-        private static DbInventoryItem CreateDeliveredGem(DbInventoryItem sourceGem)
-        {
-            DbInventoryItem deliveredGem = GameInventoryItem.Create(sourceGem.Template);
-            deliveredGem.Count = 1;
-            deliveredGem.IsCrafted = sourceGem.IsCrafted;
-            deliveredGem.Creator = sourceGem.Creator;
-            return deliveredGem;
-        }
-
-        private static bool TryDeliverItems(List<DbInventoryItem> items, DbCraftOrder order, GamePlayer onlineOrderer,
-            out string offlineOrdererObjectId, out string deliveryLocation)
+        private static bool TrySettleDelivery(GamePlayer crafter, DbCraftOrder order, List<DbInventoryItem> matched,
+            bool onePerEntry, GamePlayer onlineOrderer, out string offlineOrdererObjectId, out string deliveryLocation)
         {
             offlineOrdererObjectId = null;
             deliveryLocation = null;
-            string vaultOwnerId;
-            int vaultLastSlot;
-            string offlineBackpackOwnerId = null;
+            if (order.TotalEscrowed < 0 || ReferenceEquals(crafter, onlineOrderer))
+                return false;
 
+            string recipientId;
+            string accountName;
+            eRealm realm;
             if (onlineOrderer != null)
             {
-                vaultOwnerId = onlineOrderer.AccountVault.GetOwner(null);
-                vaultLastSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(onlineOrderer.Client.Account.Name, onlineOrderer.Realm);
+                recipientId = onlineOrderer.InternalID;
+                accountName = onlineOrderer.Client.Account.Name;
+                realm = onlineOrderer.Realm;
             }
             else
             {
                 DbCoreCharacter character = GameServer.Database.SelectObject<DbCoreCharacter>(
                     DB.Column("Name").IsEqualTo(order.OrdererName));
-
                 if (character == null)
+                    return false;
+                recipientId = offlineOrdererObjectId = character.ObjectId;
+                accountName = character.AccountName;
+                realm = (eRealm)character.Realm;
+            }
+
+            lock (crafter.Inventory.Lock)
+            lock (onlineOrderer?.Inventory.Lock ?? crafter.Inventory.Lock)
+            {
+                Dictionary<DbInventoryItem, int> quantities = new();
+                foreach (DbInventoryItem item in matched)
+                    quantities[item] = onePerEntry ? quantities.GetValueOrDefault(item) + 1 : item.Count;
+
+                string vaultOwner = onlineOrderer?.AccountVault.GetOwner(null) ?? $"{accountName}_{realm}";
+                int lastVaultSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(accountName, realm);
+                List<int> vaultSlots = FindFreeSlots(vaultOwner, AccountVaultFirstSlot, lastVaultSlot, quantities.Count);
+                int backpackCount = quantities.Count - vaultSlots.Count;
+                List<int> backpackSlots = new(backpackCount);
+                if (onlineOrderer == null)
+                    backpackSlots = FindFreeSlots(recipientId, BackpackFirstSlot, BackpackLastSlot, backpackCount);
+                else
                 {
-                    log.WarnFormat("CraftOrderFulfill: cannot find character '{0}' to deliver items.", order.OrdererName);
-                    return false;
+                    for (int slot = BackpackFirstSlot; slot <= BackpackLastSlot && backpackSlots.Count < backpackCount; slot++)
+                    {
+                        if (onlineOrderer.Inventory.GetItem((eInventorySlot)slot) == null)
+                            backpackSlots.Add(slot);
+                    }
                 }
-
-                vaultOwnerId = $"{character.AccountName}_{(eRealm)character.Realm}";
-                vaultLastSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(character.AccountName, (eRealm)character.Realm);
-                offlineBackpackOwnerId = character.ObjectId;
-                offlineOrdererObjectId = character.ObjectId;
-            }
-
-            List<int> freeVaultSlots = FindFreeSlots(vaultOwnerId, AccountVaultFirstSlot, vaultLastSlot, items.Count);
-            int requiredBackpackSlots = items.Count - freeVaultSlots.Count;
-            if (requiredBackpackSlots < 0)
-                requiredBackpackSlots = 0;
-
-            List<int> freeBackpackSlots = null;
-            int freeBackpackSlotCount;
-            if (onlineOrderer != null)
-            {
-                freeBackpackSlotCount = onlineOrderer.Inventory.CountSlots(false, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-            }
-            else
-            {
-                freeBackpackSlots = FindFreeSlots(offlineBackpackOwnerId, BackpackFirstSlot, BackpackLastSlot, requiredBackpackSlots);
-                freeBackpackSlotCount = freeBackpackSlots.Count;
-            }
-
-            if (freeVaultSlots.Count + freeBackpackSlotCount < items.Count)
-                return false;
-
-            int deliveredCount = 0;
-            bool usedVault = false;
-            bool usedBackpack = false;
-
-            for (int i = 0; i < freeVaultSlots.Count && deliveredCount < items.Count; i++)
-            {
-                if (!AccountVaultDelivery.PlaceItemInSlot(items[deliveredCount], vaultOwnerId, freeVaultSlots[i]))
+                if (backpackSlots.Count != backpackCount)
                     return false;
+
+                crafter.Inventory.SaveIntoDatabase(crafter.InternalID);
+                List<DeliveryItem> staged = new(quantities.Count);
+                List<DataObject> updates = [order];
+                List<DataObject> inserts = [];
+                List<DbInventoryItem> inRecipientBackpack = [];
+                long payout = order.TotalEscrowed;
+                bool settled = false;
+                try
+                {
+                    foreach ((DbInventoryItem item, int count) in quantities)
+                    {
+                        eInventorySlot originalSlot = (eInventorySlot)item.SlotPosition;
+                        if (!item.IsPersisted || count <= 0 || count > item.Count
+                            || !ReferenceEquals(crafter.Inventory.GetItem(originalSlot), item))
+                            return false;
+
+                        DbInventoryItem destination = item;
+                        int originalCount = item.Count;
+                        if (count == originalCount)
+                        {
+                            if (!crafter.Inventory.RemoveItemWithoutDbDeletion(item))
+                                return false;
+                        }
+                        else
+                        {
+                            destination = (DbInventoryItem)item.Clone();
+                            destination.Count = count;
+                            item.Count -= count;
+                            inserts.Add(destination);
+                        }
+                        updates.Add(item);
+                        int index = staged.Count;
+                        staged.Add(new(item, destination, originalSlot, originalCount));
+                        if (index < vaultSlots.Count)
+                        {
+                            destination.OwnerID = vaultOwner;
+                            destination.SlotPosition = vaultSlots[index];
+                        }
+                        else if (onlineOrderer == null)
+                        {
+                            destination.OwnerID = recipientId;
+                            destination.SlotPosition = backpackSlots[index - vaultSlots.Count];
+                        }
+                        else
+                        {
+                            if (!onlineOrderer.Inventory.AddItemWithoutDbAddition((eInventorySlot)backpackSlots[index - vaultSlots.Count], destination))
+                                return false;
+                            inRecipientBackpack.Add(destination);
+                        }
+                    }
+
+                    order.Status = "fulfilled";
+                    order.TotalEscrowed = 0;
+                    order.UpdatedAt = DateTime.UtcNow;
+                    settled = crafter.TrySettleMoney(payout, EMoneySource.CraftOrder, default, null, updates, inserts);
+                    if (!settled)
+                        return false;
+                }
+                finally
+                {
+                    if (!settled)
+                    {
+                        foreach (DbInventoryItem item in inRecipientBackpack)
+                            onlineOrderer.Inventory.RemoveItemWithoutDbDeletion(item);
+                        foreach (DeliveryItem item in staged)
+                        {
+                            item.Source.Count = item.OriginalCount;
+                            if (ReferenceEquals(item.Source, item.Destination))
+                                crafter.Inventory.AddItemWithoutDbAddition(item.SourceSlot, item.Source);
+                        }
+                    }
+                }
 
                 if (onlineOrderer != null)
-                    AccountVaultDelivery.RefreshOnlineVaultDelivery(onlineOrderer, items[deliveredCount]);
+                {
+                    for (int i = 0; i < vaultSlots.Count; i++)
+                        AccountVaultDelivery.RefreshOnlineVaultDelivery(onlineOrderer, staged[i].Destination);
+                }
+                foreach (DeliveryItem item in staged)
+                {
+                    if (!ReferenceEquals(item.Source, item.Destination))
+                        crafter.Out.SendInventorySlotsUpdate([item.SourceSlot]);
+                }
+                if (payout > 0)
+                    InventoryLogging.LogInventoryAction(crafter, crafter, eInventoryActionType.Other, payout);
 
-                deliveredCount++;
-                usedVault = true;
-            }
-
-            if (deliveredCount == items.Count)
-            {
-                deliveryLocation = "account vault";
+                deliveryLocation = vaultSlots.Count == 0 ? "backpack"
+                    : backpackSlots.Count == 0 ? "account vault" : "account vault and backpack";
                 return true;
             }
-
-            if (onlineOrderer != null)
-            {
-                while (deliveredCount < items.Count)
-                {
-                    eInventorySlot freeSlot = onlineOrderer.Inventory.FindFirstEmptySlot(
-                        eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                    if (freeSlot == eInventorySlot.Invalid || !onlineOrderer.Inventory.AddItem(freeSlot, items[deliveredCount]))
-                        return false;
-
-                    deliveredCount++;
-                    usedBackpack = true;
-                }
-            }
-            else
-            {
-                for (int i = 0; deliveredCount < items.Count; i++, deliveredCount++)
-                {
-                    if (!AccountVaultDelivery.PlaceItemInSlot(items[deliveredCount], offlineBackpackOwnerId, freeBackpackSlots[i]))
-                        return false;
-
-                    usedBackpack = true;
-                }
-            }
-
-            deliveryLocation = usedVault && usedBackpack
-                ? "account vault and backpack"
-                : usedVault ? "account vault" : "backpack";
-            return true;
         }
 
         private static List<int> FindFreeSlots(string ownerId, int firstSlot, int lastSlot, int maxCount)

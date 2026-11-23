@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Services;
 
@@ -48,105 +49,125 @@ namespace DOL.GS
                 || item.OwnerID != searched.OwnerID || item.OwnerID == buyer.InternalID + "-forsale")
             { error = "Listing is no longer available at this price"; return false; }
             if (!CharacterModeRules.CanUseSharedEconomy(buyer, true)) { error = "Character cannot use the market"; return false; }
-            long fee = Math.Max(0, ServerProperties.Properties.MARKET_FEE_PERCENT);
-            long price = item.SellPrice + item.SellPrice * fee / 100;
-            if (price > int.MaxValue || buyer.GetCurrentMoney() < price) { error = "Insufficient money"; return false; }
+            long price = Money.GetMarketPurchasePrice(item.SellPrice, ServerProperties.Properties.MARKET_FEE_PERCENT);
+            if (buyer.GetCurrentMoney() < price) { error = "Insufficient money"; return false; }
             string sellerId = item.OwnerID[..^8];
             string oldOwner = item.OwnerID;
             int oldSlot = item.SlotPosition;
+            int oldPrice = item.SellPrice;
             DBMail purchase = new() { OwnerID = buyer.InternalID, SenderID = sellerId, Title = "Market purchase",
                 Text = item.Name, ItemID = item.ObjectId, Money = 0, SentTime = DateTime.UtcNow };
             DBMail proceeds = new() { OwnerID = sellerId, SenderID = buyer.InternalID, Title = "Market sale",
-                Text = item.Name, Money = item.SellPrice, SentTime = DateTime.UtcNow };
-            if (!buyer.RemoveMoney(EMoneySink.MarketPurchase, item, price)) { error = "Cannot remove money"; return false; }
-            item.OwnerID = buyer.InternalID + "-mail";
+                Text = item.Name, Money = oldPrice, SentTime = DateTime.UtcNow };
+            item.OwnerID = MailAttachmentOwner(purchase);
             item.SlotPosition = 0;
-            item.Dirty = true;
-            SqlObjectDatabase sql = GameServer.Database as SqlObjectDatabase;
-            bool buyerMail = false;
-            bool sellerMail = false;
-            if (sql != null)
-                sellerMail = sql.SaveRowAndAddObjectsAtomically(item, purchase, proceeds);
-            else
+            item.SellPrice = 0;
+            if (!buyer.TrySettleMoney(-price, default, EMoneySink.MarketPurchase, item, [item], [purchase, proceeds]))
             {
-                bool moved = GameServer.Database.SaveObject(item);
-                if (moved)
-                {
-                    buyerMail = GameServer.Database.AddObject(purchase);
-                    sellerMail = buyerMail && GameServer.Database.AddObject(proceeds);
-                }
+                item.OwnerID = oldOwner;
+                item.SlotPosition = oldSlot;
+                item.SellPrice = oldPrice;
+                error = "Purchase could not be saved";
+                return false;
             }
-            if (!sellerMail)
-            {
-                if (buyerMail) GameServer.Database.DeleteObject(purchase);
-                item.OwnerID = oldOwner; item.SlotPosition = oldSlot; item.Dirty = true;
-                if (sql == null) GameServer.Database.SaveObject(item);
-                buyer.AddMoney(EMoneySource.MarketRefund, item, price, null);
-                error = "Purchase could not be saved"; return false;
-            }
+
             MarketCache.RemoveItem(searched);
-            // Keep this account's live currency pool and character checkpoint in step with delivery.
-            buyer.SaveIntoDatabase();
             AuditLogService.Record(buyer, AuditLogService.MarketItemBought, new { item = AuditLogService.SnapshotItem(item), sellerOwnerId = sellerId, purchasePrice = price });
             return true;
         }
 
-        /// <param name="save">False when the caller claims several and saves the player once afterwards
-        /// (<see cref="SaveAfterClaims"/>): a full player save per mail was most of claim-all's cost.</param>
-        internal static bool Claim(BTPlayer player, DBMail mail, out string error, bool save = true)
+        private static string MailAttachmentOwner(DBMail mail) => $"{mail.OwnerID}-mail-{mail.ObjectId}";
+
+        private static bool IsLegacyAttachment(DBMail mail, DbInventoryItem item)
+        {
+            if (item.OwnerID != mail.OwnerID + "-mail")
+                return false;
+
+            var pending = DOLDB<DBMail>.SelectObjects(DB.Column("OwnerID").IsEqualTo(mail.OwnerID)
+                .And(DB.Column("ItemID").IsEqualTo(mail.ItemID)).And(DB.Column("IsClaimed").IsEqualTo(false)));
+            return pending.Count == 1;
+        }
+
+        internal static bool Claim(BTPlayer player, DBMail mail, out string error)
         {
             error = null;
             if (mail != null) mail = GameServer.Database.FindObjectByKey<DBMail>(mail.ObjectId);
             if (mail == null || mail.IsClaimed || mail.OwnerID != player.InternalID || mail.Money < 0)
             { error = "Mail is unavailable"; return false; }
-            DbInventoryItem attachment = null;
-            eInventorySlot slot = eInventorySlot.Invalid;
-            if (!string.IsNullOrEmpty(mail.ItemID))
+
+            lock (player.Inventory.Lock)
             {
-                attachment = GameServer.Database.FindObjectByKey<DbInventoryItem>(mail.ItemID);
-                if (attachment == null || attachment.OwnerID != player.InternalID + "-mail")
-                { error = "Mail attachment is unavailable"; return false; }
-                slot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                if (slot == eInventorySlot.Invalid) { error = "Inventory full"; return false; }
+                GameInventoryItem attachment = null;
+                string oldOwner = null;
+                int oldSlot = 0;
+                if (!string.IsNullOrEmpty(mail.ItemID))
+                {
+                    DbInventoryItem item = GameServer.Database.FindObjectByKey<DbInventoryItem>(mail.ItemID);
+                    if (item == null || (item.OwnerID != MailAttachmentOwner(mail) && !IsLegacyAttachment(mail, item)))
+                    { error = "Mail attachment is unavailable"; return false; }
+
+                    eInventorySlot slot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    if (slot == eInventorySlot.Invalid) { error = "Inventory full"; return false; }
+                    attachment = GameInventoryItem.Create(item);
+                    attachment.TakeSnapshot();
+                    oldOwner = attachment.OwnerID;
+                    oldSlot = attachment.SlotPosition;
+                    if (!player.Inventory.AddItemWithoutDbAddition(slot, attachment))
+                    { error = "Cannot deliver attachment"; return false; }
+                }
+
+                mail.IsClaimed = true;
+                IReadOnlyList<DataObject> rows = attachment == null ? [mail] : [mail, attachment];
+                if (!player.TrySettleMoney(mail.Money, EMoneySource.Mail, default, null, rows, []))
+                {
+                    mail.IsClaimed = false;
+                    if (attachment != null)
+                    {
+                        player.Inventory.RemoveItemWithoutDbDeletion(attachment);
+                        attachment.OwnerID = oldOwner;
+                        attachment.SlotPosition = oldSlot;
+                    }
+                    error = "Cannot save mail claim";
+                    return false;
+                }
             }
-            mail.IsClaimed = true; mail.Dirty = true;
-            if (!GameServer.Database.SaveObject(mail)) { mail.IsClaimed = false; error = "Cannot save mail claim"; return false; }
-            if (attachment != null && !player.Inventory.AddItem(slot, GameInventoryItem.Create(attachment)))
-            {
-                mail.IsClaimed = false; mail.Dirty = true; GameServer.Database.SaveObject(mail);
-                error = "Cannot deliver attachment"; return false;
-            }
-            if (mail.Money > 0) player.AddMoney(EMoneySource.Mail, mail.Money);
-            if (save)
-                SaveAfterClaims(player);
+
             AuditLogService.Record(player, AuditLogService.MarketMailClaimed, new { mailId = mail.ObjectId, mail.Money, mail.ItemID });
             return true;
-        }
-
-        internal static void SaveAfterClaims(BTPlayer player)
-        {
-            player.Inventory.SaveIntoDatabase(player.InternalID);
-            player.SaveIntoDatabase();
         }
 
         internal static bool Unlist(BTPlayer player, string objectId, out string error)
         {
             error = null;
-            DbInventoryItem item = null;
-            foreach (DbInventoryItem candidate in MarketCache.SearchItems(new ItemQuery(Owner: player.InternalID + "-forsale")))
-                if (candidate.ObjectId == objectId) { item = candidate; break; }
-            if (item == null) { error = "Listing is no longer available"; return false; }
-            eInventorySlot slot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-            if (slot == eInventorySlot.Invalid) { error = "Inventory full"; return false; }
-            int oldPrice = item.SellPrice;
-            GameInventoryItem returned = GameInventoryItem.Create(item);
-            if (!player.Inventory.AddItem(slot, returned)) { error = "Cannot return item"; return false; }
-            MarketCache.RemoveItem(item);
-            returned.SellPrice = 0; returned.ListedRealm = 0; returned.Dirty = true;
-            GameServer.Database.SaveObject(returned);
-            player.Inventory.SaveIntoDatabase(player.InternalID);
-            AuditLogService.Record(player, AuditLogService.MarketItemUnlisted, new { item = AuditLogService.SnapshotItem(returned), listedPrice = oldPrice });
-            return true;
+            lock (player.Inventory.Lock)
+            {
+                DbInventoryItem item = GameServer.Database.FindObjectByKey<DbInventoryItem>(objectId);
+                if (item == null || item.OwnerID != player.InternalID + "-forsale")
+                { error = "Listing is no longer available"; return false; }
+                eInventorySlot slot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                if (slot == eInventorySlot.Invalid) { error = "Inventory full"; return false; }
+
+                GameInventoryItem returned = GameInventoryItem.Create(item);
+                returned.TakeSnapshot();
+                if (!player.Inventory.AddItemWithoutDbAddition(slot, returned))
+                { error = "Cannot return item"; return false; }
+
+                returned.SellPrice = 0;
+                returned.ListedRealm = 0;
+                if (!player.TrySettleMoney(0, default, default, null, [returned], []))
+                {
+                    player.Inventory.RemoveItemWithoutDbDeletion(returned);
+                    error = "Cannot save returned item";
+                    return false;
+                }
+
+                MarketCache.RemoveItem(item);
+                AuditLogService.Record(player, AuditLogService.MarketItemUnlisted, new
+                {
+                    item = AuditLogService.SnapshotItem(returned), listedPrice = item.SellPrice
+                });
+                return true;
+            }
         }
     }
 }

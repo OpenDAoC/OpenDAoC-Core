@@ -7688,9 +7688,204 @@ namespace DOL.GS
         /// Gets the money value this player owns
         /// </summary>
         /// <returns></returns>
+        private readonly object _moneyLock = new();
+
         public virtual long GetCurrentMoney()
         {
-            return Money.GetMoney(Mithril, Platinum, Gold, Silver, Copper);
+            lock (_moneyLock)
+                return Money.GetMoney(Mithril, Platinum, Gold, Silver, Copper);
+        }
+
+        private void SetMoneyBalance(long balance)
+        {
+            Copper = Money.GetCopper(balance);
+            Silver = Money.GetSilver(balance);
+            Gold = Money.GetGold(balance);
+            Platinum = Money.GetPlatinum(balance);
+            Mithril = Money.GetMithril(balance);
+        }
+
+        /// <summary>Reserves the charge before delivery while the caller holds the inventory lock.</summary>
+        internal bool TryPayForDelivery(EMoneySink sink, object context, long charge, Func<bool> deliver,
+            out bool affordable, DbItemTemplate expenseTemplate = null)
+        {
+            long before;
+            long after;
+            lock (_moneyLock)
+            {
+                before = GetCurrentMoney();
+                if (charge < 0 || !Money.TryChangeBalance(before, -charge, out after))
+                {
+                    affordable = false;
+                    return false;
+                }
+
+                affordable = true;
+                SetMoneyBalance(after);
+                if (!deliver())
+                {
+                    SetMoneyBalance(before);
+                    return false;
+                }
+            }
+
+            MoneyAuditService.RecordSpend(this, sink, charge, before, after, context);
+            if (expenseTemplate != null)
+                EconomyGuardService.RecordMerchantPurchase(this, expenseTemplate, charge, before, after);
+            Out.SendUpdateMoney();
+            if (this is BTPlayer player)
+                player.WebSocket.SendPlayerMoneyWeight();
+            return true;
+        }
+
+        // Settlement callers hold any inventory or bank lock before entering the wallet lock.
+        internal bool TrySettleMoney(long change, EMoneySource source, EMoneySink sink, object context,
+            IReadOnlyList<DataObject> updates, IReadOnlyList<DataObject> inserts)
+        {
+            if (change == 0)
+                return EconomySettlementPersistence.TryWrite(updates, inserts);
+
+            long before;
+            long after;
+            lock (_moneyLock)
+            {
+                before = GetCurrentMoney();
+                if (!Money.TryChangeBalance(before, change, out after))
+                    return false;
+
+                DataObject wallet = GetSettlementWallet();
+                if (wallet == null)
+                    return false;
+
+                SetSettlementWallet(wallet, after);
+                List<DataObject> rows = new(updates.Count + 1);
+                rows.AddRange(updates);
+                rows.Add(wallet);
+                if (!EconomySettlementPersistence.TryWrite(rows, inserts))
+                    return false;
+                SetMoneyBalance(after);
+            }
+
+            if (change > 0)
+            {
+                EconomyGuardService.RecordMoney(this, source, change, before, after, context);
+                MoneyAuditService.RecordGain(this, source, change, before, after, context);
+            }
+            else
+                MoneyAuditService.RecordSpend(this, sink, -change, before, after, context);
+            Out.SendUpdateMoney();
+            if (this is BTPlayer player)
+                player.WebSocket.SendPlayerMoneyWeight();
+            return true;
+        }
+
+        internal static bool TrySettleTrade(GamePlayer first, GamePlayer second, long firstOffer, long secondOffer,
+            IReadOnlyList<DataObject> items)
+        {
+            if (firstOffer < 0 || secondOffer < 0)
+                return false;
+            if (firstOffer == 0 && secondOffer == 0)
+                return items.Count == 0 || EconomySettlementPersistence.TryWrite(items, []);
+
+            GamePlayer low = string.CompareOrdinal(first.InternalID, second.InternalID) < 0 ? first : second;
+            GamePlayer high = ReferenceEquals(low, first) ? second : first;
+            long firstBefore, secondBefore, firstAfter, secondAfter;
+            lock (low._moneyLock)
+            lock (high._moneyLock)
+            {
+                firstBefore = first.GetCurrentMoney();
+                secondBefore = second.GetCurrentMoney();
+                if (firstOffer > firstBefore || secondOffer > secondBefore
+                    || !Money.TryChangeBalance(firstBefore - firstOffer, secondOffer, out firstAfter)
+                    || !Money.TryChangeBalance(secondBefore - secondOffer, firstOffer, out secondAfter))
+                    return false;
+
+                DataObject firstWallet = first.GetSettlementWallet();
+                DataObject secondWallet = second.GetSettlementWallet();
+                if (firstWallet == null || secondWallet == null
+                    || (firstWallet is DbAccountXMoney a && secondWallet is DbAccountXMoney b
+                        && a.AccountxMoney_ID == b.AccountxMoney_ID))
+                    return false;
+
+                SetSettlementWallet(firstWallet, firstAfter);
+                SetSettlementWallet(secondWallet, secondAfter);
+                List<DataObject> rows = new(items.Count + 2);
+                rows.AddRange(items);
+                rows.Add(firstWallet);
+                rows.Add(secondWallet);
+                if (!EconomySettlementPersistence.TryWrite(rows, []))
+                    return false;
+
+                first.SetMoneyBalance(firstAfter);
+                second.SetMoneyBalance(secondAfter);
+            }
+
+            first.RecordTradeMoney(second, firstBefore, firstOffer, secondOffer, firstAfter);
+            second.RecordTradeMoney(first, secondBefore, secondOffer, firstOffer, secondAfter);
+            return true;
+        }
+
+        private void RecordTradeMoney(GamePlayer partner, long before, long spent, long received, long after)
+        {
+            MoneyAuditService.RecordSpend(this, EMoneySink.Trade, spent, before, before - spent, partner);
+            MoneyAuditService.RecordGain(this, EMoneySource.Trade, received, before - spent, after, partner);
+            EconomyGuardService.RecordMoney(this, EMoneySource.Trade, received, before - spent, after, partner);
+            if (received > 0)
+                Out.SendMessage($"You get {Money.GetString(received)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Out.SendUpdateMoney();
+            if (this is BTPlayer player)
+                player.WebSocket.SendPlayerMoneyWeight();
+        }
+
+        internal bool TrySettleBountyPoints(long change, IReadOnlyList<DataObject> updates)
+        {
+            lock (_moneyLock)
+            {
+                long before = BountyPoints;
+                if (change < -before || change > long.MaxValue - before)
+                    return false;
+                DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(InternalID);
+                if (character == null)
+                    return false;
+                character.BountyPoints = before + change;
+                List<DataObject> rows = new(updates.Count + 1);
+                rows.AddRange(updates);
+                rows.Add(character);
+                if (!EconomySettlementPersistence.TryWrite(rows, []))
+                    return false;
+                BountyPoints = before + change;
+            }
+            Out.SendUpdatePoints();
+            return true;
+        }
+
+        private DataObject GetSettlementWallet()
+        {
+            if (CharacterModeRules.IsRaceTo50(this))
+                return GameServer.Database.FindObjectByKey<DbCoreCharacter>(InternalID);
+
+            return DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId)
+                .And(DB.Column("Realm").IsEqualTo(Realm)));
+        }
+
+        internal static void SetSettlementWallet(DataObject wallet, long balance)
+        {
+            if (wallet is DbAccountXMoney shared)
+            {
+                shared.Copper = Money.GetCopper(balance);
+                shared.Silver = Money.GetSilver(balance);
+                shared.Gold = Money.GetGold(balance);
+                shared.Platinum = Money.GetPlatinum(balance);
+                shared.Mithril = Money.GetMithril(balance);
+            }
+            else if (wallet is DbCoreCharacter character)
+            {
+                character.Copper = Money.GetCopper(balance);
+                character.Silver = Money.GetSilver(balance);
+                character.Gold = Money.GetGold(balance);
+                character.Platinum = Money.GetPlatinum(balance);
+                character.Mithril = Money.GetMithril(balance);
+            }
         }
 
         public long ApplyGuildDues(long money)
@@ -7752,21 +7947,20 @@ namespace DOL.GS
             if (money > 0 && ShouldApplyGoldBonus(source))
             {
                 int goldBonus = GetModified(eProperty.MythicalCoin);
-
                 if (goldBonus > 0)
-                    money += money * goldBonus / 100;
+                    money = (long)Math.Min((decimal)Money.MaximumBalance, money + (decimal)money * goldBonus / 100);
             }
 
-            long moneyBefore = GetCurrentMoney();
-            long newMoney = moneyBefore + money;
+            long moneyBefore;
+            long moneyAfter;
+            lock (_moneyLock)
+            {
+                moneyBefore = GetCurrentMoney();
+                if (!Money.TryChangeBalance(moneyBefore, money, out moneyAfter))
+                    return;
+                SetMoneyBalance(moneyAfter);
+            }
 
-            Copper = Money.GetCopper(newMoney);
-            Silver = Money.GetSilver(newMoney);
-            Gold = Money.GetGold(newMoney);
-            Platinum = Money.GetPlatinum(newMoney);
-            Mithril = Money.GetMithril(newMoney);
-
-            long moneyAfter = GetCurrentMoney();
             EconomyGuardService.RecordMoney(this, source, money, moneyBefore, moneyAfter, sourceData);
             MoneyAuditService.RecordGain(this, source, money, moneyBefore, moneyAfter, sourceData);
             Out.SendUpdateMoney();
@@ -7836,20 +8030,20 @@ namespace DOL.GS
         /// <returns>true if successfull, false if player doesn't have enough money</returns>
         public virtual bool RemoveMoney(EMoneySink sink, object context, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
-            long moneyBefore = GetCurrentMoney();
-
-            if (money > moneyBefore)
+            if (money < 0)
                 return false;
 
-            long newMoney = moneyBefore - money;
+            long moneyBefore;
+            long moneyAfter;
+            lock (_moneyLock)
+            {
+                moneyBefore = GetCurrentMoney();
+                if (!Money.TryChangeBalance(moneyBefore, -money, out moneyAfter))
+                    return false;
+                SetMoneyBalance(moneyAfter);
+            }
 
-            Mithril = Money.GetMithril(newMoney);
-            Platinum = Money.GetPlatinum(newMoney);
-            Gold = Money.GetGold(newMoney);
-            Silver = Money.GetSilver(newMoney);
-            Copper = Money.GetCopper(newMoney);
-
-            MoneyAuditService.RecordSpend(this, sink, money, moneyBefore, GetCurrentMoney(), context);
+            MoneyAuditService.RecordSpend(this, sink, money, moneyBefore, moneyAfter, context);
             Out.SendUpdateMoney();
 
             if (messageFormat != null && money != 0)
@@ -13338,29 +13532,33 @@ namespace DOL.GS
                     }
                 }*/
 
-                if (!CharacterModeRules.IsRaceTo50(this))
+                lock (_moneyLock)
                 {
-                    DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
+                    if (!CharacterModeRules.IsRaceTo50(this))
+                    {
+                        DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
 
-                    if (MoneyForRealm == null)
-                    {
-                        DbAccountXMoney newMoney = new DbAccountXMoney();
-                        newMoney.AccountId = this.Client.Account.ObjectId;
-                        newMoney.Realm = (int)this.Realm;
-                        newMoney.Copper = DBCharacter.Copper;
-                        newMoney.Silver = DBCharacter.Silver;
-                        newMoney.Gold = DBCharacter.Gold;
-                        newMoney.Platinum = DBCharacter.Platinum;
-                        GameServer.Database.AddObject(newMoney);
-                    }
-                    else
-                    {
-                        MoneyForRealm.Copper = Copper;
-                        MoneyForRealm.Silver = Silver;
-                        MoneyForRealm.Gold = Gold;
-                        MoneyForRealm.Platinum = Platinum;
-                        MoneyForRealm.Mithril = Mithril;
-                        GameServer.Database.SaveObject(MoneyForRealm);
+                        if (MoneyForRealm == null)
+                        {
+                            DbAccountXMoney newMoney = new DbAccountXMoney();
+                            newMoney.AccountId = this.Client.Account.ObjectId;
+                            newMoney.Realm = (int)this.Realm;
+                            newMoney.Copper = DBCharacter.Copper;
+                            newMoney.Silver = DBCharacter.Silver;
+                            newMoney.Gold = DBCharacter.Gold;
+                            newMoney.Platinum = DBCharacter.Platinum;
+                            newMoney.Mithril = DBCharacter.Mithril;
+                            GameServer.Database.AddObject(newMoney);
+                        }
+                        else
+                        {
+                            MoneyForRealm.Copper = Copper;
+                            MoneyForRealm.Silver = Silver;
+                            MoneyForRealm.Gold = Gold;
+                            MoneyForRealm.Platinum = Platinum;
+                            MoneyForRealm.Mithril = Mithril;
+                            GameServer.Database.SaveObject(MoneyForRealm);
+                        }
                     }
                 }
 

@@ -1186,8 +1186,8 @@ namespace DOL.GS.API
             this.price = item.SellPrice > 0
                 ? item.SellPrice
                 : CalculateDisplayPrice(item.Price, item.Count, item.PackSize);
-            this.sellPrice = item.SellPrice;
-            sellPrice += sellPrice * ServerProperties.Properties.MARKET_FEE_PERCENT / 100;
+            sellPrice = (int)Math.Min(int.MaxValue,
+                Money.GetMarketPurchasePrice(item.SellPrice, ServerProperties.Properties.MARKET_FEE_PERCENT));
             if (item.ListedTime > 0)
             {
                 this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;

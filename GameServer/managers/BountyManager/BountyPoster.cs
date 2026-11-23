@@ -5,7 +5,7 @@ public class BountyPoster
     public eRealm BountyRealm;
     public GamePlayer Ganked;
     public GamePlayer Target;
-    public int Reward;
+    public long RewardCopper;
     public Zone LastSeenZone;
     public long PostedTime;
 
@@ -15,13 +15,13 @@ public class BountyPoster
         Ganked = ganked;
         Target = target;
         LastSeenZone = target.CurrentZone;
-        Reward = reward;
+        RewardCopper = (long)reward * 10_000;
         PostedTime = GameLoop.GameLoopTime;
     }
     
     public void AddReward(int contributionValue)
     {
-        Reward += contributionValue;
+        RewardCopper += (long)contributionValue * 10_000;
     }
     
 }

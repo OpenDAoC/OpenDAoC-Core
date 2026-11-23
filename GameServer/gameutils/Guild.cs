@@ -242,119 +242,88 @@ namespace DOL.GS
 			return true;
 		}
 
-		public void DepositToBank(GamePlayer player, long amount)
-		{
-			if (player == null || player.Guild == null)
-				return;
+        private readonly object _bankLock = new();
 
-			amount = Math.Abs(amount);
+        public void DepositToBank(GamePlayer player, long amount)
+        {
+            TransferBankMoney(player, amount, deposit: true);
+        }
 
-			if (!ValidateBankChangeAmount(amount, out double newBank, out ChangeBankResult changeBankResult))
-			{
-				switch (changeBankResult)
-				{
-					case ChangeBankResult.INVALID:
-					{
-						player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.DepositInvalid"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return;
-					}
-					case ChangeBankResult.FULL:
-					{
-						player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.DepositFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return;
-					}
-				}
-			}
+        public bool WithdrawFromBank(GamePlayer player, long amount)
+        {
+            return TransferBankMoney(player, amount, deposit: false);
+        }
 
-			if (!player.RemoveMoney(EMoneySink.GuildBankDeposit, this, amount))
-			{
-				player.Out.SendMessage("You don't have this amount of money !", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				return;
-			}
+        private bool TransferBankMoney(GamePlayer player, long amount, bool deposit)
+        {
+            if (player?.Guild != this || amount <= 0)
+                return false;
 
-			string stringAmount = Money.GetString(amount);
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.DepositAmount", stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            double before;
+            double after;
+            lock (_bankLock)
+            {
+                before = m_DBguild.Bank;
+                if (!ValidateBankChangeAmount(deposit ? amount : -amount, out after, out ChangeBankResult failure))
+                {
+                    string key = deposit
+                        ? (failure == ChangeBankResult.FULL ? "Scripts.Player.Guild.DepositFull" : "Scripts.Player.Guild.DepositInvalid")
+                        : (failure == ChangeBankResult.FULL ? "Scripts.Player.Guild.WithdrawTooMuch" : "Scripts.Player.Guild.WithdrawInvalid");
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, key), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
 
-			foreach (GamePlayer guildPlayer in GetListOfOnlineMembers())
-			{
-				if (guildPlayer != player)
-					guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language, "Scripts.Player.Guild.DepositsAmount", player.Name, stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-			}
+                m_DBguild.Bank = after;
+                if (!player.TrySettleMoney(deposit ? -amount : amount, EMoneySource.GuildBank,
+                    EMoneySink.GuildBankDeposit, this, [m_DBguild], []))
+                {
+                    m_DBguild.Bank = before;
+                    player.Out.SendMessage("The guild bank transfer could not be completed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+            }
 
-			ChangeBank(newBank, true, "Deposit", player);
-			InventoryLogging.LogInventoryAction(player, $"(GUILD;{Name})", eInventoryActionType.Other, amount);
-			player.SaveIntoDatabase();
-			return;
-		}
+            MoneyAuditService.RecordGuildBank(this, deposit ? "Deposit" : "Withdraw", before, after, player);
+            string amountText = Money.GetString(amount);
+            string amountKey = deposit ? "Scripts.Player.Guild.DepositAmount" : "Scripts.Player.Guild.WithdrawAmount";
+            string memberKey = deposit ? "Scripts.Player.Guild.DepositsAmount" : "Scripts.Player.Guild.WithdrawsAmount";
+            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, amountKey, amountText), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            foreach (GamePlayer guildPlayer in GetListOfOnlineMembers())
+            {
+                if (guildPlayer != player)
+                    guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language,
+                        memberKey, player.Name, amountText), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            }
+            if (deposit)
+                InventoryLogging.LogInventoryAction(player, $"(GUILD;{Name})", eInventoryActionType.Other, amount);
+            else
+                InventoryLogging.LogInventoryAction($"(GUILD;{Name})", player, eInventoryActionType.Other, amount);
+            return true;
+        }
 
-		public bool WithdrawFromBank(GamePlayer player, long amount)
-		{
-			if (player == null || player.Guild == null)
-				return false;
+        public bool AddToBank(long amount, bool save, string reason, GamePlayer actor = null)
+            => amount > 0 && TryChangeBank(amount, save, reason, actor);
 
-			amount = Math.Abs(amount);
+        public bool RemoveFromBank(long amount, bool save, string reason, GamePlayer actor = null)
+            => amount > 0 && TryChangeBank(-amount, save, reason, actor);
 
-			if (!ValidateBankChangeAmount(-amount, out double newBank, out ChangeBankResult changeBankResult))
-			{
-				switch (changeBankResult)
-				{
-					case ChangeBankResult.INVALID:
-					{
-						player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.WithdrawInvalid"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return false;
-					}
-					case ChangeBankResult.FULL:
-					{
-						player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.WithdrawTooMuch"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return false;
-					}
-				}
-			}
-
-			string stringAmount = Money.GetString(amount);
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.WithdrawAmount", stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-
-			foreach (GamePlayer guildPlayer in GetListOfOnlineMembers())
-			{
-				if (guildPlayer != player)
-					guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language, "Scripts.Player.Guild.WithdrawsAmount", player.Name, stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-			}
-
-			ChangeBank(newBank, true, "Withdraw", player);
-			player.AddMoney(EMoneySource.GuildBank, this, amount, null);
-			InventoryLogging.LogInventoryAction($"(GUILD;{Name})", player, eInventoryActionType.Other, amount);
-			player.SaveIntoDatabase();
-			return true;
-		}
-
-		public bool AddToBank(long amount, bool save, string reason, GamePlayer actor = null)
-		{
-			if (amount <= 0 || !ValidateBankChangeAmount(amount, out double newBank, out _))
-				return false;
-
-			ChangeBank(newBank, save, reason, actor);
-			return true;
-		}
-
-		public bool RemoveFromBank(long amount, bool save, string reason, GamePlayer actor = null)
-		{
-			if (amount <= 0 || !ValidateBankChangeAmount(-amount, out double newBank, out _))
-				return false;
-
-			ChangeBank(newBank, save, reason, actor);
-			return true;
-		}
-
-		private void ChangeBank(double newBank, bool save, string reason, GamePlayer actor)
-		{
-			// `newBank` should have been validated by `ValidateChangeBankAmount`.
-			double before = m_DBguild.Bank;
-			m_DBguild.Bank = newBank;
-			MoneyAuditService.RecordGuildBank(this, reason, before, newBank, actor);
-
-			if (save)
-				SaveIntoDatabase();
-		}
+        private bool TryChangeBank(long change, bool save, string reason, GamePlayer actor)
+        {
+            lock (_bankLock)
+            {
+                if (!ValidateBankChangeAmount(change, out double after, out _))
+                    return false;
+                double before = m_DBguild.Bank;
+                m_DBguild.Bank = after;
+                if (save && !SaveIntoDatabase())
+                {
+                    m_DBguild.Bank = before;
+                    return false;
+                }
+                MoneyAuditService.RecordGuildBank(this, reason, before, after, actor);
+                return true;
+            }
+        }
 
 		/// <summary>
 		/// Creates an empty Guild. Don't use this, use
@@ -1025,14 +994,18 @@ namespace DOL.GS
 
 		public bool AddToDatabase()
 		{
-			return GameServer.Database.AddObject(this.m_DBguild);
+            if (!GameServer.Database.AddObject(m_DBguild))
+                return false;
+            m_DBguild.TakeSnapshot();
+            return true;
 		}
 		/// <summary>
 		/// Saves this guild to database
 		/// </summary>
 		public bool SaveIntoDatabase()
 		{
-			return GameServer.Database.SaveObject(m_DBguild);
+			lock (_bankLock)
+				return GameServer.Database.SaveObject(m_DBguild);
 		}
 
 		private string bannerStatus;

@@ -284,6 +284,11 @@ namespace DOL.GS
                 try
                 {
                     GameServer.Database.AddObject(itemsToAdd);
+                    foreach (DbInventoryItem item in itemsToAdd)
+                    {
+                        if (item.IsPersisted)
+                            item.TakeSnapshot();
+                    }
                 }
                 catch (Exception e)
                 {

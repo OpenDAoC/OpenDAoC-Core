@@ -1,4 +1,5 @@
 using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
@@ -10,10 +11,10 @@ namespace DOL.GS;
 
 public class BountyManager
 {
+    private static readonly System.Threading.Lock BountyLock = new();
     private const string KILLEDBY = "KilledBy";
 
     private static HybridDictionary ActiveBounties;
-    private static List<BountyPoster> PlayerBounties;
 
     private static BountyPoster m_nextPosterToExpire;
 
@@ -36,21 +37,15 @@ public class BountyManager
         minBountyReward = Properties.BOUNTY_MIN_REWARD;
         maxBountyReward = Properties.BOUNTY_MAX_REWARD;
         ActiveBounties = new HybridDictionary();
-        PlayerBounties = new List<BountyPoster>();
         ResetBounty();
     }
 
     public static void ResetBounty()
     {
+        using var bountyScope = BountyLock.EnterScope();
         if (ActiveBounties == null)
             ActiveBounties = new HybridDictionary();
         ActiveBounties.Clear();
-    }
-
-    public static HybridDictionary GetActiveBounties
-    {
-        get { return ActiveBounties; }
-        set { }
     }
 
     private static void GreyPlayerKilled(DOLEvent e, object sender, EventArgs args)
@@ -78,6 +73,7 @@ public class BountyManager
 
     private static void BountyKilled(DOLEvent e, object sender, EventArgs args)
     {
+        using var bountyScope = BountyLock.EnterScope();
         GamePlayer killedPlayer = sender as GamePlayer;
 
         if (killedPlayer == null) return;
@@ -112,28 +108,22 @@ public class BountyManager
                 }
             }
 
-            var playersToAwardCount = playersToAward.Count;
+            if (playersToAward.Count == 0)
+                continue;
 
-            // if (playersToAward.Contains(activeBounty.Ganked)) playersToAward.Remove(activeBounty.Ganked);
-
-            var totalReward = activeBounty.Reward;
-
-            var loyaltyHoursReward = (int)(totalReward / 50); // 50g = 1 hour of loyalty
-            
-            var reward = totalReward / playersToAwardCount * 10000; // *10000 as DOL is expecting the value in copper
+            long budget = BountyPayout(activeBounty.RewardCopper);
+            long reward = budget / playersToAward.Count;
+            RemoveBounty(activeBounty);
             foreach (GamePlayer player in playersToAward)
-            {
-                reward = (int)(reward * bountyRate);
-                player.AddMoney(EMoneySource.QuestReward, reward, "You have been rewarded {0} extra for killing a bounty target!");
-            }
+                player.AddMoney(EMoneySource.BountyEscrow, reward, "You have been rewarded {0} extra for killing a bounty target!");
 
             BroadcastBountyKill(activeBounty);
-            RemoveBounty(activeBounty);
         }
     }
 
     private static void PlayerKilled(DOLEvent e, object sender, EventArgs args)
     {
+        using var bountyScope = BountyLock.EnterScope();
         GamePlayer player = sender as GamePlayer;
 
         if (player == null) return;
@@ -157,64 +147,58 @@ public class BountyManager
 
         foreach (BountyPoster activeBounty in activeBounties.ToList())
         {
-            int stolenReward = (int) (activeBounty.Reward - (activeBounty.Reward * bountyRate)) * 10000;
-            player.AddMoney(EMoneySource.QuestReward, stolenReward, "You have stolen {0} from a bounty on you!");
-            activeBounty.Reward -= stolenReward;
+            long stolenReward = activeBounty.RewardCopper - BountyPayout(activeBounty.RewardCopper);
+            activeBounty.RewardCopper -= stolenReward;
+            player.AddMoney(EMoneySource.BountyEscrow, stolenReward, "You have stolen {0} from a bounty on you!");
 
-            if (activeBounty.Reward > minBountyReward) continue;
+            if (activeBounty.RewardCopper > (long)minBountyReward * 10_000)
+                continue;
 
             BroadcastExpiration(activeBounty);
             RemoveBounty(activeBounty);
         }
     }
 
-    public static void AddBounty(GamePlayer killed, GamePlayer killer, int amount = 50)
+    public static bool TryPostBounty(GamePlayer killed, GamePlayer killer, int amount)
     {
-        if (amount < minBountyReward) amount = minBountyReward;
-
-        // comment below for easier debugging
-        killed.TempProperties.RemoveProperty(KILLEDBY);
-
-        BountyPoster poster = new BountyPoster(killed, killer, amount);
+        using var bountyScope = BountyLock.EnterScope();
+        if (!ReferenceEquals(killed.TempProperties.GetProperty<GamePlayer>(KILLEDBY), killer)
+            || amount < minBountyReward || amount > maxBountyReward)
+            return false;
 
         ActiveBounties ??= new HybridDictionary();
-        if (ActiveBounties.Count > 0)
+        List<BountyPoster> realmBounties = ActiveBounties[killed.Realm] as List<BountyPoster>;
+        BountyPoster existing = realmBounties?.Find(poster => poster.Ganked == killed);
+        if (existing != null && existing.Target != killer)
+            return false;
+
+        long copper = (long)amount * 10_000;
+        if (!killed.RemoveMoney(EMoneySink.Bounty, copper))
+            return false;
+
+        killed.TempProperties.RemoveProperty(KILLEDBY);
+        if (existing != null)
         {
-            if (ActiveBounties.Contains(killed.Realm))
-            {
-                var realmBounties = ActiveBounties[killed.Realm] as List<BountyPoster>;
-                var playerBountyFound = false;
-                foreach (BountyPoster bp in realmBounties)
-                {
-                    if (bp.Ganked != killed) continue;
-                    if (bp.Target != killer)
-                    {
-                        killed.Out.SendMessage("You can only post one Bounty at the time!", eChatType.CT_Important,
-                            eChatLoc.CL_SystemWindow);
-                        return;
-                    }
-
-                    bp.Reward += amount;
-                    bp.LastSeenZone = killed.CurrentZone;
-                    bp.PostedTime = GameLoop.GameLoopTime;
-                    playerBountyFound = true;
-                }
-
-                if (!playerBountyFound)
-                {
-                    realmBounties.Add(poster);
-                }
-            }
+            existing.RewardCopper += copper;
+            existing.LastSeenZone = killed.CurrentZone;
+            existing.PostedTime = GameLoop.GameLoopTime;
+            BroadcastBounty(existing);
         }
         else
         {
-            ActiveBounties = new HybridDictionary();
-            var realmPoster = new List<BountyPoster>();
-            realmPoster.Add(poster);
-            ActiveBounties.Add(killed.Realm, realmPoster);
+            if (realmBounties == null)
+                ActiveBounties[killed.Realm] = realmBounties = new List<BountyPoster>();
+            BountyPoster poster = new(killed, killer, amount);
+            realmBounties.Add(poster);
+            BroadcastBounty(poster);
         }
+        return true;
+    }
 
-        BroadcastBounty(poster);
+    private static long BountyPayout(long balance)
+    {
+        double rate = double.IsFinite(bountyRate) ? Math.Clamp(bountyRate, 0, 1) : 0;
+        return (long)(balance * (decimal)rate);
     }
 
     private static void RemoveBounty(BountyPoster bountyPoster)
@@ -233,6 +217,7 @@ public class BountyManager
 
     public static void CheckExpiringBounty()
     {
+        using var bountyScope = BountyLock.EnterScope();
         long expireTime = 0;
 
         if (ActiveBounties.Count > 0)
@@ -252,13 +237,12 @@ public class BountyManager
                         if (!GameServiceUtils.ShouldTick(expireTime)) continue;
 
                         GamePlayer playerToReimburse = bP.Ganked;
-                        var reward = (long) (bP.Reward * 10000 * bountyRate); // *10000 to convert to gold
-                        playerToReimburse.AddMoney(EMoneySource.QuestReward, reward, "You have been reimbursed {0} for your expired bounty.");
-
+                        long reward = BountyPayout(bP.RewardCopper);
                         RemoveBounty(bP);
+                        playerToReimburse.AddMoney(EMoneySource.BountyEscrow, reward, "You have been reimbursed {0} for your expired bounty.");
                         BroadcastExpiration(bP);
                         m_nextPosterToExpire = null;
-                    }    
+                    }
                 } catch (Exception)
                 {
                 }
@@ -268,13 +252,13 @@ public class BountyManager
         {
             m_nextPosterToExpire = null;
         }
-
     }
 
     private static List<BountyPoster> GetActiveBountiesForPlayer(GamePlayer player)
     {
+        using var bountyScope = BountyLock.EnterScope();
         if (ActiveBounties == null || ActiveBounties.Count == 0) return null;
-        PlayerBounties.Clear();
+        List<BountyPoster> playerBounties = new();
 
         foreach (List<BountyPoster> bPL in ActiveBounties.Values)
         {
@@ -282,32 +266,34 @@ public class BountyManager
             {
                 if (bP == null) continue;
                 if (bP.Target.Name != player.Name) continue;
-                PlayerBounties.Add(bP);
+                playerBounties.Add(bP);
             }
         }
 
-        return PlayerBounties;
+        return playerBounties;
     }
 
     private static List<BountyPoster> GetAllBounties()
     {
+        using var bountyScope = BountyLock.EnterScope();
         if (ActiveBounties == null || ActiveBounties.Count == 0) return null;
-        PlayerBounties.Clear();
+        List<BountyPoster> playerBounties = new();
 
         foreach (List<BountyPoster> bPL in ActiveBounties.Values)
         {
             foreach (BountyPoster bP in bPL)
             {
                 if (bP == null) continue;
-                PlayerBounties.Add(bP);
+                playerBounties.Add(bP);
             }
         }
 
-        return PlayerBounties;
+        return playerBounties;
     }
 
     private static BountyPoster GetActiveBountyForPlayerForRealm(eRealm realm, GamePlayer player)
     {
+        using var bountyScope = BountyLock.EnterScope();
         foreach (List<BountyPoster> bPL in ActiveBounties.Values)
         {
             foreach (BountyPoster bP in bPL)
@@ -324,7 +310,7 @@ public class BountyManager
 
     private static void BroadcastBounty(BountyPoster poster)
     {
-        string message = $"{poster.Ganked.Name} is offering {poster.Reward} gold for the head of {poster.Target.Name} in {poster.Target.CurrentZone.Description}";
+        string message = $"{poster.Ganked.Name} is offering {Money.GetString(poster.RewardCopper)} for the head of {poster.Target.Name} in {poster.Target.CurrentZone.Description}";
 
         foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(poster.Ganked.Realm))
         {
@@ -337,7 +323,7 @@ public class BountyManager
         if (killer == null)
             return;
 
-        string messageToKiller = $"{poster.Ganked.Name} is offering {poster.Reward} gold for your head!";
+        string messageToKiller = $"{poster.Ganked.Name} is offering {Money.GetString(poster.RewardCopper)} for your head!";
         killer.Out.SendMessage(messageToKiller, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
         killer.Out.SendMessage($"ATTENTION!\n{messageToKiller}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
     }
@@ -385,7 +371,7 @@ public class BountyManager
                 {
                     timeLeft = bountyDuration - (GameLoop.GameLoopTime - bounty.PostedTime);
                     temp.Add(
-                        $"{GlobalConstants.RealmToName(bounty.BountyRealm)} [{bounty.Reward}g - {TimeSpan.FromMilliseconds(timeLeft).Minutes}m {TimeSpan.FromMilliseconds(timeLeft).Seconds}s]");
+                        $"{GlobalConstants.RealmToName(bounty.BountyRealm)} [{Money.GetString(bounty.RewardCopper)} - {TimeSpan.FromMilliseconds(timeLeft).Minutes}m {TimeSpan.FromMilliseconds(timeLeft).Seconds}s]");
                 }
         
                 temp.Add("");
@@ -405,7 +391,7 @@ public class BountyManager
                 bountyAvailable = true;
                 timeLeft = bountyDuration - (GameLoop.GameLoopTime - bounty.PostedTime);
                 temp.Add(
-                    $"{count} - {bounty.Target.Name} the {bounty.Target.CharacterClass.Name}, last seen in {bounty.LastSeenZone.Description} [{bounty.Reward}g - {TimeSpan.FromMilliseconds(timeLeft).Minutes}m {TimeSpan.FromMilliseconds(timeLeft).Seconds}s]");
+                    $"{count} - {bounty.Target.Name} the {bounty.Target.CharacterClass.Name}, last seen in {bounty.LastSeenZone.Description} [{Money.GetString(bounty.RewardCopper)} - {TimeSpan.FromMilliseconds(timeLeft).Minutes}m {TimeSpan.FromMilliseconds(timeLeft).Seconds}s]");
             }
         }
         

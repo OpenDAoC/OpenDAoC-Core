@@ -27,20 +27,12 @@ namespace DOL.GS
                 {
                     int claimed = 0;
                     string error = null;
-                    try
+                    foreach (DBMail entry in mail)
                     {
-                        foreach (DBMail entry in mail)
-                        {
-                            if (!PlayerMarketService.Claim(player, entry, out error, save: false))
-                                break;
+                        if (PlayerMarketService.Claim(player, entry, out string claimError))
                             claimed++;
-                        }
-                    }
-                    finally
-                    {
-                        // One save for the lot, also when a later mail failed or threw.
-                        if (claimed > 0)
-                            PlayerMarketService.SaveAfterClaims(player);
+                        else
+                            error ??= claimError;
                     }
                     result.SetResult(error == null ? (object) new { success = true, claimed } : new { success = false, claimed, error });
                 }

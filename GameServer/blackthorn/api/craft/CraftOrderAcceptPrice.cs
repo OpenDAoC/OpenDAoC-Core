@@ -126,10 +126,8 @@ namespace DOL.GS
             if (price <= 0)
                 return new { success = false, error = "That bid is no longer available" };
 
-            if (owner.GetCurrentMoney() < price || !owner.RemoveMoney(EMoneySink.CraftOrder, price))
+            if (owner.GetCurrentMoney() < price)
                 return new { success = false, error = "Insufficient funds" };
-
-            InventoryLogging.LogInventoryAction(owner, owner, eInventoryActionType.Other, price);
 
             string crafterName = acceptedBid.CrafterName;
             var now = DateTime.UtcNow;
@@ -139,10 +137,16 @@ namespace DOL.GS
             order.AssignedTo = crafterName;
             order.AssignedAt = now;
             order.UpdatedAt = now;
+            order.PendingPrice = 0;
+            order.PendingPriceCrafterId = null;
+            order.PendingPriceCrafterName = null;
 
             // Bidding is over: the winner is recorded on the order itself.
+            if (!owner.TrySettleMoney(-price, default, EMoneySink.CraftOrder, null, [order], []))
+                return new { success = false, error = "Could not fund order escrow" };
+
             CraftOrderHelper.ClearAllBids(order);
-            GameServer.Database.SaveObject(order);
+            InventoryLogging.LogInventoryAction(owner, owner, eInventoryActionType.Other, price);
 
             string itemLabel = string.IsNullOrWhiteSpace(order.TemplateName)
                 ? order.ItemName

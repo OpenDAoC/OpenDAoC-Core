@@ -309,28 +309,31 @@ namespace DOL.GS
 
         private void ExchangeAllSkulls(GamePlayer player)
         {
-            var pveSkulls = GetPvESkulls(player);
-            if (pveSkulls.Count == 0)
+            int exchanged = 0;
+            int totalGoldReward = 0;
+            long totalExpReward = 0;
+            lock (player.Inventory.Lock)
+            {
+                foreach (DbInventoryItem skull in GetPvESkulls(player))
+                {
+                    if (!player.Inventory.RemoveItem(skull))
+                        continue;
+                    exchanged++;
+                    totalGoldReward += CalculateGoldReward(skull);
+                    totalExpReward += CalculatePvEExperienceReward(skull, player);
+                }
+            }
+
+            if (exchanged == 0)
             {
                 SendReply(player, "You don't have any skulls to exchange.");
                 return;
             }
 
-            int totalGoldReward = 0;
-            long totalExpReward = 0;
-
-            // Remove all skulls and calculate total rewards
-            foreach (var skull in pveSkulls)
-            {
-                player.Inventory.RemoveItem(skull);
-                totalGoldReward += CalculateGoldReward(skull);
-                totalExpReward += CalculatePvEExperienceReward(skull, player);
-            }
-
             // Bonus for exchanging multiple skulls at once
-            if (pveSkulls.Count > 1)
+            if (exchanged > 1)
             {
-                int bonus = pveSkulls.Count * 10; // 10% bonus per skull
+                int bonus = exchanged * 10; // 10% bonus per skull
                 totalGoldReward = (int)(totalGoldReward * (1 + bonus / 100.0));
                 totalExpReward = (long)(totalExpReward * (1 + bonus / 100.0));
             }
@@ -340,10 +343,10 @@ namespace DOL.GS
             player.GainExperience(eXPSource.Other, totalExpReward);
 
             // Send messages
-            player.Out.SendMessage($"You exchange {pveSkulls.Count} skull{(pveSkulls.Count > 1 ? "s" : "")} for {totalGoldReward} gold and {totalExpReward} experience!",
+            player.Out.SendMessage($"You exchange {exchanged} skull{(exchanged > 1 ? "s" : "")} for {totalGoldReward} gold and {totalExpReward} experience!",
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            if (pveSkulls.Count > 1)
+            if (exchanged > 1)
             {
                 player.Out.SendMessage($"You receive a bonus for exchanging multiple skulls!",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -368,11 +371,8 @@ namespace DOL.GS
 
         private bool HandlePvESkullTurnIn(GamePlayer player, DbInventoryItem skull)
         {
-            if (!IsPvESkull(skull))
+            if (!IsPvESkull(skull) || !player.Inventory.RemoveItem(skull))
                 return false;
-
-            // Remove the skull from player's inventory
-            player.Inventory.RemoveItem(skull);
 
             // Calculate rewards based on skull - reduced compared to RvR
             int goldReward = CalculateGoldReward(skull);

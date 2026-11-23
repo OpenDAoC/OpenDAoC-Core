@@ -97,8 +97,6 @@ namespace DOL.GS
                     return;
                 }
 
-                InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
-
                 TeleportMerchantTradeItems teleportTradeItems = m_tradeItems as TeleportMerchantTradeItems;
                 if (teleportTradeItems == null)
                 {
@@ -124,18 +122,22 @@ namespace DOL.GS
                     RegionID = mob.Region,
                     Realm = (int)player.Realm
                 };
-                if (spell != null)
+                if (spell == null)
                 {
-                    UniPortal portalHandler = new UniPortal(this, spell, spellLine, tempDestination);
-                    if (!portalHandler.CheckBeginCast(player) || !portalHandler.StartSpell(player))
-                        return;
-                }
-                else
-                {
-                    player.Out.SendMessage($"Internal server error finding teleport spell", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage("Internal server error finding teleport spell", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                     return;
                 }
 
+                UniPortal portalHandler = new(this, spell, spellLine, tempDestination);
+                var context = new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy);
+                if (!player.TryPayForDelivery(EMoneySink.Teleport, context, totalValue,
+                    () => portalHandler.CheckBeginCast(player) && portalHandler.StartSpell(player), out bool affordable))
+                {
+                    if (!affordable)
+                        player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
+                            "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
 
                 //Generate the buy message
                 string message;
@@ -145,13 +147,8 @@ namespace DOL.GS
                     message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
 
-                // Check if player has enough money and subtract the money
-                if (!player.RemoveMoney(EMoneySink.Teleport, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
-                {
-                    throw new Exception("Money amount changed while adding items.");
-                }
-
-
+                player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+                InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
                 InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 
 

@@ -70,6 +70,44 @@ public class MoneyAuditServiceTests
         Assert.Equal(3, (int)context["Count"]);
     }
 
+    [Fact]
+    public void PaidDeliveryDoesNotRunWhenTheWalletCannotCoverIt()
+    {
+        var player = CreatePlayer();
+        player.AddMoney(EMoneySource.GMCommand, 2_000);
+
+        Assert.False(player.TryPayForDelivery(EMoneySink.MerchantPurchase, null, 3_000, () =>
+        {
+            Assert.Fail("The merchant must check funds before delivering stock.");
+            return true;
+        }, out bool affordable));
+
+        Assert.False(affordable);
+        Assert.Equal(2_000, player.GetCurrentMoney());
+    }
+
+    [Theory]
+    [InlineData(false, 2_000)]
+    [InlineData(true, 500)]
+    public void PaidDeliveryReservesTheChargeAndRestoresItOnRefusal(bool accepted, long closingBalance)
+    {
+        var player = CreatePlayer();
+        player.AddMoney(EMoneySource.GMCommand, 2_000);
+
+        List<(string Type, JObject Details)> audit = Capture(() =>
+        {
+            Assert.Equal(accepted, player.TryPayForDelivery(EMoneySink.MerchantPurchase, null, 1_500, () =>
+            {
+                Assert.Equal(500, player.GetCurrentMoney());
+                return accepted;
+            }, out bool affordable));
+            Assert.True(affordable);
+        });
+
+        Assert.Equal(closingBalance, player.GetCurrentMoney());
+        Assert.Equal(accepted ? 1 : 0, audit.Count);
+    }
+
     private static List<(string, JObject)> Capture(System.Action action)
     {
         List<(string, JObject)> events = new();

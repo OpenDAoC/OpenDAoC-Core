@@ -95,30 +95,33 @@ namespace DOL.GS
                     return 0;
                 }
 
-                long totalMoney = GetTotalMoney();
-
+                DbHouseConsignmentMerchant merchantRow = LoadMerchantBalance();
+                long totalMoney = merchantRow?.Money ?? 0;
                 if (totalMoney <= 0)
                     return 0;
 
                 long amount = requestedAmount <= 0 || requestedAmount >= totalMoney ? totalMoney : requestedAmount;
                 long remaining = totalMoney - amount;
-
+                merchantRow.Money = remaining;
                 GameClient client = player.Client;
-
-                if (ServerProperties.Properties.CONSIGNMENT_USE_BP)
+                bool useBountyPoints = ServerProperties.Properties.CONSIGNMENT_USE_BP;
+                bool settled = useBountyPoints
+                    ? player.TrySettleBountyPoints(amount, [merchantRow])
+                    : player.TrySettleMoney(amount, EMoneySource.ConsignmentMerchant, default, consignmentMerchant, [merchantRow], []);
+                if (!settled)
                 {
-                    player.Out.SendMessage($"You withdraw {amount} BountyPoints from your Merchant.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                    player.BountyPoints += amount;
-                    player.Out.SendUpdatePoints();
+                    ChatUtil.SendErrorMessage(player, "The merchant withdrawal could not be completed.");
+                    return 0;
                 }
+
+                _money = remaining;
+                if (useBountyPoints)
+                    player.Out.SendMessage($"You withdraw {amount} BountyPoints from your Merchant.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                 else
                 {
                     ChatUtil.SendMerchantMessage(client, "GameMerchant.OnPlayerWithdraw", Money.GetString(amount));
-                    client.Player.AddMoney(EMoneySource.ConsignmentMerchant, amount);
-                    InventoryLogging.LogInventoryAction(consignmentMerchant, client.Player, eInventoryActionType.Merchant, amount);
+                    InventoryLogging.LogInventoryAction(consignmentMerchant, player, eInventoryActionType.Merchant, amount);
                 }
-
-                SetTotalMoney(remaining);
 
 				AuditLogService.Record(player, AuditLogService.ConsignmentMerchantMoneyWithdrawn, new
 				{
@@ -138,12 +141,18 @@ namespace DOL.GS
             }
         }
 
+        private DbHouseConsignmentMerchant LoadMerchantBalance()
+        {
+            var rows = DOLDB<DbHouseConsignmentMerchant>.SelectObjects(DB.Column("OwnerID").IsEqualTo(_ownerId));
+            return rows.Count == 1 ? rows[0] : null;
+        }
+
         private bool EnsureMoneyLoaded()
         {
             if (_moneyLoaded)
                 return true;
 
-            DbHouseConsignmentMerchant houseCm = DOLDB<DbHouseConsignmentMerchant>.SelectObject(DB.Column("OwnerID").IsEqualTo(_ownerId));
+            DbHouseConsignmentMerchant houseCm = LoadMerchantBalance();
 
             if (houseCm == null)
             {
@@ -343,121 +352,96 @@ namespace DOL.GS
             eInventorySlot fromClientSlot = player.TempProperties.GetProperty(GameConsignmentMerchant.CONSIGNMENT_BUY_ITEM, eInventorySlot.Invalid);
             player.TempProperties.RemoveProperty(GameConsignmentMerchant.CONSIGNMENT_BUY_ITEM);
 
-            ConsignmentState newState = null;
+            if (!TryPurchase(player, merchant, fromClientSlot, usingMarketExplorer, null, null, out string error))
+                ChatUtil.SendErrorMessage(player, error);
+        }
 
+        internal bool TryPurchase(GamePlayer player, GameConsignmentMerchant merchant, eInventorySlot fromClientSlot,
+            bool usingMarketExplorer, string expectedId, int? expectedPrice, out string error)
+        {
             lock (_lock)
             {
-                if (!_isDisposed)
+                if (_isDisposed)
                 {
-                    Start(EXPIRES_AFTER);
-
-                    if (!EnsureMoneyLoaded())
-                    {
-                        ChatUtil.SendErrorMessage(player, "Merchant data could not be loaded. Please try again later.");
-                        return;
-                    }
-
-                    if (fromClientSlot is eInventorySlot.Invalid || !merchant.TryGetItem(player, (int) fromClientSlot, out DbInventoryItem item))
-                    {
-                        ChatUtil.SendErrorMessage(player, "I can't find the item you want to purchase!");
-
-                        if (log.IsErrorEnabled)
-                            log.Error($"{player.Name}:{player.Client.Account} tried to purchase an item from slot {(int) fromClientSlot} for CM on lot {merchant.HouseNumber} and the item does not exist.");
-
-                        return;
-                    }
-
-                    int sellPrice = item.SellPrice;
-                    int purchasePrice = sellPrice;
-
-                    if (usingMarketExplorer && ServerProperties.Properties.MARKET_FEE_PERCENT > 0)
-                        purchasePrice += purchasePrice * ServerProperties.Properties.MARKET_FEE_PERCENT / 100;
-
-                    player.Inventory.Lock.Enter();
-
-                    try
-                    {
-                        if (purchasePrice <= 0)
-                        {
-                            ChatUtil.SendErrorMessage(player, "This item can't be purchased!");
-                            return;
-                        }
-
-                        if (ServerProperties.Properties.CONSIGNMENT_USE_BP)
-                        {
-                            if (player.BountyPoints < purchasePrice)
-                            {
-                                ChatUtil.SendSystemMessage(player, "GameMerchant.OnPlayerBuy.YouNeedBP", purchasePrice);
-                                return;
-                            }
-                        }
-                        else if (player.GetCurrentMoney() < purchasePrice)
-                        {
-                            ChatUtil.SendSystemMessage(player, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(purchasePrice));
-                            return;
-                        }
-
-                        eInventorySlot toClientSlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-
-                        if (toClientSlot is eInventorySlot.Invalid)
-                        {
-                            ChatUtil.SendSystemMessage(player, "GameMerchant.OnPlayerBuy.NotInventorySpace", null);
-                            return;
-                        }
-
-                        if (ServerProperties.Properties.CONSIGNMENT_USE_BP)
-                        {
-                            ChatUtil.SendMerchantMessage(player, "GameMerchant.OnPlayerBuy.BoughtBP", item.GetName(1, false), purchasePrice);
-                            player.BountyPoints -= purchasePrice;
-                            player.Out.SendUpdatePoints();
-                        }
-                        else if (player.RemoveMoney(EMoneySink.ConsignmentPurchase, item, purchasePrice))
-                        {
-                            InventoryLogging.LogInventoryAction(player, merchant, eInventoryActionType.Merchant, purchasePrice);
-                            ChatUtil.SendMerchantMessage(player, "GameMerchant.OnPlayerBuy.Bought", item.GetName(1, false), Money.GetString(purchasePrice));
-                        }
-                        else
-                            return;
-
-                        object purchasedItemSnapshot = AuditLogService.SnapshotItem(item);
-                        string sellerOwnerId = item.OwnerID;
-                        AddMoney(sellPrice);
-
-                        if (ServerProperties.Properties.MARKET_ENABLE_LOG)
-                            log.Debug($"CM: {player.Name}:{player.Client.Account.Name} purchased '{item.Name}' for {purchasePrice} from consignment merchant on lot {merchant.HouseNumber}.");
-
-                        var updatedItems = GameInventoryObjectExtensions.MoveItemInternal(merchant, player, fromClientSlot, toClientSlot, (ushort) item.Count);
-
-                        if (updatedItems.Count > 0)
-                        {
-                            GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
-                            NotifyWebObservers(merchant, updatedItems);
-
-                            AuditLogService.Record(player, AuditLogService.HouseConsignmentItemBought, new
-                            {
-                                buyer = AuditLogService.SnapshotPlayer(player),
-                                houseNumber = merchant.HouseNumber,
-                                sellerOwnerId,
-                                item = purchasedItemSnapshot,
-                                salePrice = sellPrice,
-                                purchasePrice,
-                                currency = ServerProperties.Properties.CONSIGNMENT_USE_BP ? "BountyPoints" : "Money",
-                                usingMarketExplorer
-                            });
-                        }
-                    }
-                    finally
-                    {
-                        player.Inventory.Lock.Exit();
-                    }
-
-                    return;
+                    ConsignmentState replacement = ConsignmentStateManager.GetState(_ownerId);
+                    if (replacement != null && !ReferenceEquals(replacement, this))
+                        return replacement.TryPurchase(player, merchant, fromClientSlot, usingMarketExplorer, expectedId, expectedPrice, out error);
+                    error = "Merchant is unavailable.";
+                    return false;
                 }
 
-                newState = ConsignmentStateManager.GetState(_ownerId);
-            }
+                Start(EXPIRES_AFTER);
+                error = "The listing is no longer available.";
+                if (fromClientSlot == eInventorySlot.Invalid || !CharacterModeRules.CanUseSharedEconomy(player)
+                    || !merchant.TryGetItem(player, (int)fromClientSlot, out DbInventoryItem listed)
+                    || (expectedId != null && expectedId != listed.ObjectId))
+                    return false;
 
-            newState?.ProcessBuyItem(player, merchant, usingMarketExplorer);
+                DbInventoryItem row = GameServer.Database.FindObjectByKey<DbInventoryItem>(listed.ObjectId);
+                if (row == null || row.OwnerID != _ownerId || row.SlotPosition != listed.SlotPosition
+                    || !row.IsTradable || row.SellPrice <= 0 || row.SellPrice != (expectedPrice ?? listed.SellPrice))
+                    return false;
+
+                int sellerCredit = row.SellPrice;
+                long buyerCharge = Money.GetMarketPurchasePrice(sellerCredit,
+                    usingMarketExplorer ? ServerProperties.Properties.MARKET_FEE_PERCENT : 0);
+                DbHouseConsignmentMerchant merchantRow = LoadMerchantBalance();
+                if (merchantRow == null || merchantRow.Money < 0 || merchantRow.Money > long.MaxValue - sellerCredit)
+                    return false;
+
+                lock (player.Inventory.Lock)
+                {
+                    eInventorySlot slot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    if (slot == eInventorySlot.Invalid)
+                    {
+                        error = "Not enough inventory space.";
+                        return false;
+                    }
+                    if (!player.Inventory.CheckItemsBeforeMovingFromOrToExternalInventory(row, null, fromClientSlot, slot, 0))
+                        return false;
+
+                    GameInventoryItem delivered = GameInventoryItem.Create(row);
+                    delivered.TakeSnapshot();
+                    if (!player.Inventory.AddItemWithoutDbAddition(slot, delivered))
+                        return false;
+
+                    delivered.OwnerLot = 0;
+                    delivered.SellPrice = 0;
+                    merchantRow.Money += sellerCredit;
+                    bool useBountyPoints = ServerProperties.Properties.CONSIGNMENT_USE_BP;
+                    bool settled = useBountyPoints
+                        ? player.TrySettleBountyPoints(-buyerCharge, [delivered, merchantRow])
+                        : player.TrySettleMoney(-buyerCharge, default, EMoneySink.ConsignmentPurchase, row, [delivered, merchantRow], []);
+                    if (!settled)
+                    {
+                        player.Inventory.RemoveItemWithoutDbDeletion(delivered);
+                        error = "The purchase could not be completed. Check your balance.";
+                        return false;
+                    }
+
+                    _money = merchantRow.Money;
+                    _moneyLoaded = true;
+                    object itemSnapshot = AuditLogService.SnapshotItem(row);
+                    merchant.OnRemoveItem(player, listed, row.SlotPosition);
+                    player.Inventory.OnItemMove(delivered, null, fromClientSlot, slot);
+                    ChatUtil.SendMerchantMessage(player, useBountyPoints ? "GameMerchant.OnPlayerBuy.BoughtBP" : "GameMerchant.OnPlayerBuy.Bought",
+                        row.GetName(1, false), useBountyPoints ? buyerCharge.ToString() : Money.GetString(buyerCharge));
+                    if (!useBountyPoints)
+                        InventoryLogging.LogInventoryAction(player, merchant, eInventoryActionType.Merchant, buyerCharge);
+
+                    Dictionary<int, DbInventoryItem> updatedItems = new() { [(int)fromClientSlot] = null, [(int)slot] = delivered };
+                    GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
+                    NotifyWebObservers(merchant, updatedItems);
+                    AuditLogService.Record(player, AuditLogService.HouseConsignmentItemBought, new
+                    {
+                        buyer = AuditLogService.SnapshotPlayer(player), houseNumber = merchant.HouseNumber,
+                        sellerOwnerId = _ownerId, item = itemSnapshot, salePrice = sellerCredit, purchasePrice = buyerCharge,
+                        currency = useBountyPoints ? "BountyPoints" : "Money", usingMarketExplorer
+                    });
+                }
+                error = null;
+                return true;
+            }
         }
 
         protected override int OnTick(ECSGameTimer timer)

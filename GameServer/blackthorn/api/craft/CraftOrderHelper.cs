@@ -292,125 +292,57 @@ namespace DOL.GS
             return $"{hoursText} {minutes} minute{(minutes == 1 ? "" : "s")}";
         }
 
-        /// <summary>
-        /// Credits copper to the character named <paramref name="characterName"/>.
-        ///
-        /// Money is pooled per account+realm in AccountXMoney, and an online character holds the
-        /// live copy of that pool — its next save overwrites the row. So the credit goes to any
-        /// online character on the same account and realm when one exists, and only falls back to
-        /// a direct row write when the whole account+realm is offline.
-        ///
-        /// Must be called from the game loop: login, save, and this credit then all run on the
-        /// same thread, so an offline write cannot race a login.
-        /// </summary>
-        /// <param name="creditedPlayer">
-        /// The online character that received the money — the named character, or an alt sharing
-        /// its account and realm. Null when the credit was written directly to the database.
-        /// </param>
-        /// <param name="characterObjectId">The named character's ObjectId, for queuing offline notifications.</param>
-        /// <returns>False only when the named character does not exist.</returns>
-        public static bool TryCreditPlayerMoney(string characterName, long amountCopper,
+        // Runs on the game loop while the order is locked by its caller.
+        public static bool TryRefundEscrow(DbCraftOrder order, long amount,
             out GamePlayer creditedPlayer, out string characterObjectId)
         {
-            creditedPlayer = ClientService.Instance.GetPlayerByExactName(characterName);
-            characterObjectId = null;
-
+            creditedPlayer = ClientService.Instance.GetPlayerByExactName(order.OrdererName);
+            characterObjectId = creditedPlayer?.InternalID;
+            if (amount < 0)
+                return false;
             if (creditedPlayer != null)
-            {
-                characterObjectId = creditedPlayer.InternalID;
-                CreditOnlinePlayer(creditedPlayer, amountCopper);
-                return true;
-            }
+                return creditedPlayer.TrySettleMoney(amount, EMoneySource.CraftOrder, default, null, [order], []);
 
             DbCoreCharacter character = GameServer.Database.SelectObject<DbCoreCharacter>(
-                DB.Column("Name").IsEqualTo(characterName));
-
+                DB.Column("Name").IsEqualTo(order.OrdererName));
             if (character == null)
                 return false;
-
             characterObjectId = character.ObjectId;
+            if (amount == 0)
+                return EconomySettlementPersistence.TryWrite([order], []);
 
-            if (amountCopper <= 0)
-                return true;
-
-            // Race to 50 characters are walled off from the shared pool and keep money on the
-            // character row (see GamePlayer.HandleMoney), so they skip the AccountXMoney path.
-            bool isRaceTo50 = ((CharacterMode) character.CharacterModes & CharacterMode.RaceTo50) == CharacterMode.RaceTo50;
-
-            if (!isRaceTo50)
+            DataObject wallet = character;
+            long balance = Money.GetMoney(character.Mithril, character.Platinum, character.Gold, character.Silver, character.Copper);
+            if (((CharacterMode)character.CharacterModes & CharacterMode.RaceTo50) == 0)
             {
-                DbAccount account = GameServer.Database.SelectObject<DbAccount>(
-                    DB.Column("Name").IsEqualTo(character.AccountName));
-
+                DbAccount account = GameServer.Database.SelectObject<DbAccount>(DB.Column("Name").IsEqualTo(character.AccountName));
                 if (account != null)
                 {
-                    creditedPlayer = ClientService.Instance.GetPlayer(static (player, arg) =>
-                        (int) player.Realm == arg.realm
-                        && string.Equals(player.Client?.Account?.ObjectId, arg.accountId, StringComparison.OrdinalIgnoreCase),
-                        (accountId: account.ObjectId, realm: character.Realm));
-
+                    creditedPlayer = ClientService.Instance.GetPlayer(static (player, key) =>
+                        (int)player.Realm == key.Realm && !CharacterModeRules.IsRaceTo50(player)
+                        && string.Equals(player.Client?.Account?.ObjectId, key.ObjectId, StringComparison.OrdinalIgnoreCase),
+                        (character.Realm, account.ObjectId));
                     if (creditedPlayer != null)
+                        return creditedPlayer.TrySettleMoney(amount, EMoneySource.CraftOrder, default, null, [order], []);
+
+                    DbAccountXMoney shared = GameServer.Database.SelectObject<DbAccountXMoney>(
+                        DB.Column("AccountID").IsEqualTo(account.ObjectId).And(DB.Column("Realm").IsEqualTo(character.Realm)));
+                    if (shared != null)
                     {
-                        CreditOnlinePlayer(creditedPlayer, amountCopper);
-                        return true;
-                    }
-
-                    DbAccountXMoney realmMoney = GameServer.Database.SelectObject<DbAccountXMoney>(
-                        DB.Column("AccountId").IsEqualTo(account.ObjectId)
-                        .And(DB.Column("Realm").IsEqualTo(character.Realm)));
-
-                    if (realmMoney != null)
-                    {
-                        long newRealmMoney = Money.GetMoney(
-                            mithril: realmMoney.Mithril,
-                            platinum: realmMoney.Platinum,
-                            gold: realmMoney.Gold,
-                            silver: realmMoney.Silver,
-                            copper: realmMoney.Copper) + amountCopper;
-
-                        realmMoney.Copper = Money.GetCopper(newRealmMoney);
-                        realmMoney.Silver = Money.GetSilver(newRealmMoney);
-                        realmMoney.Gold = Money.GetGold(newRealmMoney);
-                        realmMoney.Platinum = Money.GetPlatinum(newRealmMoney);
-                        realmMoney.Mithril = Money.GetMithril(newRealmMoney);
-                        GameServer.Database.SaveObject(realmMoney);
-                        MoneyAuditService.RecordOffline(character, "in", "CraftOrderSharedBalance", amountCopper,
-                            newRealmMoney - amountCopper, newRealmMoney, new MoneyContext("SharedBalance", account.ObjectId, account.Name));
-
-                        InventoryLogging.LogInventoryAction(characterName, characterName, eInventoryActionType.Other, amountCopper);
-                        return true;
+                        wallet = shared;
+                        balance = Money.GetMoney(shared.Mithril, shared.Platinum, shared.Gold, shared.Silver, shared.Copper);
                     }
                 }
             }
 
-            // No pool row yet: the account has not logged into this realm since shared money went
-            // in. Credit the character row instead — login seeds the pool by summing those rows.
-            long newCharacterMoney = Money.GetMoney(
-                mithril: character.Mithril,
-                platinum: character.Platinum,
-                gold: character.Gold,
-                silver: character.Silver,
-                copper: character.Copper) + amountCopper;
+            if (!Money.TryChangeBalance(balance, amount, out long updatedBalance))
+                return false;
+            GamePlayer.SetSettlementWallet(wallet, updatedBalance);
+            if (!EconomySettlementPersistence.TryWrite([order, wallet], []))
+                return false;
 
-            character.Copper = Money.GetCopper(newCharacterMoney);
-            character.Silver = Money.GetSilver(newCharacterMoney);
-            character.Gold = Money.GetGold(newCharacterMoney);
-            character.Platinum = Money.GetPlatinum(newCharacterMoney);
-            character.Mithril = Money.GetMithril(newCharacterMoney);
-            GameServer.Database.SaveObject(character);
-            MoneyAuditService.RecordOffline(character, "in", "CraftOrder", amountCopper, newCharacterMoney - amountCopper, newCharacterMoney);
-
-            InventoryLogging.LogInventoryAction(characterName, characterName, eInventoryActionType.Other, amountCopper);
+            MoneyAuditService.RecordOffline(character, "in", "CraftOrder", amount, balance, updatedBalance);
             return true;
-        }
-
-        private static void CreditOnlinePlayer(GamePlayer player, long amountCopper)
-        {
-            if (amountCopper <= 0)
-                return;
-
-            player.AddMoney(EMoneySource.CraftOrder, amountCopper);
-            InventoryLogging.LogInventoryAction(player, player, eInventoryActionType.Other, amountCopper);
         }
 
         /// <summary>

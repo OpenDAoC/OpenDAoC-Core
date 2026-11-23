@@ -141,22 +141,14 @@ namespace DOL.GS
             // Snapshot the bids before clearing them: everyone waiting on an answer gets told.
             List<DbCraftOrderBid> outstandingBids = CraftOrderHelper.GetBidsForDisplay(order);
 
-            // Refund before the status write, so a failed credit leaves the order untouched.
-            // The escrow is always the buyer's money, whichever party cancelled.
-            if (!CraftOrderHelper.TryCreditPlayerMoney(order.OrdererName, refundAmount,
-                    out GamePlayer buyerPlayer, out string buyerObjectId))
-            {
-                log.ErrorFormat("CraftOrderCancel: cannot refund {0} to orderer '{1}' on order {2} — character not found.",
-                    refundAmount, order.OrdererName, orderId);
-                return new { success = false, error = "Could not refund the buyer" };
-            }
-
             // Escrow must be zeroed: a seller-cancelled order returns to "open" and can be
             // escrowed again, and a stale TotalEscrowed would pay out a second time.
             order.TotalEscrowed = 0;
             order.PricePerUnit = 0;
             order.UpdatedAt = now;
-            CraftOrderHelper.ClearAllBids(order);
+            order.PendingPrice = 0;
+            order.PendingPriceCrafterId = null;
+            order.PendingPriceCrafterName = null;
 
             if (isSeller)
             {
@@ -170,7 +162,12 @@ namespace DOL.GS
                 order.Status = CraftOrderHelper.StatusCancelled;
             }
 
-            GameServer.Database.SaveObject(order);
+            if (!CraftOrderHelper.TryRefundEscrow(order, refundAmount, out GamePlayer buyerPlayer, out string buyerObjectId))
+            {
+                log.ErrorFormat("CraftOrderCancel: could not settle refund for order {0}.", orderId);
+                return new { success = false, error = "Could not refund the buyer" };
+            }
+            CraftOrderHelper.ClearAllBids(order);
 
             string refundSuffix = refundAmount > 0
                 ? $" Escrow of {Money.GetString(refundAmount)} was returned to the buyer."

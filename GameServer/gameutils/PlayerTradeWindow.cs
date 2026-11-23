@@ -409,6 +409,92 @@ namespace DOL.GS
 
 		#region AcceptTrade/CloseTraide
 		
+        private sealed record TradeMove(GamePlayer From, GamePlayer To, DbInventoryItem Item,
+            eInventorySlot Slot, int Emblem, int PoisonSpell, int PoisonCharges, int PoisonMaxCharges)
+        {
+            public bool Delivered { get; set; }
+        }
+
+        private bool TryExchange(GamePlayer partner, List<DbInventoryItem> ownerItems, List<DbInventoryItem> partnerItems,
+            long ownerOffer, long partnerOffer)
+        {
+            GamePlayer first = string.CompareOrdinal(m_owner.InternalID, partner.InternalID) < 0 ? m_owner : partner;
+            GamePlayer second = ReferenceEquals(first, m_owner) ? partner : m_owner;
+            lock (first.Inventory.Lock)
+            lock (second.Inventory.Lock)
+            {
+                m_owner.Inventory.SaveIntoDatabase(m_owner.InternalID);
+                partner.Inventory.SaveIntoDatabase(partner.InternalID);
+                List<TradeMove> moves = new(ownerItems.Count + partnerItems.Count);
+                List<DataObject> updates = new(moves.Capacity);
+                bool settled = false;
+                m_owner.Inventory.BeginChanges();
+                partner.Inventory.BeginChanges();
+                m_changesCount++;
+                m_partnerWindow.m_changesCount++;
+                try
+                {
+                    if (!Stage(m_owner, partner, ownerItems) || !Stage(partner, m_owner, partnerItems))
+                        return false;
+                    foreach (TradeMove move in moves)
+                    {
+                        DbInventoryItem item = move.Item;
+                        if (move.From.Guild != move.To.Guild)
+                            item.Emblem = 0;
+                        if (item.PoisonSpellID > 0 && move.To.CharacterClass.ID is not (9 or 23 or 49))
+                        {
+                            item.PoisonSpellID = 0;
+                            item.PoisonCharges = 0;
+                            item.PoisonMaxCharges = 0;
+                        }
+                        if (!move.To.Inventory.AddItemWithoutDbAddition(eInventorySlot.FirstEmptyBackpack, item))
+                            return false;
+                        move.Delivered = true;
+                    }
+
+                    settled = GamePlayer.TrySettleTrade(m_owner, partner, ownerOffer, partnerOffer, updates);
+                    return settled;
+                }
+                finally
+                {
+                    if (!settled)
+                    {
+                        foreach (TradeMove move in moves)
+                        {
+                            if (move.Delivered)
+                                move.To.Inventory.RemoveItemWithoutDbDeletion(move.Item);
+                        }
+                        foreach (TradeMove move in moves)
+                        {
+                            move.Item.Emblem = move.Emblem;
+                            move.Item.PoisonSpellID = move.PoisonSpell;
+                            move.Item.PoisonCharges = move.PoisonCharges;
+                            move.Item.PoisonMaxCharges = move.PoisonMaxCharges;
+                            move.From.Inventory.AddItemWithoutDbAddition(move.Slot, move.Item);
+                        }
+                    }
+                    m_owner.Inventory.CommitChanges();
+                    partner.Inventory.CommitChanges();
+                    m_changesCount--;
+                    m_partnerWindow.m_changesCount--;
+                }
+
+                bool Stage(GamePlayer from, GamePlayer to, List<DbInventoryItem> items)
+                {
+                    foreach (DbInventoryItem item in items)
+                    {
+                        eInventorySlot slot = (eInventorySlot)item.SlotPosition;
+                        if (!item.IsPersisted || !ReferenceEquals(from.Inventory.GetItem(slot), item)
+                            || !from.Inventory.RemoveItemWithoutDbDeletion(item))
+                            return false;
+                        moves.Add(new(from, to, item, slot, item.Emblem, item.PoisonSpellID, item.PoisonCharges, item.PoisonMaxCharges));
+                        updates.Add(item);
+                    }
+                    return true;
+                }
+            }
+        }
+
 		/// <summary>
 		/// Called each time a player push the accept button to accept the trade
 		/// </summary>
@@ -416,8 +502,10 @@ namespace DOL.GS
 		{
 			lock (Lock)
 			{
-				m_tradeAccept = true;
-				GamePlayer partner = m_partnerWindow.Owner;
+                GamePlayer partner = m_partnerWindow.Owner;
+                if (!ReferenceEquals(m_owner.TradeWindow, this) || !ReferenceEquals(partner.TradeWindow, m_partnerWindow))
+                    return false;
+                m_tradeAccept = true;
 
 				partner.Out.SendMessage(m_owner.Name + " has accepted the trade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -437,44 +525,16 @@ namespace DOL.GS
 				object ownerTradeItemsAudit = null;
 				object partnerTradeItemsAudit = null;
 
-				//Test if we and our partner have enough money
-				bool enoughMoney        = m_owner.RemoveMoney(EMoneySink.Trade, partner, TradeMoney);
-				bool partnerEnoughMoney = partner.RemoveMoney(EMoneySink.Trade, m_owner, m_partnerWindow.TradeMoney);
-
-				//Check the preconditions
-				if (!enoughMoney || !partnerEnoughMoney)
-				{
-					if (!enoughMoney)
-					{
-						//Reset the money if we don't have enough
-						TradeMoney = 0;
-                        if (partnerEnoughMoney)
-                        {
-                            partner.AddMoney(EMoneySource.TradeRefund, m_partnerWindow.TradeMoney);
-                            InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, m_partnerWindow.TradeMoney);
-                        }
-
-					    m_owner.Out.SendMessage("You don't have enough money.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-						partner.Out.SendMessage(m_owner.Name + " doesn't have enough money.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-					}
-					if (!partnerEnoughMoney)
-					{
-						//Reset the money if our partner doesn't have enough
-						m_partnerWindow.TradeMoney = 0;
-                        if (enoughMoney)
-                        {
-                            m_owner.AddMoney(EMoneySource.TradeRefund, TradeMoney);
-                            InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, TradeMoney);
-                        }
-
-					    partner.Out.SendMessage("You don't have enough money.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-						m_owner.Out.SendMessage(partner.Name + " doesn't have enough money.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-					}
-
-					//Update our tradewindow and return
-					TradeUpdate();
-					return false;
-				}
+                long ownerOffer = TradeMoney;
+                long partnerOffer = m_partnerWindow.TradeMoney;
+                if (ownerOffer < 0 || partnerOffer < 0 || ownerOffer > m_owner.GetCurrentMoney()
+                    || partnerOffer > partner.GetCurrentMoney())
+                {
+                    m_owner.Out.SendMessage("The trade could not be funded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    partner.Out.SendMessage("The trade could not be funded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    TradeUpdate();
+                    return false;
+                }
 
 				if(m_combine == true)
 				{
@@ -550,9 +610,6 @@ namespace DOL.GS
 						//Update our tradewindow and return
 						TradeUpdate();
 
-                        //This was already removed above, needs to be returned to the players on trade failure.
-                        m_owner.AddMoney(EMoneySource.TradeRefund, TradeMoney);
-                        partner.AddMoney(EMoneySource.TradeRefund, m_partnerWindow.TradeMoney);
 
 						return false;
 					}
@@ -574,8 +631,6 @@ namespace DOL.GS
 						m_owner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(m_owner)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						partner.Out.SendMessage($"{m_owner.Name} cannot carry {ownerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						TradeUpdate();
-						m_owner.AddMoney(EMoneySource.TradeRefund, TradeMoney);
-						partner.AddMoney(EMoneySource.TradeRefund, m_partnerWindow.TradeMoney);
 						return false;
 					}
 
@@ -591,148 +646,30 @@ namespace DOL.GS
 						partner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(partner)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						m_owner.Out.SendMessage($"{partner.Name} cannot carry {partnerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						TradeUpdate();
-						m_owner.AddMoney(EMoneySource.TradeRefund, TradeMoney);
-						partner.AddMoney(EMoneySource.TradeRefund, m_partnerWindow.TradeMoney);
 						return false;
 					}
 
-					//Now transfer everything
-					m_owner.Inventory.BeginChanges();
-					partner.Inventory.BeginChanges();
-					m_changesCount++;
-					m_partnerWindow.m_changesCount++;
+                    if (!TryExchange(partner, ownerTradeItems, partnerTradeItems, ownerOffer, partnerOffer))
+                    {
+                        m_owner.Out.SendMessage("The trade could not be completed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        partner.Out.SendMessage("The trade could not be completed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        TradeUpdate();
+                        return false;
+                    }
 
-					// remove all items first to make sure there is enough space
-					// if inventory is full but removed items count >= received count
+                    m_owner.Out.SendMessage($"Trade Completed. {myTradeItemsCount} items for {partnerTradeItemsCount} items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    partner.Out.SendMessage($"Trade Completed. {partnerTradeItemsCount} items for {myTradeItemsCount} items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     foreach (DbInventoryItem item in ownerTradeItems)
-                    {
-                        lock (m_owner.Inventory.Lock)
-                        {
-							if (!m_owner.Inventory.RemoveItemWithoutDbDeletion(item))
-							{
-								if (logTrade)
-									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
-
-								//BOT.Ban(m_owner, "Trade Hack");
-								//BOT.Ban(partner, "Trade Hack");
-
-								return false;
-							}
-                        }
-                    }
+                        RecordTradeItem(m_owner, partner, item);
                     foreach (DbInventoryItem item in partnerTradeItems)
+                        RecordTradeItem(partner, m_owner, item);
+
+                    void RecordTradeItem(GamePlayer sender, GamePlayer receiver, DbInventoryItem item)
                     {
-                        lock (partner.Inventory.Lock)
-                        {
-							if (!partner.Inventory.RemoveItemWithoutDbDeletion(item))
-							{
-								if (logTrade)
-									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
-
-								//BOT.Ban(m_owner, "Trade Hack");
-								//BOT.Ban(partner, "Trade Hack");
-
-								return false;
-							}
-                        }
+                        InventoryLogging.LogInventoryAction(sender, receiver, eInventoryActionType.Trade, item.Template, item.Count);
+                        if (logTrade)
+                            GameServer.Instance.LogGMAction($"   Item: {sender.Name}({sender.Client.Account.Name}) -> {receiver.Name}({receiver.Client.Account.Name}) : {item.Name}({item.Id_nb})", gmActionAuthor);
                     }
-
-					foreach(DbInventoryItem item in ownerTradeItems)
-					{
-						if (m_owner.Guild != partner.Guild)
-						{
-							item.Emblem = 0;
-						}
-
-						bool tradeSuccess = false;
-
-						DbInventoryItem itemtoadd = item;
-
-						// If PLayer is not Infiltrator (9), Shadowblade (23), Nightshade (49), remove Envenom bonus before add the item in the inventory
-						if (item.PoisonSpellID > 0 && !(partner.CharacterClass.ID == 9 || partner.CharacterClass.ID == 23 || partner.CharacterClass.ID == 49))
-						{
-							itemtoadd = GameInventoryItem.Create(itemtoadd);
-							itemtoadd.PoisonCharges = 0;
-							itemtoadd.PoisonMaxCharges = 0;
-							itemtoadd.PoisonSpellID = 0;
-						}
-
-						if (item.IsDeleted)
-						{
-							tradeSuccess = partner.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, itemtoadd);
-						}
-						else
-						{
-							tradeSuccess = partner.Inventory.AddItemWithoutDbAddition(eInventorySlot.FirstEmptyBackpack, itemtoadd);
-						}
-
-						if (!tradeSuccess)
-						{
-							log.Error("Trade item was not added to Partner first free slot.  Owner = " + m_owner.Name + ", Partner = " + partner.Name + "; Item = " + item.Id_nb);
-						}
-						else
-						{
-                            InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, item.Template, item.Count);
-						    if (logTrade)
-						    {
-						        GameServer.Instance.LogGMAction("   Item: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
-						    }
-						}
-					}
-
-					foreach(DbInventoryItem item in partnerTradeItems)
-					{
-						if (m_owner.Guild != partner.Guild)
-						{
-							item.Emblem = 0;
-						}
-
-						bool tradeSuccess = false;
-
-						DbInventoryItem itemtoadd = item;
-
-						// If PLayer is not Infiltrator (9), Shadowblade (23), Nightshade (49), remove Envenom bonus before add the item in the inventory
-						if (item.PoisonSpellID > 0 && !(m_owner.CharacterClass.ID == 9 || m_owner.CharacterClass.ID == 23 || m_owner.CharacterClass.ID == 49))
-						{
-							itemtoadd = GameInventoryItem.Create(itemtoadd);
-							itemtoadd.PoisonCharges = 0;
-							itemtoadd.PoisonMaxCharges = 0;
-							itemtoadd.PoisonSpellID = 0;
-						}
-
-						if (item.IsDeleted)
-						{
-							tradeSuccess = m_owner.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, itemtoadd);
-						}
-						else
-						{
-							tradeSuccess = m_owner.Inventory.AddItemWithoutDbAddition(eInventorySlot.FirstEmptyBackpack, itemtoadd);
-						}
-
-						if (!tradeSuccess)
-						{
-							log.Error("Trade item was not added to Owner first free slot.  Owner = " + m_owner.Name + ", Partner = " + partner.Name + "; Item = " + item.Id_nb);
-						}
-						else
-						{
-                            InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, item.Template, item.Count);
-						    if (logTrade)
-						    {
-						        GameServer.Instance.LogGMAction("   Item: " + partner.Name + "(" + partner.Client.Account.Name + ") -> " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
-						    }
-						}
-					}
-
-					m_owner.Inventory.CommitChanges();
-					partner.Inventory.CommitChanges();
-					m_changesCount--;
-					m_partnerWindow.m_changesCount--;
-
-					m_owner.Out.SendMessage("Trade Completed. " + myTradeItemsCount + " items for " + partnerTradeItemsCount + " items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					partner.Out.SendMessage("Trade Completed. " + partnerTradeItemsCount + " items for " + myTradeItemsCount + " items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-					m_owner.Inventory.SaveIntoDatabase(m_owner.InternalID);
-					partner.Inventory.SaveIntoDatabase(partner.InternalID);
 					completedPlayerTrade = true;
 				}
 
@@ -744,16 +681,17 @@ namespace DOL.GS
 						GameServer.Instance.LogGMAction("  Money: "+m_owner.Name+"("+m_owner.Client.Account.Name+") -> "+partner.Name+"("+partner.Client.Account.Name+") : "+TradeMoney+"coppers", gmActionAuthor);
 				}
 
-				if (TradeMoney > 0 || m_partnerWindow.TradeMoney > 0)
-				{
-					//Now add the money
-					m_owner.AddMoney(EMoneySource.Trade, partner, m_partnerWindow.TradeMoney, "You get {0}.");
-					partner.AddMoney(EMoneySource.Trade, m_owner, TradeMoney, "You get {0}.");
-                    InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, TradeMoney);
-                    InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, m_partnerWindow.TradeMoney);
-					m_owner.SaveIntoDatabase();
-					partner.SaveIntoDatabase();
-				}
+                if (!completedPlayerTrade && !GamePlayer.TrySettleTrade(m_owner, partner, ownerOffer, partnerOffer, []))
+                {
+                    m_owner.Out.SendMessage("The trade payment could not be completed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    partner.Out.SendMessage("The trade payment could not be completed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+                if (ownerOffer > 0 || partnerOffer > 0)
+                {
+                    InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, ownerOffer);
+                    InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, partnerOffer);
+                }
 
 				if (completedPlayerTrade)
 				{

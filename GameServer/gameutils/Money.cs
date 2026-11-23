@@ -38,6 +38,23 @@ namespace DOL.GS
         // 550000000   // 11111111111
 
 
+        public const long MaximumBalance = 9_999_999_999_999L;
+
+        public static long GetMarketPurchasePrice(int listingPrice, int feePercent)
+        {
+            return (long)listingPrice + (long)listingPrice * Math.Max(0, feePercent) / 100;
+        }
+
+        public static bool TryChangeBalance(long balance, long change, out long result)
+        {
+            result = balance;
+            if (balance < 0 || balance > MaximumBalance || change < -balance || change > MaximumBalance - balance)
+                return false;
+
+            result += change;
+            return true;
+        }
+
         public static int GetMithril(long money)
 		{
 			return (int)(money / 100L / 100L / 1000L / 1000L % 1000L);

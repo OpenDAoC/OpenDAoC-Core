@@ -1124,7 +1124,9 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            // Rewards based on player level
+            if (!player.Inventory.RemoveItem(skull))
+                return false;
+
             GiveSkullReward(player, skull);
 
             return true;
@@ -1132,9 +1134,6 @@ namespace Blackthorn.GS
 
         private static void GiveSkullReward(GamePlayer player, GameInventoryItem skull)
         {
-            // Remove skull from inventory
-            player.Inventory.RemoveItem(skull);
-
             int rewardLevel = Math.Min((int)player.Level, 49);
 
             // RR diminishing returns: 100% at RR1L0, scales to 10% at RR3L5, stays 10% after

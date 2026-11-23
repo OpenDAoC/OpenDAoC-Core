@@ -130,15 +130,10 @@ namespace DOL.GS
 					return;
 				}
 
-				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy,
-					    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-				{
-					player.Out.SendMessage(
-						LanguageMgr.GetTranslation(player.Client.Account.Language,
-							"GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System,
-						eChatLoc.CL_SystemWindow);
+				if (!GameMerchant.TryDeliverPaidStock(player, template, amountToBuy, totalValue,
+				    () => player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy,
+					    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)))
 					return;
-				}
 
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
@@ -151,11 +146,7 @@ namespace DOL.GS
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language,
 						"GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
-				// Check if player has enough money and subtract the money
-				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
-				{
-					throw new Exception("Money amount changed while adding items.");
-				}
+				player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 			}
@@ -218,15 +209,10 @@ namespace DOL.GS
 					return;
 				}
 
-				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy,
-					    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-				{
-					player.Out.SendMessage(
-						LanguageMgr.GetTranslation(player.Client.Account.Language,
-							"GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System,
-						eChatLoc.CL_SystemWindow);
+				if (!GameMerchant.TryDeliverPaidStock(player, template, amountToBuy, totalValue,
+				    () => player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy,
+					    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)))
 					return;
-				}
 
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
@@ -239,11 +225,7 @@ namespace DOL.GS
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language,
 						"GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
-				// Check if player has enough money and subtract the money
-				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
-				{
-					throw new Exception("Money amount changed while adding items.");
-				}
+				player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 			}
@@ -288,15 +270,10 @@ namespace DOL.GS
 					return;
 				}
 
-				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy,
-					    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-				{
-					player.Out.SendMessage(
-						LanguageMgr.GetTranslation(player.Client.Account.Language,
-							"GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System,
-						eChatLoc.CL_SystemWindow);
+				if (!GameMerchant.TryDeliverPaidStock(player, template, amountToBuy, totalValue,
+				    () => player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy,
+					    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)))
 					return;
-				}
 
 				InventoryLogging.LogInventoryAction("(TRADEITEMS;" + TradeItems.ItemsListID + ")", player,
 					eInventoryActionType.Merchant, template, amountToBuy);
@@ -310,11 +287,7 @@ namespace DOL.GS
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language,
 						"GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
-				// Check if player has enough money and subtract the money
-				if (!player.RemoveMoney(EMoneySink.MerchantPurchase, new global::DOL.GS.Services.MoneyContext("Item", template.Id_nb, template.Name, amountToBuy), totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
-				{
-					throw new Exception("Money amount changed while adding items.");
-				}
+				player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
 				InventoryLogging.LogInventoryAction(player, "(TRADEITEMS;" + TradeItems.ItemsListID + ")",
 					eInventoryActionType.Merchant, totalValue);

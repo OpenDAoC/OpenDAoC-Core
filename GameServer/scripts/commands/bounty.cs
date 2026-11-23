@@ -12,8 +12,6 @@ namespace DOL.GS.Scripts
     {
         private const string KILLEDBY = "KilledBy";
 
-        private int amount;
-        private GamePlayer killerPlayer;
 
         private int minBountyReward = Properties.BOUNTY_MIN_REWARD;
         private int maxBountyReward = Properties.BOUNTY_MAX_REWARD;
@@ -55,9 +53,9 @@ namespace DOL.GS.Scripts
                     return;
                 }
 
-                killerPlayer = client.Player.TempProperties.GetProperty<GamePlayer>(KILLEDBY);
+                GamePlayer killerPlayer = client.Player.TempProperties.GetProperty<GamePlayer>(KILLEDBY);
 
-                amount = minBountyReward;
+                int amount = minBountyReward;
 
                 if (args.Length == 3)
                 {
@@ -97,7 +95,7 @@ namespace DOL.GS.Scripts
 
                 client.Out.SendCustomDialog(
                     $"Do you want to post a bounty on {killerPlayer.Name}'s head for {amount}g?",
-                    BountyResponseHandler);
+                    (player, response) => ConfirmBounty(player, response, killerPlayer, amount));
             }
             else
             {
@@ -105,25 +103,18 @@ namespace DOL.GS.Scripts
             }
         }
 
-        protected virtual void BountyResponseHandler(GamePlayer player, byte response)
+        private static void ConfirmBounty(GamePlayer player, byte response, GamePlayer killer, int amount)
         {
-            if (response == 1)
+            if (response != 1)
             {
-                if (!player.RemoveMoney(EMoneySink.Bounty, amount * 100 * 100,
-                        $"You have posted a Bounty Hunt on {killerPlayer.Name} for {amount} gold."))
-                {
-                    player.Out.SendMessage("You dont have enough money!", eChatType.CT_Merchant,
-                        eChatLoc.CL_SystemWindow);
-                    return;
-                }
+                player.Out.SendMessage("Use the command again if you change your mind.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
-                BountyManager.AddBounty(player, killerPlayer, amount);
-            }
-            else
-            {
-                player.Out.SendMessage("Use the command again if you change your mind.", eChatType.CT_Important,
-                    eChatLoc.CL_SystemWindow);
-            }
+            string message = BountyManager.TryPostBounty(player, killer, amount)
+                ? $"You have posted a Bounty Hunt on {killer.Name} for {amount} gold."
+                : "The bounty could not be posted.";
+            player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
     }
 }
