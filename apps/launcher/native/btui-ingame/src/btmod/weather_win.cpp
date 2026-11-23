@@ -739,7 +739,7 @@ struct DeviceState
     IDirect3DPixelShader9* wet_shader[2]{};
     IDirect3DPixelShader9* snow_shader[2]{};
     IDirect3DPixelShader9* snow_haze_shader[2]{};
-    // Geometry used by both stencil composites and their reduced-resolution bake.
+    // Geometry used by both stencil composites and the snow/haze layer bake.
     struct ScreenTriangle {
         IDirect3DVertexBuffer9* buffer{};
         float width{}, height{};
@@ -2197,6 +2197,10 @@ bool PrepareShafts(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, UINT
     return true;
 }
 
+// How much the rays fade over a white frame (0 = plain add, 1 = screen).
+// ground.hlsl uses the same value for the blizzard haze.
+constexpr float kShaftKnee = 0.6f;
+
 // Diagnostics: shaft passes drawn, and where the sun last was on screen.
 std::atomic<int> g_count_shafts{};
 float g_shaft_u{-9.0f}, g_shaft_v{-9.0f}, g_shaft_strength{};
@@ -2238,7 +2242,9 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
         (0.6f + 0.8f * std::min(1.0f, f.fog_density));
     if (strength <= 0.01f || !PrepareShafts(device, target, bake ? 8U : (f.snow > 0.75f ? 4U : 2U))) return 0.0f;
     DeviceState& state = g_device_state;
-    const float gain = std::min(0.5f, strength * 0.4f);
+    // How much light the rays add: 30% less than the first version (0.4, cap
+    // 0.5), which blew out 70-95% of the sky round a midday or blizzard sun.
+    const float gain = std::min(0.35f, strength * 0.28f);
     const ULONGLONG now = GetTickCount64();
     const Vec3 offset = view.eye - state.shaft_view.eye;
     // Reproject the blurred light between nearby views. The ground, haze,
@@ -2341,16 +2347,19 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
         release();
         return gain;
     }
-    // Added over the frame.
+    // Added over the frame, fading out over what is already bright: the rays'
+    // alpha is their brightness, so frame + rays - knee * rays * frame, and a
+    // sky that is near white round the sun keeps its shading instead of
+    // clipping. Rays over trees, walls and hills keep most of their light.
     device->SetRenderTarget(0, back);
     D3DVIEWPORT9 full{0, 0, target.Width, target.Height, 0.0f, 1.0f};
     device->SetViewport(&full);
     device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
     device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     UseTexture(device, state.mask);
     DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height),
-        D3DCOLOR_COLORVALUE(gain, gain, gain, 1.0f));
+        D3DCOLOR_COLORVALUE(gain, gain, gain, gain * kShaftKnee));
     device->SetTexture(0, nullptr);
     device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
@@ -2360,7 +2369,7 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
     return gain;
 }
 
-// Shade snow and haze at reduced resolution. The final draws use the live
+// Shade snow and haze into two layers. The final draws use the live
 // full-resolution stencil so character and nameplate edges stay sharp.
 bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
     const D3DSURFACE_DESC& target, const D3DVIEWPORT9& viewport, float far_plane)
@@ -2372,11 +2381,10 @@ bool DrawSnowLayers(IDirect3DDevice9* device, const Frame& f, const View& view,
         state.layer_refresh = 0;
         return false;
     }
-    // Limit the intermediate snow/haze sampling grid to the density used at
-    // 1080p. Preserve aspect ratio on ultrawide displays. The live stencil
-    // and falling flakes still render at the native back-buffer resolution.
-    const UINT h = std::clamp((target.Height + 3) / 4, 1U, 270U);
-    const UINT w = std::max(1U, (target.Width * h + target.Height - 1) / target.Height);
+    // Grass, branches and rooflines get their coverage from scene depth.
+    // On High, sample each back-buffer pixel so thin surfaces keep their silhouettes.
+    const UINT h = g_settings.low ? std::clamp((target.Height + 3) / 4, 1U, 270U) : target.Height;
+    const UINT w = g_settings.low ? std::max(1U, (target.Width * h + target.Height - 1) / target.Height) : target.Width;
     if (state.layer_width != w || state.layer_height != h)
     {
         D3DCAPS9 caps{};

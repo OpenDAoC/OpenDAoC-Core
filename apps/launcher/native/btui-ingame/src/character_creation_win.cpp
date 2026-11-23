@@ -36,6 +36,10 @@ constexpr std::uintptr_t kStateOffset = 0xe55cU;
 constexpr std::uintptr_t kRealmOffset = 0x48U;
 constexpr int kStateRaceClass = 4;
 constexpr int kStateCustomize = 5;
+// Set (1) when the screen customizes an existing character (Customize on
+// character select): it opens on step 5 with the character's race, class, sex
+// and name, which cannot change; its Proceed sends the new looks.
+constexpr std::uintptr_t kExistingOffset = 0xfa28U;
 constexpr std::uintptr_t kMainWindowOffset = 0x0U;
 constexpr std::uintptr_t kCustomizeWindowOffset = 0x4U;
 constexpr std::uintptr_t kStatsWindowOffset = 0x8U;
@@ -588,6 +592,8 @@ struct Feature
 struct Model
 {
     int state{};
+    // Customizing an existing character (kExistingOffset).
+    bool existing{};
     // Typing the name: the race and class step is active, the page the same.
     bool typing{};
     int realm{};
@@ -741,11 +747,18 @@ std::vector<FeatureControls> ReadFeatureRows(const Window& w)
 // The screen whose name is being typed (its race and class step active).
 std::uintptr_t g_typing_screen{};
 
+bool Existing(std::uintptr_t screen)
+{
+    std::uint8_t existing{};
+    return ReadGame(screen + kExistingOffset, &existing) && existing != 0U;
+}
+
 Model ReadModel(std::uintptr_t screen, int state)
 {
     Model model;
     model.state = state;
     ReadGame(screen + kRealmOffset, &model.realm);
+    model.existing = Existing(screen);
     std::uintptr_t main{};
     std::uintptr_t customize{};
     std::uintptr_t stats{};
@@ -981,13 +994,18 @@ void PlaceCustomize(const Model& model)
         SetRect(w.Find(id, kButtonVtable), ToUi(CancelRect())), keep.push_back(id);
     for (const int id : {kCustomizeContinueIcon, kCustomizeContinueLabel})
         SetRect(w.Find(id, kButtonVtable), ToUi(ProceedRect())), keep.push_back(id);
-    // Race, class or sex: back to the first step.
-    for (const int id : {kCustomizeBackIcon, kCustomizeBackLabel})
-        SetRect(w.Find(id, kButtonVtable), ToUi(model.left_block)), keep.push_back(id);
-    SetRect(w.Find(kCustomizeNameProxy, kButtonVtable), ToUi(NameRect()));
-    keep.push_back(kCustomizeNameProxy);
-    for (const int id : {kCustomizeRealmIcon, kCustomizeRealmLabel})
-        SetRect(w.Find(id, kButtonVtable), ToUi(Plate(kGenerateLeft, kGenerateTop))), keep.push_back(id);
+    // An existing character keeps its race, class, sex and name: those
+    // stand-ins stay parked.
+    if (!model.existing)
+    {
+        // Race, class or sex: back to the first step.
+        for (const int id : {kCustomizeBackIcon, kCustomizeBackLabel})
+            SetRect(w.Find(id, kButtonVtable), ToUi(model.left_block)), keep.push_back(id);
+        SetRect(w.Find(kCustomizeNameProxy, kButtonVtable), ToUi(NameRect()));
+        keep.push_back(kCustomizeNameProxy);
+        for (const int id : {kCustomizeRealmIcon, kCustomizeRealmLabel})
+            SetRect(w.Find(id, kButtonVtable), ToUi(Plate(kGenerateLeft, kGenerateTop))), keep.push_back(id);
+    }
     ParkAll(w, keep);
 }
 
@@ -1590,15 +1608,17 @@ void BuildOverlay(Scene& s, const Model& m)
     if (m.typing && (GetTickCount() / 500U) % 2U == 0U) name += L"|";
     Text(s, name, character_select_text::Face::Name, 15.0f, kNameBoxLeft + 5.0f, kNameBoxTop + 2.0f, kNormalColour,
         kNameBoxRight - kNameBoxLeft - 10.0f);
-    PlateButton(s, Plate(kGenerateLeft, kGenerateTop), "Generate", Look::Normal);
+    if (!m.existing) PlateButton(s, Plate(kGenerateLeft, kGenerateTop), "Generate", Look::Normal);
 
     // Left: race, class, sex, then the features.
+    // (An existing character's are only shown: they take no clicks.)
+    const auto look = [&](const Choice& choice) { return m.existing ? choice.look : ChoiceLook(s, choice); };
     heading("Select Race", kLeftCentre, kRaceHeadingTop);
-    for (const Choice& choice : m.races) PlateButton(s, choice.rect, choice.text, ChoiceLook(s, choice));
+    for (const Choice& choice : m.races) PlateButton(s, choice.rect, choice.text, look(choice));
     heading("Select Class", kLeftCentre, m.heading_class_top);
-    for (const Choice& choice : m.classes) PlateButton(s, choice.rect, choice.text, ChoiceLook(s, choice));
+    for (const Choice& choice : m.classes) PlateButton(s, choice.rect, choice.text, look(choice));
     heading("Select Sex", kLeftCentre, m.heading_sex_top);
-    for (const Choice& choice : m.sexes) PlateButton(s, choice.rect, choice.text, ChoiceLook(s, choice));
+    for (const Choice& choice : m.sexes) PlateButton(s, choice.rect, choice.text, look(choice));
     for (const Feature& feature : m.features)
     {
         const bool enabled = feature.minus != nullptr || feature.slider != nullptr;
@@ -2311,6 +2331,11 @@ bool __cdecl OnCustomizeCommand(std::uintptr_t window, std::uintptr_t control)
     if (!frame || frame->state != kStateCustomize || !ReadGame(frame->screen + kCustomizeWindowOffset, &customize) ||
         customize != window)
         return false;
+    // An existing character: only its looks (and attributes) change, and its
+    // Proceed is the game's own (no name check, nothing created).
+    if (Existing(frame->screen))
+        return id == kCustomizeNameProxy || id == kCustomizeRealmIcon || id == kCustomizeRealmLabel ||
+            id == kCustomizeBackIcon || id == kCustomizeBackLabel;
     // The name box: the race and class step takes over (its name box gets
     // the click, then the keys) until the next click elsewhere.
     if (id == kCustomizeNameProxy)

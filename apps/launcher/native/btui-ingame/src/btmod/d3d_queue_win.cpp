@@ -57,6 +57,7 @@ enum Op : std::uint32_t
     kDraw,
     kDrawIndexed,
     kDrawUp,
+    kDrawRaw,
     kDrawIndexedRaw,  // a depth-only redraw: never filtered
     kHighlight,       // a highlighted figure's draw is next: run the highlight handler
 };
@@ -979,30 +980,6 @@ inline bool Filtered(Device* device, const DrawCall& call)
     return filter != nullptr && !t_external_draw && filter(device, call);
 }
 
-HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT count)
-{
-    ++g_draws;
-    g_triangles += count;
-    if (!Recording())
-    {
-        Sync();
-        if (Filtered(device, {false, type, 0, 0, 0, start, count})) return D3D_OK;
-        return d.draw(device, type, start, count);
-    }
-    if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
-    if (g_probe_frames > 0) ProbeDraw("draw", count);
-    const bool water = WantsWater();
-    if (water) BeginWater(device);
-    auto* const w = Reserve(kDraw, 20);
-    w[1] = Word(device);
-    w[2] = type;
-    w[3] = start;
-    w[4] = count;
-    if (water) AfterWater(device, {type, 0, 0, 0, start, count, false});
-    Publish();
-    return D3D_OK;
-}
-
 inline void PutRender(std::uint32_t device, std::uint32_t state, std::uint32_t value)
 {
     auto* const w = Reserve(kRenderState, 16);
@@ -1328,9 +1305,29 @@ void ProbeFrameEnd()
 bool g_plate_marks{};
 std::uint32_t g_plate_draws{};
 std::uint32_t g_plate_away{};
+// If the native alpha test already rejects transparent texels, let the visible
+// draw write its own stencil. Replaying it with a different cutoff punches
+// glyph-shaped holes in the weather wherever the native draw discarded pixels.
+bool PlateUsesNativeCoverage()
+{
+    if (g_track_render[D3DRS_ALPHATESTENABLE] != TRUE) return false;
+    const DWORD ref = g_track_render[D3DRS_ALPHAREF];
+    switch (g_track_render[D3DRS_ALPHAFUNC])
+    {
+    case D3DCMP_NEVER:
+    case D3DCMP_GREATER: return true;
+    case D3DCMP_EQUAL:
+    case D3DCMP_GREATEREQUAL: return ref != kUnknown && ref > 0;
+    case D3DCMP_NOTEQUAL: return ref == 0;
+    default: return false;
+    }
+}
+
 bool WantsPlateMark()
 {
-    if (!g_plate_marks || g_in_plate == 0 || !OnPrimaryTarget() || g_track_render[D3DRS_ZWRITEENABLE] == TRUE) return false;
+    if (!g_plate_marks || g_in_plate == 0 || !OnPrimaryTarget()) return false;
+    // Keep the game's own stencil test when a special pass uses one.
+    if (g_track_render[D3DRS_STENCILENABLE] == TRUE) return false;
     // Plates are billboards. A shaderless part of a figure that doesn't face
     // the camera is something else: the glow a book NPC casts on the ground.
     if (!FacesCamera())
@@ -1342,10 +1339,13 @@ bool WantsPlateMark()
     const bool additive = g_track_render[D3DRS_ALPHABLENDENABLE] == TRUE &&
         (g_track_render[D3DRS_DESTBLEND] == D3DBLEND_ONE || g_track_render[D3DRS_DESTBLEND] == D3DBLEND_DESTALPHA);
     const std::uint32_t ztest = g_track_render[D3DRS_ZENABLE];
-    return !additive && ztest != kUnknown && ztest != D3DZB_FALSE;
+    // A copy after a depth-writing draw can fail the depth test against itself.
+    // Only mark those draws in place, with their original alpha and depth tests.
+    return (g_track_render[D3DRS_ZWRITEENABLE] != TRUE || PlateUsesNativeCoverage()) &&
+        (g_track_render[D3DRS_COLORWRITEENABLE] & 0x7) != 0 && !additive && ztest != kUnknown && ztest != D3DZB_FALSE;
 }
 
-void BeginPlateMark(Device* device)
+void BeginPlateStencil(Device* device)
 {
     EmitStateTag(device, kSaveStencilTag);
     RawSet(device, D3DRS_STENCILENABLE, TRUE);
@@ -1357,16 +1357,27 @@ void BeginPlateMark(Device* device)
     RawSet(device, D3DRS_STENCILREF, kPlateStencil);
     RawSet(device, D3DRS_STENCILMASK, 0xFFFFFFFFU);
     RawSet(device, D3DRS_STENCILWRITEMASK, kPlateStencil);
+}
+
+void BeginPlateMaskCopy(Device* device)
+{
+    BeginPlateStencil(device);
     EmitStateTag(device, kSaveStatesTag);
+    RawSet(device, D3DRS_ZWRITEENABLE, FALSE);
     RawSet(device, D3DRS_COLORWRITEENABLE, 0);
     RawSet(device, D3DRS_ALPHATESTENABLE, TRUE);
     // The letters and their dark edge; not the faint fringe, which shows
     // whatever the passes made of the ground behind it.
     RawSet(device, D3DRS_ALPHAREF, 0x40);
-    RawSet(device, D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+    // A nonstandard native test that accepts alpha zero may discard opaque
+    // texels. Do not cut holes for those texels with the fallback test.
+    const DWORD test = g_track_render[D3DRS_ALPHAFUNC];
+    const bool unrestricted = g_track_render[D3DRS_ALPHATESTENABLE] != TRUE ||
+        test == D3DCMP_ALWAYS || (test == D3DCMP_GREATEREQUAL && g_track_render[D3DRS_ALPHAREF] == 0);
+    RawSet(device, D3DRS_ALPHAFUNC, unrestricted ? D3DCMP_GREATEREQUAL : D3DCMP_NEVER);
 }
 
-void EndPlateMark(Device* device)
+void EndPlateMaskCopy(Device* device)
 {
     EmitStateTag(device, kRestoreStatesTag);
     EmitStateTag(device, kRestoreStencilTag);
@@ -1390,6 +1401,45 @@ Highlight MakeHighlight(const DrawCall& call)
     return highlight;
 }
 
+HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT count)
+{
+    ++g_draws;
+    g_triangles += count;
+    if (!Recording())
+    {
+        Sync();
+        if (Filtered(device, {false, type, 0, 0, 0, start, count})) return D3D_OK;
+        return d.draw(device, type, start, count);
+    }
+    if (g_tag_pending && InterfaceDraw()) FlushPendingTag();
+    if (g_probe_frames > 0) ProbeDraw("draw", count);
+    const bool water = WantsWater();
+    if (water) BeginWater(device);
+    const bool plate = WantsPlateMark();
+    const bool native_mask = plate && PlateUsesNativeCoverage();
+    if (native_mask) BeginPlateStencil(device);
+    auto* const w = Reserve(kDraw, 20);
+    w[1] = Word(device);
+    w[2] = type;
+    w[3] = start;
+    w[4] = count;
+    if (native_mask) EmitStateTag(device, kRestoreStencilTag);
+    else if (plate)
+    {
+        BeginPlateMaskCopy(device);
+        auto* const copy = Reserve(kDrawRaw, 20);
+        copy[1] = Word(device);
+        copy[2] = type;
+        copy[3] = start;
+        copy[4] = count;
+        EndPlateMaskCopy(device);
+    }
+    if (plate) ++g_plate_draws;
+    if (water) AfterWater(device, {type, 0, 0, 0, start, count, false});
+    Publish();
+    return D3D_OK;
+}
+
 HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, UINT minimum, UINT vertices, UINT start, UINT count)
 {
     ++g_draws;
@@ -1410,10 +1460,11 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     if (g_probe_frames > 0) ProbeDraw("indexed", count);
     const bool water = WantsWater();
     if (water) BeginWater(device);
-    // A name plate gets the plate mark and never depth (see WantsPlateMark).
+    // Name plates never get an extra depth write from the weather renderer.
     const bool plate_mark = WantsPlateMark();
     const bool depth_too = !plate_mark && WantsBlendDepth(count);
-    const bool mark = WantsFigureMark();
+    const bool native_mask = plate_mark && PlateUsesNativeCoverage();
+    const bool mark = !plate_mark && WantsFigureMark();
     if (mark) BeginFigureMark(device);
     if (WantsHighlight())
     {
@@ -1422,6 +1473,7 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
         h[1] = Word(device);
         std::memcpy(h + 2, &highlight, sizeof(Highlight));
     }
+    if (native_mask) BeginPlateStencil(device);
     auto* const w = Reserve(kDrawIndexed, 32);
     w[1] = Word(device);
     w[2] = type;
@@ -1430,22 +1482,21 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     w[5] = vertices;
     w[6] = start;
     w[7] = count;
+    if (native_mask) EmitStateTag(device, kRestoreStencilTag);
     // The water pass goes between the water and its depth-only copy, while
     // the depth under the water is still the ground's. (w stays readable: nothing is published in between.)
     if (water) AfterWater(device, {type, base, minimum, vertices, start, count, true});
-    if (depth_too || plate_mark)
+    if (plate_mark) ++g_plate_draws;
+    if (depth_too || (plate_mark && !native_mask))
     {
         const std::uint32_t draw[8] = {w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]};
         if (plate_mark)
-        {
-            ++g_plate_draws;
-            BeginPlateMark(device);
-        }
+            BeginPlateMaskCopy(device);
         else BeginDepthOnly(device);
         auto* const again = Reserve(kDrawIndexedRaw, 32);
         std::memcpy(again, draw, sizeof(draw));
         again[0] = kDrawIndexedRaw | (32U << 8);  // never through the draw filter
-        if (plate_mark) EndPlateMark(device);
+        if (plate_mark) EndPlateMaskCopy(device);
         else EndDepthOnly(device);
     }
     if (mark) EndFigureMark(device);
@@ -1575,6 +1626,7 @@ void Execute(const std::uint32_t* w, std::uint32_t op)
         if (!Filtered(device, {true, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]}))
             g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]);
         break;
+    case kDrawRaw: g.draw(device, static_cast<D3DPRIMITIVETYPE>(w[2]), w[3], w[4]); break;
     case kDrawIndexedRaw: g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]); break;
     case kHighlight:
         if (g_highlight_handler != nullptr)

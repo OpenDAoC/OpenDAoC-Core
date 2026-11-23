@@ -86,7 +86,10 @@ float4 Haze(float2 uv, float z, out float3 ray, out float dist)
     {
         float2 projected = float2(dot(ray, shaft_right.xyz) * shaft_right.w, dot(ray, shaft_up.xyz) * shaft_up.w);
         float2 sample_uv = 0.5 + projected / max(0.001, dot(ray, shaft_forward.xyz));
-        colour += tex2Dlod(shaft_map, float4(sample_uv, 0, 0)).rgb * haze_banks.w;
+        // Fade the rays out over haze that is already near white (0.6, as
+        // kShaftKnee in weather_win.cpp), so the sky round the sun is not blown out.
+        float3 rays = tex2Dlod(shaft_map, float4(sample_uv, 0, 0)).rgb * haze_banks.w;
+        colour += rays * (1 - 0.6 * colour);
     }
     return float4(colour, t);
 }
