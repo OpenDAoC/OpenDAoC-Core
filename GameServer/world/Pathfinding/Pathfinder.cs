@@ -191,7 +191,16 @@ namespace DOL.GS
                 return new(NextNodeResult.Valid, current.Position);
 
             if (NodeContainsDoor(current, true))
-                return new(NextNodeResult.Waiting);
+            {
+                if (!TryPassThroughDoor(current))
+                    return new(NextNodeResult.Waiting);
+
+                Zone newZone = Owner.CurrentRegion.GetZone(Owner.X, Owner.Y);
+                if (newZone == null)
+                    return new(NextNodeResult.Waiting);
+
+                return GetNextStep(newZone, new(Owner.X, Owner.Y, Owner.Z), target);
+            }
 
             int nodesToRemove = 0;
             Vector3? snapPosition = null;
@@ -472,8 +481,25 @@ namespace DOL.GS
             {
                 foreach (GameDoorBase door in doorsAroundNode)
                 {
-                    if (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction)
+                    if (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction && !door.CanBePassedByPet(Owner))
                         return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool TryPassThroughDoor(WrappedPathfindingNode node)
+        {
+            if (!_activePath.Doors.TryGetValue(node, out List<GameDoorBase> doors))
+                return false;
+
+            foreach (GameDoorBase door in doors)
+            {
+                if (door.State is eDoorState.Closed && door.CanBePassedByPet(Owner) && door.TryPassThrough(Owner))
+                {
+                    ForceReplot = true;
+                    return true;
                 }
             }
 

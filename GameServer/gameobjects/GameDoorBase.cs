@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading;
+using DOL.AI.Brain;
 using DOL.Database;
 
 namespace DOL.GS
@@ -26,6 +27,17 @@ namespace DOL.GS
 
         public DbDoor DbDoor { get; set; }
         public virtual bool CanBeOpenedViaInteraction => false;
+
+        public virtual bool CanBePassedByPet(GameNPC pet) => false;
+        public virtual bool TryPassThrough(GameNPC pet) => false;
+
+        protected bool IsOwnedByPet(GameNPC pet)
+        {
+            if (pet?.Brain is not IControlledBrain controlled || Realm == eRealm.None)
+                return false;
+
+            return pet.Realm == Realm || controlled.GetLivingOwner()?.Realm == Realm;
+        }
 
         public virtual int DoorId
         {

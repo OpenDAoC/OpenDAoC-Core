@@ -309,6 +309,29 @@ namespace DOL.GS.Keeps
         // [BT]
         public override int InteractDistance => 300;
 
+        public override bool CanBePassedByPet(GameNPC pet) => IsOwnedByPet(pet);
+
+        public override bool TryPassThrough(GameNPC pet)
+        {
+            if (!CanBePassedByPet(pet) || State == eDoorState.Open || pet.IsMezzed || pet.IsStunned || Component?.Keep == null)
+                return false;
+
+            int keepz = Z;
+            int distance = 100;
+            bool inFront = IsObjectInFront(pet, 180, 0);
+
+            if (Component.Keep is GameKeepTower && !Component.Keep.IsPortalKeep && inFront)
+            {
+                if (DoorId == 1)
+                    keepz = Z + 83;
+                else
+                    distance = 150;
+            }
+
+            Point2D keepPoint = GetPointFromHeading(Heading, inFront ? -distance : distance);
+            return pet.MoveInRegion(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, pet.Heading);
+        }
+
         /// <summary>
         /// This function is called from the ObjectInteractRequestHandler
         /// It teleport player in the keep if player and keep have the same realm
