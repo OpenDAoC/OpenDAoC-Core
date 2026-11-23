@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
+using DOL.AI.Brain;
 using DOL.GS.Movement;
 using DOL.Logging;
 using OpenDAoC.Pathing;
@@ -191,16 +192,7 @@ namespace DOL.GS
                 return new(NextNodeResult.Valid, current.Position);
 
             if (NodeContainsDoor(current, true))
-            {
-                if (!TryPassThroughDoor(current))
-                    return new(NextNodeResult.Waiting);
-
-                Zone newZone = Owner.CurrentRegion.GetZone(Owner.X, Owner.Y);
-                if (newZone == null)
-                    return new(NextNodeResult.Waiting);
-
-                return GetNextStep(newZone, new(Owner.X, Owner.Y, Owner.Z), target);
-            }
+                return new(NextNodeResult.Waiting);
 
             int nodesToRemove = 0;
             Vector3? snapPosition = null;
@@ -481,7 +473,7 @@ namespace DOL.GS
             {
                 foreach (GameDoorBase door in doorsAroundNode)
                 {
-                    if (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction && !door.CanBePassedByPet(Owner))
+                    if (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction && !CanPetWalkThroughDoor(door))
                         return true;
                 }
             }
@@ -489,21 +481,12 @@ namespace DOL.GS
             return false;
         }
 
-        private bool TryPassThroughDoor(WrappedPathfindingNode node)
+        private bool CanPetWalkThroughDoor(GameDoorBase door)
         {
-            if (!_activePath.Doors.TryGetValue(node, out List<GameDoorBase> doors))
+            if (Owner.Brain is not IControlledBrain controlled || door.Realm == eRealm.None)
                 return false;
 
-            foreach (GameDoorBase door in doors)
-            {
-                if (door.State is eDoorState.Closed && door.CanBePassedByPet(Owner) && door.TryPassThrough(Owner))
-                {
-                    ForceReplot = true;
-                    return true;
-                }
-            }
-
-            return false;
+            return Owner.Realm == door.Realm || controlled.GetLivingOwner()?.Realm == door.Realm;
         }
 
         private bool NodeContainsDoor(WrappedPathfindingNode node, bool blockingOnly)
@@ -512,7 +495,7 @@ namespace DOL.GS
             {
                 foreach (GameDoorBase door in doors)
                 {
-                    if (!blockingOnly || (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction))
+                    if (!blockingOnly || (door.State is eDoorState.Closed && !door.CanBeOpenedViaInteraction && !CanPetWalkThroughDoor(door)))
                         return true;
                 }
             }

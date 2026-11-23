@@ -67,27 +67,6 @@ namespace DOL.GS.Keeps
 
         #region function override
 
-        public override bool CanBePassedByPet(GameNPC pet) => IsOwnedByPet(pet);
-
-        public override bool TryPassThrough(GameNPC pet)
-        {
-            if (!CanBePassedByPet(pet) || State == eDoorState.Open || pet.IsMezzed || pet.IsStunned)
-                return false;
-
-            bool inFront = IsObjectInFront(pet, 180, 0);
-            Point2D point = GetPointFromHeading(Heading, inFront ? -500 : 500);
-            int destZ = Z;
-
-            if (CurrentZone != null && CurrentZone.IsPathfindingEnabled)
-            {
-                Vector3 snapPos = new(point.X, point.Y, Z);
-                if (PathfindingProvider.Instance.TrySnapToMesh(CurrentZone, ref snapPos, 500f))
-                    destZ = (int) Math.Round(snapPos.Z);
-            }
-
-            return pet.MoveInRegion(CurrentRegionID, point.X, point.Y, destZ, pet.Heading);
-        }
-
         /// <summary>
         /// This methode is override to remove XP system
         /// </summary>
