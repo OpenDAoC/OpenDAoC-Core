@@ -77,6 +77,7 @@ overlay::TextCache g_text;
 std::atomic<int> g_hook_key{0};
 std::atomic<bool> g_hook_down{false};
 int g_logged_key{-1};
+bool g_logged_off{};
 
 // Virtual-key code for the configured key on the current layout.
 int ResolveKey(int key)
@@ -88,6 +89,16 @@ int ResolveKey(int key)
 
 bool WheelKeyDown(bool focused)
 {
+    if (g_config.key == kKeyOff)
+    {
+        if (!g_logged_off)
+        {
+            g_logged_off = true;
+            Log(L"quickchat", L"wheel is off (key = off)");
+        }
+        g_hook_down = false;
+        return false;
+    }
     const int vk = ResolveKey(g_config.key);
     g_hook_key = vk;
     if (vk != g_logged_key)

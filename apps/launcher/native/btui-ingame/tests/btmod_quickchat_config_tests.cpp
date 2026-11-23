@@ -47,6 +47,8 @@ int main()
     check(KeyFromName("F5") == 0x74 && KeyFromName("v") == 'V' && KeyFromName("nope") == 0,
         "key names");
     check(Parse("key = nope\n[P]\nA = /s a\n").key == kGraveKey, "an unknown key keeps the default");
+    check(Parse("key = off\n[P]\nA = /s a\n").key == kKeyOff && KeyFromName("None") == kKeyOff,
+        "key = off (or none) turns the wheel off");
 
     // Slots: 0 at the top, clockwise; screen y grows downward.
     check(SlotAt(0, -100, 8, 30) == 0, "straight up is slot 0");

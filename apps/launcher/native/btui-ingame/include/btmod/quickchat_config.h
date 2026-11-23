@@ -39,6 +39,9 @@ struct Page
 // differs between layouts (VK_OEM_3 on US, VK_OEM_8 on UK).
 inline constexpr int kGraveKey = 0x10029;
 
+// "key = off": the wheel never opens.
+inline constexpr int kKeyOff = -1;
+
 struct Config
 {
     int key{kGraveKey};
@@ -80,7 +83,7 @@ inline int KeyFromName(const std::string& raw)
     }
     struct Named { const char* name; int key; };
     static constexpr Named kNames[] = {
-        {"grave", kGraveKey}, {"oem3", kGraveKey}, {"tilde", kGraveKey},
+        {"off", kKeyOff}, {"none", kKeyOff}, {"grave", kGraveKey}, {"oem3", kGraveKey}, {"tilde", kGraveKey},
         {"backtick", kGraveKey}, {"oem8", 0xDF}, {"mouse3", 0x04},
         {"middlemouse", 0x04}, {"mouse4", 0x05}, {"mouse5", 0x06}, {"capslock", 0x14},
         {"tab", 0x09}, {"alt", 0x12}, {"lalt", 0xA4}, {"ralt", 0xA5}, {"space", 0x20},
@@ -184,7 +187,7 @@ inline constexpr char kDefaultFile[] = R"(# btmod quick-chat wheel
 # as if you had typed it. Let go in the middle to cancel. Scroll the mouse wheel
 # while it is open to switch page.
 #
-# key: grave (the key left of 1, on any layout), a-z, 0-9, f1-f12,
+# key: off (no wheel), grave (the key left of 1, on any layout), a-z, 0-9, f1-f12,
 #      mouse3 (middle), mouse4, mouse5,
 #      capslock, tab, alt, space, insert, home, end, pageup, pagedown
 # Pages: [Name], then up to 8 "Label = line", clockwise from the top.
