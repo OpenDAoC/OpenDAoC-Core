@@ -30,7 +30,7 @@ reuse rows.
 
 ## What the patch does
 
-1. **Data.** `resources/legacy_icons/make_legacy_icons.py --si <SI client>
+1. **Data.** `resources/legacy_icons/make_legacy_icons.py --si <SI client> --si164 <1.64 client>
 --client <1.127 client> --classic <cata+ client> --btclient <btclient checkout>` writes the SI icon
    of every spell and style (`src/legacy_icons_data.generated.h`) and packs
    only the SI pictures the patch can draw into `icons/legacy/SI1.bmp`.. in
@@ -76,7 +76,7 @@ reuse rows.
    Warden haste glyph. Apply GameServer/database/fix_classic_self_buff_icons.sql
    to distinguish shared spell rows for Hibernian self AF and self haste effects.
    The migration changes the icon ID in both display modes and preserves ClientEffect.
-   Custom entries can select an SI cell (siPicture), tint neutral shading
+   Custom entries can select a complete painted 1.64 cell (si164Picture), an SI cell (siPicture), tint neutral shading
    (backing), or include an offensive proc marker (offensiveProc).
    The generator packs distinct picture and frame combinations into the BT sheets.
    Last, every mapped row's icon id is turned into its packed cell.

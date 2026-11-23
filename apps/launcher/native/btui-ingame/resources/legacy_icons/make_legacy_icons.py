@@ -25,7 +25,7 @@ match, so a client and launcher out of step keep the modern icons. Run it
 again after changing custom_icons.json or when the client's spell tables
 change, and ship both (btclient and this repo):
 
-    python resources/legacy_icons/make_legacy_icons.py --si D:/games/sidaoc --client C:/games/btnew --classic D:/games/daoc2022 --btclient <btclient checkout>
+    python resources/legacy_icons/make_legacy_icons.py --si D:/games/sidaoc --si164 <1.64 client> --client C:/games/btnew --classic D:/games/daoc2022 --btclient <btclient checkout>
 """
 
 from __future__ import annotations
@@ -320,7 +320,7 @@ def shade_backing(picture, color):
                 picture.putpixel((x, y), tuple(v * scale // 255 for v, scale in zip(rgb, tint)))
 
 
-def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: Path, si_heals, si_folder: Path) -> tuple[list[tuple[str, int]], list[tuple[int, int]], list[tuple[int, int, str]]]:
+def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: Path, si_heals, si_folder: Path, si164_folder: Path) -> tuple[list[tuple[str, int]], list[tuple[int, int]], list[tuple[int, int, str]]]:
     """Pack explicit spell pictures from the later client's classic icon sheets.
     Resolve each spell to its base picture and apply the optional SI rank frame.
     Return the sheet dimensions, packed cells, and spell-to-icon assignments.
@@ -341,7 +341,15 @@ def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: 
         if entry["icon"] not in spell_rows:
             raise SystemExit(f"spell {entry['spellId']}: client spells.csv has no id {entry['icon']}")
         row = spell_rows[entry["icon"]][1]
-        if "siPicture" in entry:
+        if "si164Picture" in entry:
+            base = entry["si164Picture"]
+            # The 1.64 client added ITM3 and SPL14 after SPL13. Its painted
+            # ranks include the border, targeting marks and interior colors.
+            sheets164 = (*SHEETS, "ITM3", "SPL14")
+            path = si164_folder / (sheets164[base // 100] + "_B.bmp")
+            if not path.is_file():
+                raise SystemExit(f"missing 1.64 source sheet {path}")
+        elif "siPicture" in entry:
             base = entry["siPicture"]
             path = si_files.get(SHEETS[base // 100] + "_B") if 0 <= base < SI_ICONS else None
         else:
@@ -397,6 +405,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--si", type=Path, required=True, help="Shrouded Isles client folder")
     parser.add_argument("--client", type=Path, required=True, help="1.127 client folder (gamedata.mpk)")
+    parser.add_argument("--si164", type=Path, required=True, help="1.64 client with the original ranked SPL13 and SPL14 cells")
     parser.add_argument("--classic", type=Path, required=True, help="cata+ client folder (icons/classic/)")
     parser.add_argument("--btclient", type=Path, required=True, help="btclient checkout to write icons/legacy/ into")
     args = parser.parse_args()
@@ -435,13 +444,39 @@ def main() -> None:
     spell_icons.update(enumerate((990, 990, 991, 992, 993, 993, 994), 11218))
     for first in (8070, 15043, 15047, 15051):
         spell_icons.update(enumerate(range(990, 994), first))
-    # The two Earth absorption buffs start at yellow. Buffer of Stone's red
-    # frame uses the same classic cross through custom_icons.json.
-    spell_icons[21] = 1908
     # Use the complete SI area-root cells shared by Patch of Ivy and Vine Field.
     spell_icons.update(enumerate((895, 895, 896, 896, 897, 898, 899), 271))
     # Group endurance chants use the corner-marked endurance glyphs on SPL10.
     spell_icons.update(enumerate(range(1540, 1545), 1081))
+    # Mage absorption uses the ward, while Elementalist uses the cross.
+    spell_icons.update({532: 1268, 533: 1269})
+    # Targeted area roots, area amnesia, group travel and targeted spec AF.
+    spell_icons.update(enumerate(range(896, 900), 771))
+    spell_icons.update(enumerate(range(1236, 1240), 3312))
+    spell_icons.update(enumerate(range(320, 325), 3221))
+    spell_icons.update(enumerate(range(340, 345), 15237))
+    # Final Midgard baseline group heal and constitution buff.
+    spell_icons.update({3044: 364, 3187: 29})
+    # Savage shares the Warden haste scythe. Thane uses the combined buff
+    # and distinct thick cast-time and thin instant lightning bolts.
+    spell_icons.update(enumerate(range(990, 995), 10531))
+    spell_icons.update(enumerate((1575, 1575, 1576, 1576, 1577, 1578, 1579), 3531))
+    spell_icons.update(enumerate((1360, 1360, 1360, 1361, 1361, 1361, 1362, 1362, 1363, 1364), 3501))
+    spell_icons.update(enumerate((1350, 1350, 1351, 1351, 1351, 1352, 1353, 1354), 3542))
+    # The same shield-and-star denotes a spirit resistance debuff in both realms.
+    for first in (880, 15162):
+        spell_icons.update(enumerate(range(1222, 1225), first))
+    # Bard group heal song and Champion direct damage.
+    spell_icons.update(enumerate(range(1370, 1375), 4971))
+    spell_icons.update(enumerate((1115, 1115, 1115, 1116, 1117, 1117, 1118, 1119), 5428))
+    # Bard instant single-target mesmerize uses the golden stars.
+    spell_icons[5393] = 857
+    # Heat resistance follows Illusions of Flame. The Champion's targeted
+    # spiritual debuff shares the client's spirit-resistance picture.
+    spell_icons.update(enumerate(range(1162, 1165), 2971))
+    spell_icons.update({15148: 1222, 15151: 1223, 15152: 1224})
+    # Full SI burst-and-oval artwork for the Mentalist area damage line.
+    spell_icons.update(enumerate((1470, 1470, 1471, 1471, 1472, 1473, 1474), 4221))
     client_spells = client_table(client["spells.csv"], 20000)
     spells = {spell: (icon, name) for spell, icon, name in si["spells"]}
     for spell, icon in spell_icons.items():
@@ -457,7 +492,7 @@ def main() -> None:
     from PIL import Image
     with Image.open(args.si / "icons" / "SPL3_B.bmp") as source:
         si_heals = source.convert("RGB")
-    bt_sheets, bt_cells, custom = pack_custom(out, len(si_sheets), client, args.classic / "icons" / "classic", si_heals, args.si / "icons")
+    bt_sheets, bt_cells, custom = pack_custom(out, len(si_sheets), client, args.classic / "icons" / "classic", si_heals, args.si / "icons", args.si164 / "icons")
     all_sheets = si_sheets + bt_sheets
     cells = sorted(si_cells + bt_cells)
 

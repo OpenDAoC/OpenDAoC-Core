@@ -18,64 +18,61 @@
     "spellId": 981,
     "name": "Shield Mind",
     "icon": 981,
-    "frame": "green"
+    "si164Picture": 2306
   },
   {
     "spellId": 982,
     "name": "Harden Mind",
     "icon": 982,
-    "frame": "blue"
+    "si164Picture": 2307
   },
   {
     "spellId": 983,
     "name": "Steel Mind",
     "icon": 983,
-    "frame": "yellow"
+    "si164Picture": 2308
   },
   {
     "spellId": 984,
     "name": "Invulnerable Mind",
     "icon": 984,
-    "frame": "purple"
+    "si164Picture": 2309
   },
   {
     "spellId": 985,
     "name": "Solidarity of Mind",
     "icon": 985,
-    "frame": "blue"
+    "si164Picture": 2317
   },
   {
     "spellId": 986,
     "name": "Unity of Mind",
     "icon": 986,
-    "frame": "yellow"
+    "si164Picture": 2318
   },
   {
     "spellId": 987,
     "name": "Brotherhood of the Mind",
     "icon": 987,
-    "frame": "purple"
+    "si164Picture": 2319
   },
   {
     "spellId": 1560,
     "name": "Strength From Adversity",
     "icon": 1560,
-    "frame": "blue",
-    "backing": "blue"
+    "si164Picture": 2342
   },
   {
     "spellId": 1561,
     "name": "Test of Faith",
     "icon": 1561,
-    "frame": "yellow",
-    "backing": "yellow"
+    "si164Picture": 2343
   },
   {
     "spellId": 1562,
     "name": "Trial By Fire",
     "icon": 1562,
-    "frame": "purple",
-    "backing": "purple"
+    "si164Picture": 2344
   },
   {
     "spellId": 2881,
@@ -130,27 +127,32 @@
   {
     "spellId": 4780,
     "name": "Beguiling Will",
-    "icon": 4780
+    "icon": 4780,
+    "si164Picture": 2168
   },
   {
     "spellId": 4781,
     "name": "Insidious Will",
-    "icon": 4781
+    "icon": 4781,
+    "si164Picture": 2169
   },
   {
     "spellId": 4785,
     "name": "Enchanted Armor",
-    "icon": 4785
+    "icon": 4785,
+    "si164Picture": 2371
   },
   {
     "spellId": 4786,
     "name": "Shimmering Armor",
-    "icon": 4786
+    "icon": 4786,
+    "si164Picture": 2373
   },
   {
     "spellId": 4787,
     "name": "Splendorous Armor",
-    "icon": 4787
+    "icon": 4787,
+    "si164Picture": 2374
   },
   {
     "spellId": 11462,
@@ -294,31 +296,31 @@
     "spellId": 3294,
     "name": "Minor Earth Invigoration",
     "icon": 3294,
-    "frame": "neutral"
+    "si164Picture": 2350
   },
   {
     "spellId": 3295,
     "name": "Lesser Earth Invigoration",
     "icon": 3295,
-    "frame": "green"
+    "si164Picture": 2351
   },
   {
     "spellId": 3296,
     "name": "Earth Invigoration",
     "icon": 3296,
-    "frame": "blue"
+    "si164Picture": 2352
   },
   {
     "spellId": 3297,
     "name": "Greater Earth Invigoration",
     "icon": 3297,
-    "frame": "yellow"
+    "si164Picture": 2353
   },
   {
     "spellId": 3298,
     "name": "Superior Earth Invigoration",
     "icon": 3298,
-    "frame": "purple"
+    "si164Picture": 2354
   },
   {
     "spellId": 4301,
@@ -443,7 +445,114 @@
     "spellId": 22,
     "name": "Buffer of Stone",
     "icon": 22,
-    "siPicture": 1909,
-    "frame": "red"
+    "si164Picture": 2334
+  },
+  {
+    "spellId": 2611,
+    "name": "Gloom Wave",
+    "icon": 2611,
+    "frame": "neutral"
+  },
+  {
+    "spellId": 2612,
+    "name": "Murk Wave",
+    "icon": 2612,
+    "frame": "neutral"
+  },
+  {
+    "spellId": 2613,
+    "name": "Dusk Wave",
+    "icon": 2613,
+    "frame": "neutral"
+  },
+  {
+    "spellId": 2614,
+    "name": "Shadow Wave",
+    "icon": 2614,
+    "frame": "green"
+  },
+  {
+    "spellId": 2615,
+    "name": "Dark Wave",
+    "icon": 2615,
+    "frame": "green"
+  },
+  {
+    "spellId": 2616,
+    "name": "Night Wave",
+    "icon": 2616,
+    "frame": "blue"
+  },
+  {
+    "spellId": 2617,
+    "name": "Black Wave",
+    "icon": 2617,
+    "frame": "blue"
+  },
+  {
+    "spellId": 2618,
+    "name": "Pitch Wave",
+    "icon": 2618,
+    "frame": "yellow"
+  },
+  {
+    "spellId": 2619,
+    "name": "Umbral Wave",
+    "icon": 2619,
+    "frame": "purple"
+  },
+  {
+    "spellId": 4411,
+    "name": "Curative Trance",
+    "icon": 4411,
+    "si164Picture": 2156
+  },
+  {
+    "spellId": 4412,
+    "name": "Restorative Trance",
+    "icon": 4412,
+    "si164Picture": 2157
+  },
+  {
+    "spellId": 4413,
+    "name": "Healing Trance",
+    "icon": 4413,
+    "si164Picture": 2158
+  },
+  {
+    "spellId": 4414,
+    "name": "Sanative Trance",
+    "icon": 4414,
+    "si164Picture": 2159
+  },
+  {
+    "spellId": 21,
+    "name": "Buffer of Earth",
+    "icon": 21,
+    "si164Picture": 2333
+  },
+  {
+    "spellId": 3392,
+    "name": "Pacifying Glare",
+    "icon": 3392,
+    "si164Picture": 2303
+  },
+  {
+    "spellId": 3393,
+    "name": "Pacifying Gaze",
+    "icon": 3393,
+    "si164Picture": 2304
+  },
+  {
+    "spellId": 5394,
+    "name": "Deluding Harmony",
+    "icon": 5394,
+    "si164Picture": 2303
+  },
+  {
+    "spellId": 5395,
+    "name": "Entrancing Harmony",
+    "icon": 5395,
+    "si164Picture": 2304
   }
 ]
