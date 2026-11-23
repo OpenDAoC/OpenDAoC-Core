@@ -18,7 +18,6 @@
  */
 
 using DOL.AI.Brain;
-using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
@@ -36,21 +35,20 @@ namespace DOL.GS.Spells
         {
             // Allow the PBAoE to be casted on the main turret only.
             Target = Caster.ControlledBrain?.Body;
-            return IsPetOnStay() && base.CheckBeginCast(Target);
+            PutPetOnStay();
+            return base.CheckBeginCast(Target);
         }
 
         public override bool CheckEndCast(GameLiving target)
         {
-            return IsPetOnStay() && base.CheckEndCast(target);
+            PutPetOnStay();
+            return base.CheckEndCast(target);
         }
 
-        private bool IsPetOnStay()
+        private void PutPetOnStay()
         {
-            if (Caster.ControlledBrain is not TurretMainPetBrain brain || brain.WalkState == eWalkState.Stay)
-                return true;
-
-            MessageToCaster("Your pet must be set to Stay to cast this spell.", eChatType.CT_SpellResisted);
-            return false;
+            if (Caster.ControlledBrain is TurretMainPetBrain brain && brain.WalkState != eWalkState.Stay)
+                brain.Stay();
         }
 
         public override void ApplyEffectOnTarget(GameLiving target)
