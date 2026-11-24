@@ -495,10 +495,16 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
         <div className="custom-scrollbar h-[578px] overflow-y-auto bg-neutral-950 p-3 text-sm text-neutral-300">
           {!atlas.loaded ? (
             "Loading bestiary…"
-          ) : !atlas.unlocked ? (
-            "Unlock this zone's Tome to view its bestiary."
+          ) : !atlas.unlocked && !atlas.entries.length ? (
+            "Dig up a monster's remains to add it to the bestiary, or unlock this zone's Tome to see every creature."
           ) : (
             <>
+              {!atlas.unlocked && (
+                <p className="mb-2 text-xs text-neutral-500">
+                  Showing creatures you dug up. Unlock this zone's Tome to see
+                  every creature.
+                </p>
+              )}
               <label>
                 Creature
                 <select

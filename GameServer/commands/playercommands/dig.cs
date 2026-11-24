@@ -117,8 +117,10 @@ namespace DOL.GS.Commands
                 return 0;
             }
 
+            bool newSpecies = body != null && Bestiary.CanDiscover(player) && !Bestiary.HasDiscovered(player, body.Name);
+
             // Show the loot window
-            if (ShowLootWindow(player, lootListId, mobName))
+            if (ShowLootWindow(player, lootListId, mobName, newSpecies ? body.Name : null))
             {
                 QuestDirectorNpcBehaviorService.Progress(player, new QuestDirectorObjectiveSignal("use-command", "dig"));
 
@@ -126,7 +128,8 @@ namespace DOL.GS.Commands
                 // species in sight, sinks into the ground for this player (others still see them).
                 if (body != null)
                 {
-                    Bestiary.Discover(player, body.Name);
+                    if (Bestiary.Discover(player, body.Name))
+                        BestiaryDiscoveryFeedback.Celebrate(player, body);
                     body.SinkFor(player);
                     MonsterCorpse.SinkAllFor(player, body.Name);
                 }
@@ -137,7 +140,7 @@ namespace DOL.GS.Commands
         /// <summary>
         /// Shows the loot window to the player. Returns true when the window was shown.
         /// </summary>
-        private static bool ShowLootWindow(GamePlayer player, string lootListId, string mobName)
+        private static bool ShowLootWindow(GamePlayer player, string lootListId, string mobName, string newSpecies = null)
         {
             try
             {
@@ -150,6 +153,13 @@ namespace DOL.GS.Commands
                     lootTemplates.AddRange(staticLoot);
 
                 List<string> lootInfo = new List<string>();
+                if (newSpecies != null)
+                {
+                    lootInfo.Add($"*** New bestiary entry: {newSpecies} ***");
+                    lootInfo.Add("Its drops are now revealed in the item database (/items),");
+                    lootInfo.Add("and it is listed in the Bestiary tab of your map.");
+                    lootInfo.Add("");
+                }
                 lootInfo.Add("This shows the possible loot from the creature you killed.");
                 lootInfo.Add("");
                 lootInfo.Add($"Loot from {lootListId}:");

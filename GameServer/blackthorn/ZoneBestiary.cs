@@ -25,6 +25,15 @@ namespace DOL.GS
         public static IReadOnlyList<Entry> ForZone(ushort zoneId) =>
             zones.TryGetValue(zoneId, out var entries) ? entries : Array.Empty<Entry>();
 
+        /// <summary>Every zone this species lives in, with its entry there.</summary>
+        public static IEnumerable<(ushort zoneId, Entry entry)> ForSpecies(string name)
+        {
+            foreach (var pair in zones)
+                foreach (var entry in pair.Value)
+                    if (string.Equals(entry.name, name, StringComparison.OrdinalIgnoreCase))
+                        yield return (pair.Key, entry);
+        }
+
         public static void Build(IEnumerable<ItemDatabaseItem> items)
         {
             var byZone = new Dictionary<ushort, SortedDictionary<string, Entry>>();
