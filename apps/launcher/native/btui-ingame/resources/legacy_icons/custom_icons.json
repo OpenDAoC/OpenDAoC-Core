@@ -928,5 +928,53 @@
     "name": "Subsistence Buff",
     "icon": 15251,
     "si164Picture": 1577
+  },
+  {
+    "spellId": 2661,
+    "name": "Minor Magic Shield",
+    "icon": 2661,
+    "si164Picture": 995
+  },
+  {
+    "spellId": 2662,
+    "name": "Lesser Magic Shield",
+    "icon": 2662,
+    "si164Picture": 995
+  },
+  {
+    "spellId": 2663,
+    "name": "Magic Shield",
+    "icon": 2663,
+    "si164Picture": 996
+  },
+  {
+    "spellId": 2664,
+    "name": "Major Magic Shield",
+    "icon": 2664,
+    "si164Picture": 996
+  },
+  {
+    "spellId": 2665,
+    "name": "Greater Magic Shield",
+    "icon": 2665,
+    "si164Picture": 996
+  },
+  {
+    "spellId": 2666,
+    "name": "Superior Magic Shield",
+    "icon": 2666,
+    "si164Picture": 997
+  },
+  {
+    "spellId": 2667,
+    "name": "Major Suppressive Barrier",
+    "icon": 2667,
+    "si164Picture": 998
+  },
+  {
+    "spellId": 2668,
+    "name": "Greater Suppressive Barrier",
+    "icon": 2668,
+    "si164Picture": 998
   }
 ]

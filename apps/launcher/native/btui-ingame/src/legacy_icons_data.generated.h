@@ -48,7 +48,7 @@ inline constexpr LegacySheet kLegacySheets[] = {
     {"SI16", 10, 0xF45270411F4B30C6ULL},
     {"SI17", 4, 0x808FB55C27D60181ULL},
     {"BT1", 10, 0xE92F5DF778F51688ULL},
-    {"BT2", 1, 0x3DFA7D408301E476ULL},
+    {"BT2", 2, 0x5A826C950ABF7869ULL},
 };
 
 // Every icon with a picture, by icon id. SI's empty placeholder cells and
@@ -252,6 +252,7 @@ inline constexpr LegacyCell kLegacyCells[] = {
     {2284, 1784}, {2285, 1785}, {2286, 1786}, {2287, 1787}, {2288, 1788}, {2289, 1789}, {2290, 1790}, {2291, 1791},
     {2292, 1792}, {2293, 1793}, {2294, 1794}, {2295, 1795}, {2296, 1796}, {2297, 1797}, {2298, 1798}, {2299, 1799},
     {2300, 1800}, {2301, 1801}, {2302, 1802}, {2303, 1803}, {2304, 1804}, {2305, 1805}, {2306, 1806}, {2307, 1807},
+    {2308, 1808}, {2309, 1809}, {2310, 1810}, {2311, 1811},
 };
 
 inline constexpr LegacyIcon kLegacySpellIcons[] = {
@@ -4608,6 +4609,14 @@ inline constexpr LegacyIcon kLegacyCustomSpellIcons[] = {
     {2617, 2251, "Black Wave"},
     {2618, 2252, "Pitch Wave"},
     {2619, 2253, "Umbral Wave"},
+    {2661, 2308, "Minor Magic Shield"},
+    {2662, 2308, "Lesser Magic Shield"},
+    {2663, 2309, "Magic Shield"},
+    {2664, 2309, "Major Magic Shield"},
+    {2665, 2309, "Greater Magic Shield"},
+    {2666, 2310, "Superior Magic Shield"},
+    {2667, 2311, "Major Suppressive Barrier"},
+    {2668, 2311, "Greater Suppressive Barrier"},
     {2881, 2211, "Tenacious Warrior Spirit"},
     {2883, 2200, "Spirit of Melee"},
     {2884, 2200, "Spirit of Attack"},
