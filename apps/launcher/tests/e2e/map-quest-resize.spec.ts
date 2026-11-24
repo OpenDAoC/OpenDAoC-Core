@@ -73,6 +73,16 @@ for (const category of ["Side Quests", "Mob Tasks"]) {
         height: Math.round(641 * scale),
       });
       await expect(finish).toBeInViewport({ ratio: 1 });
+      const textLayout = await finish.evaluate((button) => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        return {
+          lineRects: range.getClientRects().length,
+          whiteSpace: getComputedStyle(button).whiteSpace,
+        };
+      });
+      expect(textLayout.whiteSpace).toBe("nowrap");
+      expect(textLayout.lineRects).toBe(1);
       await finish.click({ trial: true });
     }
     await page.getByText("Reward 29", { exact: true }).scrollIntoViewIfNeeded();

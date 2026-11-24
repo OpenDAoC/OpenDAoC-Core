@@ -506,6 +506,11 @@ input[type="number"] {
   }
 }
 
+.charCreationButton.textButton {
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .charCreationButton.current {
   color: rgb(255, 192, 0);
   background: url(/client/charbutton_pressedups.webp) 0 0 / 100% 100%;

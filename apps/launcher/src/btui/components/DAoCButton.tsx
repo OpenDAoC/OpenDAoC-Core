@@ -22,7 +22,7 @@ export default function DAoCButton({
         size === "sm" ? "daocbutton-normal-sm" : "daocbutton-normal";
       return `${sizeClass} ${disabled ? "opacity-50" : ""} `;
     }
-    return `px-4 py-2  charCreationButton font-bold ${disabled ? "opacity-50" : ""} `;
+    return `px-4 py-2 charCreationButton textButton font-bold ${disabled ? "opacity-50" : ""} `;
   };
   return (
     <button

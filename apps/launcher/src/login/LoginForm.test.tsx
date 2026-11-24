@@ -83,6 +83,57 @@ describe("login startup failures", () => {
     expect(screen.getByText(/Checking credentials/)).toBeInTheDocument();
   });
 
+  it("hides the file verification failure when the main server is offline", () => {
+    render(
+      <LoginForm
+        {...props()}
+        serverStats={{ loaded: true, status: "Offline" }}
+        clientVerificationError="The connection to the game file server timed out."
+      />,
+    );
+    expect(
+      screen.queryByLabelText("Game file verification error details"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Checking credentials/)).toBeInTheDocument();
+  });
+
+  it("disables sign in while the main server is offline", () => {
+    const onLogin = vi.fn();
+    const onKeyDown = vi.fn();
+    render(
+      <LoginForm
+        {...props()}
+        autoLoginStatus="failed"
+        onLogin={onLogin}
+        onKeyDown={onKeyDown}
+        serverStats={{ loaded: true, status: "Offline" }}
+      />,
+    );
+
+    const signIn = screen.getByRole("button", { name: "Sign In" });
+    expect(signIn).toBeDisabled();
+    fireEvent.click(signIn);
+    fireEvent.keyDown(screen.getByPlaceholderText("Password"), {
+      key: "Enter",
+    });
+    expect(onLogin).not.toHaveBeenCalled();
+    expect(onKeyDown).not.toHaveBeenCalled();
+  });
+
+  it("hides the auto-login network failure while the main server is offline", () => {
+    render(
+      <LoginForm
+        {...props()}
+        autoLoginStatus="failed"
+        error="Login failed while checking credentials. Check your connection and try again."
+        serverStats={{ loaded: true, status: "Offline" }}
+      />,
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign In" })).toBeDisabled();
+  });
+
   it("keeps the file failure visible when automatic login finishes", () => {
     render(
       <LoginForm

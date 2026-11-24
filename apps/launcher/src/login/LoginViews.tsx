@@ -346,8 +346,18 @@ function RealmEntryControls({
             {liveClientPreflight.presentFiles > 0 ? "Repair" : "Install"}
           </button>
         ) : serverConnectionError ? (
-          <div className="li-inline-feedback li-rail-feedback" role="alert">
-            {serverConnectionError}
+          <div className="flex w-full flex-col items-center">
+            <button
+              type="button"
+              disabled
+              className="li-action-btn li-rail-action cursor-not-allowed opacity-45"
+              title="The realm is currently offline."
+            >
+              Enter
+            </button>
+            <div className="li-inline-feedback li-rail-feedback" role="alert">
+              {serverConnectionError}
+            </div>
           </div>
         ) : queueState.flowState === "queued" ? (
           <div className="flex w-full flex-col items-center gap-3">
@@ -491,12 +501,15 @@ export function LoginForm({
   onRequestPasswordReset,
   onConfirmPasswordReset,
 }: LoginFormProps) {
+  const isOffline = serverStats.status === "Offline";
+  const isOfflineLoginNetworkError =
+    isOffline && /^Login (?:failed|timed out) while /i.test(error);
+  const visibleError = isOfflineLoginNetworkError ? "" : error;
   const accountNotFound =
-    error === "This account does not exist. Please register first." ||
-    error === "Wrong username or password.";
+    visibleError === "This account does not exist. Please register first." ||
+    visibleError === "Wrong username or password.";
   const isEmailRecoveryUiEnabled = CONFIG.ENABLE_EMAIL_RECOVERY_UI;
   const isChecking = !serverStats.loaded;
-  const isOffline = serverStats.status === "Offline";
   const isStaffOnly = serverStats.accessState === "staff_only";
   const [showReset, setShowReset] = React.useState(false);
   const [resetIdentifier, setResetIdentifier] = React.useState("");
@@ -508,7 +521,17 @@ export function LoginForm({
   >("info");
   const [resetBusy, setResetBusy] = React.useState(false);
   const [resetCooldown, setResetCooldown] = React.useState(0);
-  const verificationFailure = clientVerificationError ? (
+  const visibleClientVerificationError = isOffline
+    ? ""
+    : clientVerificationError;
+  const handleLoginKeyDown = (event: React.KeyboardEvent) => {
+    if (isOffline && event.key === "Enter") {
+      event.preventDefault();
+      return;
+    }
+    onKeyDown(event);
+  };
+  const verificationFailure = visibleClientVerificationError ? (
     <div
       role="alert"
       className="flex w-full max-w-[440px] flex-col items-center gap-3"
@@ -516,7 +539,7 @@ export function LoginForm({
       <textarea
         className="li-verification-error"
         aria-label="Game file verification error details"
-        value={`Game file verification failed.\n${clientVerificationError}`}
+        value={`Game file verification failed.\n${visibleClientVerificationError}`}
         readOnly
         spellCheck={false}
       />
@@ -586,7 +609,7 @@ export function LoginForm({
 
       {/* ── Centered card ── */}
       <div className="login-body">
-        {autoLoginStatus === "checking" && !error ? (
+        {autoLoginStatus === "checking" && !visibleError ? (
           <div className="login-card">
             <div className="login-card-line" />
             <img
@@ -596,7 +619,7 @@ export function LoginForm({
               draggable={false}
             />
             {verificationFailure}
-            {!clientVerificationError && (
+            {!visibleClientVerificationError && (
               <p className="login-checking-credentials mt-5 text-[13px]">
                 {loginProgress}
               </p>
@@ -623,7 +646,7 @@ export function LoginForm({
                     onClearError();
                     onSetUsername(e.target.value);
                   }}
-                  onKeyDown={onKeyDown}
+                  onKeyDown={handleLoginKeyDown}
                   className="login-field"
                   placeholder="Account Name"
                   autoComplete="username"
@@ -635,7 +658,7 @@ export function LoginForm({
                     onClearError();
                     onSetPassword(e.target.value);
                   }}
-                  onKeyDown={onKeyDown}
+                  onKeyDown={handleLoginKeyDown}
                   className="login-field"
                   placeholder="Password"
                   autoComplete="current-password"
@@ -650,7 +673,7 @@ export function LoginForm({
                     Create Account..
                   </a>
                 </div>
-                {error && (
+                {visibleError && (
                   <div className="login-error" role="alert">
                     {accountNotFound ? (
                       <>
@@ -671,12 +694,16 @@ export function LoginForm({
                         </a>
                       </>
                     ) : (
-                      error
+                      visibleError
                     )}
                   </div>
                 )}
                 <button
                   className="login-btn"
+                  disabled={isOffline}
+                  title={
+                    isOffline ? "The server is currently offline." : undefined
+                  }
                   onClick={async () => {
                     const ok = await onLogin();
                     if (ok) setAutoLoginStatus("succeeded");
