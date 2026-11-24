@@ -6,7 +6,7 @@ namespace DOL.GS.Commands;
 [CmdAttribute(
     "&currency",
     ePrivLevel.Player,
-    "Transfer shared account money to another realm.",
+        "Transfer shared account money through the targeted Realm Money Exchange NPC.",
     "/currency <target_realm> <amount>")]
 public sealed class CurrencyCommandHandler : AbstractCommandHandler, ICommandHandler
 {
@@ -21,6 +21,20 @@ public sealed class CurrencyCommandHandler : AbstractCommandHandler, ICommandHan
         if (args.Length != 3)
         {
             SendUsage(player);
+            return;
+        }
+
+        if (player.TargetObject is not RealmMoneyExchangeNPC exchangeNpc)
+        {
+            player.Out.SendMessage("You must target a Realm Money Exchange NPC before using /currency.",
+                eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return;
+        }
+
+        if (!player.IsWithinRadius(exchangeNpc, WorldMgr.INTERACT_DISTANCE))
+        {
+            player.Out.SendMessage("You are too far away to use the Realm Money Exchange NPC.",
+                eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return;
         }
 
