@@ -231,12 +231,32 @@ function getEntryProgressLabel(
   return CLIENT_UPDATE_STAGES.patching;
 }
 
+type CefRuntimeProgressPhase =
+  | "checking"
+  | "downloading"
+  | "extracting"
+  | "ready";
+
+function getCefRuntimeProgressLabel(phase: CefRuntimeProgressPhase): string {
+  switch (phase) {
+    case "checking":
+      return "Checking UI";
+    case "downloading":
+      return "Downloading UI";
+    case "extracting":
+      return "Extracting UI";
+    case "ready":
+      return "Ready";
+  }
+}
+
 interface RealmEntryControlsProps {
   hasGamePath: boolean;
   configLoaded: boolean;
   gameRunning: boolean;
   activeUpdateProgress: ClientUpdateState | null;
   verificationInProgress: boolean;
+  verificationLabel: string;
   verificationPercent: number;
   clientPreflightError: string;
   clientRepairNeeded: boolean;
@@ -263,6 +283,7 @@ function RealmEntryControls({
   gameRunning,
   activeUpdateProgress,
   verificationInProgress,
+  verificationLabel,
   verificationPercent,
   clientPreflightError,
   clientRepairNeeded,
@@ -288,7 +309,7 @@ function RealmEntryControls({
         {!configLoaded ? (
           <ProgressAction
             key="rail-startup-verification-progress"
-            label={CLIENT_UPDATE_STAGES.verifying}
+            label={verificationLabel}
             percent={verificationPercent}
           />
         ) : !hasGamePath ? (
@@ -315,7 +336,7 @@ function RealmEntryControls({
         ) : verificationInProgress ? (
           <ProgressAction
             key="rail-verification-progress"
-            label={CLIENT_UPDATE_STAGES.verifying}
+            label={verificationLabel}
             percent={verificationPercent}
           />
         ) : clientPreflightError ? (
@@ -1511,6 +1532,9 @@ export function LoggedInView({
   const activeUpdateInProgress = activeUpdateProgress != null;
   const cefRuntimeCheckInProgress =
     cefRuntimeProgress != null && cefRuntimeProgress.phase !== "ready";
+  const verificationLabel = cefRuntimeCheckInProgress
+    ? getCefRuntimeProgressLabel(cefRuntimeProgress?.phase ?? "checking")
+    : CLIENT_UPDATE_STAGES.verifying;
   const verificationInProgress =
     !configLoaded ||
     (!activeUpdateInProgress &&
@@ -1525,7 +1549,9 @@ export function LoggedInView({
         liveClientPreflight.phase === "preparing") ||
       cefRuntimeCheckInProgress);
   const verificationPercent = verificationPreparing
-    ? 0
+    ? cefRuntimeCheckInProgress
+      ? (cefRuntimeProgress?.percent ?? 0)
+      : 0
     : liveClientPreflight.totalFiles > 0
       ? Math.min(
           100,
@@ -1907,6 +1933,7 @@ export function LoggedInView({
                   gameRunning={gameRunning}
                   activeUpdateProgress={activeUpdateProgress}
                   verificationInProgress={verificationInProgress}
+                  verificationLabel={verificationLabel}
                   verificationPercent={verificationPercent}
                   clientPreflightError={clientPreflightError}
                   clientRepairNeeded={clientRepairNeeded}
