@@ -868,8 +868,8 @@ namespace DOL.GS
             return item.ProcChance > 0 ? item.ProcChance : 10;
         }
 
-        private const int BowWeaponProcRange = 1500;
-        public const int ReactiveProcRange = 350;
+        public const int BowWeaponProcRange = 1500;
+        public const int ReactiveProcRange = 1500;
 
 		/// <summary>
 		/// Check if we can make a proc on a weapon go off.  Weapon Procs
@@ -988,7 +988,9 @@ namespace DOL.GS
 
 					if (spellHandler != null)
 					{
-						bool rangeCheck = spellHandler.Spell.Target == eSpellTarget.ENEMY && spellHandler.Spell.Range > 0;
+						bool isBowProc = !ignoreLevel && ad.AttackType is AttackData.eAttackType.Ranged &&
+							GlobalConstants.IsBowWeapon((eObjectType) weapon.Object_Type);
+						bool rangeCheck = spellHandler.Spell.Target == eSpellTarget.ENEMY && (isBowProc || spellHandler.Spell.Range > 0);
 
 						if (!rangeCheck || ad.Attacker.IsWithinRadius(ad.Target, CalculateWeaponProcRange(weapon, ad, procSpell, ignoreLevel)))
 							spellHandler.StartSpell(ad.Target, weapon);
@@ -1001,11 +1003,9 @@ namespace DOL.GS
 		{
 			int range = procSpell.Range;
 
-			if (!ignoreLevel &&
-				range < BowWeaponProcRange &&
-				ad.AttackType is AttackData.eAttackType.Ranged &&
+			if (!ignoreLevel && ad.AttackType is AttackData.eAttackType.Ranged &&
 				GlobalConstants.IsBowWeapon((eObjectType) weapon.Object_Type))
-				range = BowWeaponProcRange;
+				return BowWeaponProcRange;
 
 			return Math.Max(32, (int) (range * ad.Attacker.GetModified(eProperty.SpellRange) * 0.01));
 		}

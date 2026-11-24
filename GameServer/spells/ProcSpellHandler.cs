@@ -257,7 +257,10 @@ namespace DOL.GS.Spells
             {
                 case eSpellTarget.ENEMY:
                 {
-                    handler.StartSpell(ad.Target);
+                    if (ad.AttackType is not AttackData.eAttackType.Ranged || ad.Weapon == null ||
+                        !GlobalConstants.IsBowWeapon((eObjectType) ad.Weapon.Object_Type) ||
+                        ad.Attacker.IsWithinRadius(ad.Target, GameLiving.BowWeaponProcRange))
+                        handler.StartSpell(ad.Target);
                     break;
                 }
                 default:
