@@ -131,6 +131,8 @@ const SIZE = { Width: 980, Height: 612 };
 // The Bags window fits its toolbar, the 5 backpack rows and the footer; it grows when the vault opens beside it.
 const BAGS_HEIGHT = 296;
 const BAGS_WITH_VAULT = { width: 844, height: 456 };
+// Where the settings menu starts: frame, top padding, toolbar row and the menu gap.
+const BAGS_MENU_TOP = 9 + 6 + 28 + 4;
 
 /**
  * Each part of the window also opens on its own (its own BTUI window, route and
@@ -1228,7 +1230,18 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
             </svg>
           </MenuButton>
-          <MenuItems as={BTMenuItems} surface="flat" anchor={{ to: "bottom end", gap: 4 }} className="custom-scrollbar z-[99999] max-h-[360px] w-[240px] overflow-y-auto p-[2px]">
+          <MenuItems
+            as={BTMenuItems}
+            surface="flat"
+            anchor={{ to: "bottom end", gap: 4 }}
+            className="z-[99999] w-[240px] !overflow-visible p-[2px]"
+          >
+            {/* The anchor sets the menu's own max-height from the page, which the window's scale throws off, so
+                the list scrolls inside what is left below the toolbar. */}
+            <div
+              className="custom-scrollbar overflow-y-auto"
+              style={{ maxHeight: Math.min(360, windowHeight - BAGS_MENU_TOP - FRAME_BORDER - 8) }}
+            >
             <div className="px-3 py-1 text-left text-xs text-neutral-400">Layout</div>
             {bagsMenuItem("Grid", bagsLayout === "grid", () => updateSettings({ bagsLayout: "grid" }))}
             {bagsMenuItem("Rows", bagsLayout === "rows", () => updateSettings({ bagsLayout: "rows" }))}
@@ -1273,6 +1286,7 @@ function CharacterBagsWindow({ only }: { only?: CharacterTab } = {}) {
               },
               "text-red-300",
             )}
+            </div>
           </MenuItems>
         </Menu>
       </div>
