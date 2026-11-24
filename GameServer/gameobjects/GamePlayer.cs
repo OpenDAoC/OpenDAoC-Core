@@ -7730,6 +7730,7 @@ namespace DOL.GS
             }
 
             MoneyAuditService.RecordSpend(this, sink, charge, before, after, context);
+            RealmMoneyExchangeService.RecordMoneyChange(this, -charge);
             if (expenseTemplate != null)
                 EconomyGuardService.RecordMerchantPurchase(this, expenseTemplate, charge, before, after);
             Out.SendUpdateMoney();
@@ -7768,11 +7769,15 @@ namespace DOL.GS
 
             if (change > 0)
             {
+                RealmMoneyExchangeService.RecordMoneyChange(this, change);
                 EconomyGuardService.RecordMoney(this, source, change, before, after, context);
                 MoneyAuditService.RecordGain(this, source, change, before, after, context);
             }
             else
+            {
+                RealmMoneyExchangeService.RecordMoneyChange(this, change);
                 MoneyAuditService.RecordSpend(this, sink, -change, before, after, context);
+            }
             Out.SendUpdateMoney();
             if (this is BTPlayer player)
                 player.WebSocket.SendPlayerMoneyWeight();
@@ -7822,6 +7827,81 @@ namespace DOL.GS
 
             first.RecordTradeMoney(second, firstBefore, firstOffer, secondOffer, firstAfter);
             second.RecordTradeMoney(first, secondBefore, secondOffer, firstOffer, secondAfter);
+            RealmMoneyExchangeService.RecordMoneyChange(first, firstAfter - firstBefore);
+            RealmMoneyExchangeService.RecordMoneyChange(second, secondAfter - secondBefore);
+            return true;
+        }
+
+        /// <summary>
+        /// Atomically debits the source realm wallet and credits the destination realm wallet for
+        /// one account. The caller supplies rows that were read before this operation; the
+        /// settlement persistence layer uses their original values as optimistic concurrency
+        /// guards. If the destination character is online, its in-memory wallet is updated under
+        /// the same lock ordering as player trades.
+        /// </summary>
+        internal static bool TrySettleRealmTransfer(GamePlayer source, GamePlayer destinationOnline,
+            DbAccountXMoney sourceWallet, DbAccountXMoney destinationWallet,
+            long sourceAmount, long destinationAmount,
+            out long sourceBefore, out long sourceAfter,
+            out long destinationBefore, out long destinationAfter)
+        {
+            sourceBefore = 0;
+            sourceAfter = 0;
+            destinationBefore = 0;
+            destinationAfter = 0;
+
+            if (source == null || sourceWallet == null || destinationWallet == null
+                || sourceAmount <= 0 || destinationAmount <= 0
+                || sourceWallet.AccountxMoney_ID == destinationWallet.AccountxMoney_ID
+                || CharacterModeRules.IsRaceTo50(source)
+                || destinationOnline != null && CharacterModeRules.IsRaceTo50(destinationOnline))
+                return false;
+
+            GamePlayer low = destinationOnline == null || string.CompareOrdinal(source.InternalID, destinationOnline.InternalID) < 0
+                ? source
+                : destinationOnline;
+            GamePlayer high = ReferenceEquals(low, source) ? destinationOnline : source;
+
+            if (high == null)
+            {
+                lock (low._moneyLock)
+                {
+                    sourceBefore = source.GetCurrentMoney();
+                    destinationBefore = Money.GetMoney(destinationWallet.Mithril, destinationWallet.Platinum,
+                        destinationWallet.Gold, destinationWallet.Silver, destinationWallet.Copper);
+                    if (!Money.TryChangeBalance(sourceBefore, -sourceAmount, out sourceAfter)
+                        || !Money.TryChangeBalance(destinationBefore, destinationAmount, out destinationAfter))
+                        return false;
+
+                    SetSettlementWallet(sourceWallet, sourceAfter);
+                    SetSettlementWallet(destinationWallet, destinationAfter);
+                    if (!EconomySettlementPersistence.TryWrite([sourceWallet, destinationWallet], []))
+                        return false;
+
+                    source.SetMoneyBalance(sourceAfter);
+                }
+
+                return true;
+            }
+
+            lock (low._moneyLock)
+            lock (high._moneyLock)
+            {
+                sourceBefore = source.GetCurrentMoney();
+                destinationBefore = destinationOnline.GetCurrentMoney();
+                if (!Money.TryChangeBalance(sourceBefore, -sourceAmount, out sourceAfter)
+                    || !Money.TryChangeBalance(destinationBefore, destinationAmount, out destinationAfter))
+                    return false;
+
+                SetSettlementWallet(sourceWallet, sourceAfter);
+                SetSettlementWallet(destinationWallet, destinationAfter);
+                if (!EconomySettlementPersistence.TryWrite([sourceWallet, destinationWallet], []))
+                    return false;
+
+                source.SetMoneyBalance(sourceAfter);
+                destinationOnline.SetMoneyBalance(destinationAfter);
+            }
+
             return true;
         }
 
@@ -7961,6 +8041,7 @@ namespace DOL.GS
                 SetMoneyBalance(moneyAfter);
             }
 
+            RealmMoneyExchangeService.RecordMoneyChange(this, money);
             EconomyGuardService.RecordMoney(this, source, money, moneyBefore, moneyAfter, sourceData);
             MoneyAuditService.RecordGain(this, source, money, moneyBefore, moneyAfter, sourceData);
             Out.SendUpdateMoney();
@@ -8043,6 +8124,7 @@ namespace DOL.GS
                 SetMoneyBalance(moneyAfter);
             }
 
+            RealmMoneyExchangeService.RecordMoneyChange(this, -money);
             MoneyAuditService.RecordSpend(this, sink, money, moneyBefore, moneyAfter, context);
             Out.SendUpdateMoney();
 
@@ -13008,8 +13090,13 @@ namespace DOL.GS
                     newMoney.Platinum = realmPlatinum;
                     newMoney.Mithril = realmMithril;
 
-                    if (Client.Account?.DiscordID != "BlackthornSimulator")
-                        GameServer.Database.AddObject(newMoney);
+                    if (Client.Account?.DiscordID != "BlackthornSimulator"
+                        && GameServer.Database.AddObject(newMoney))
+                    {
+                        RealmMoneyExchangeService.RecordWalletCreated(Realm,
+                            Money.GetMoney(newMoney.Mithril, newMoney.Platinum, newMoney.Gold,
+                                newMoney.Silver, newMoney.Copper));
+                    }
 
                     moneyForRealm = newMoney;
                 }
@@ -13548,7 +13635,12 @@ namespace DOL.GS
                             newMoney.Gold = DBCharacter.Gold;
                             newMoney.Platinum = DBCharacter.Platinum;
                             newMoney.Mithril = DBCharacter.Mithril;
-                            GameServer.Database.AddObject(newMoney);
+                            if (GameServer.Database.AddObject(newMoney))
+                            {
+                                RealmMoneyExchangeService.RecordWalletCreated(Realm,
+                                    Money.GetMoney(newMoney.Mithril, newMoney.Platinum, newMoney.Gold,
+                                        newMoney.Silver, newMoney.Copper));
+                            }
                         }
                         else
                         {

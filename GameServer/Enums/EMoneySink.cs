@@ -36,5 +36,6 @@ public enum EMoneySink
     Trigger = 28,
     Dialog = 29,
     GMCommand = 30,
+    RealmTransfer = 31,
     Unknown = 100
 }

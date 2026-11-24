@@ -341,6 +341,8 @@ namespace DOL.GS
             if (!EconomySettlementPersistence.TryWrite([order, wallet], []))
                 return false;
 
+            if (wallet is DbAccountXMoney sharedWallet)
+                RealmMoneyExchangeService.RecordWalletChange((eRealm)sharedWallet.Realm, amount);
             MoneyAuditService.RecordOffline(character, "in", "CraftOrder", amount, balance, updatedBalance);
             return true;
         }

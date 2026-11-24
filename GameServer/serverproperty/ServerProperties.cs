@@ -59,6 +59,21 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "economy_guard_global_money_critical_minute", "Generated copper across all monitored player accounts in a rolling minute before critical alert. Calibrate for launch population before arming shutdown.", 1000000000L)]
         public static long ECONOMY_GUARD_GLOBAL_MONEY_CRITICAL_MINUTE;
 
+        [ServerProperty("blackthorn", "realm_money_transfer_enabled", "Allow the Realm Money Exchange NPC to move shared account money between realms. Changes require restart.", true)]
+        public static bool REALM_MONEY_TRANSFER_ENABLED;
+
+        [ServerProperty("blackthorn", "realm_money_transfer_fee_bps", "Realm Money Exchange fee in basis points (500 = 5%).", 500)]
+        public static int REALM_MONEY_TRANSFER_FEE_BPS;
+
+        [ServerProperty("blackthorn", "realm_money_transfer_min_rate_bps", "Lower bound for a realm exchange rate in basis points (5000 = 0.5x).", 5000)]
+        public static int REALM_MONEY_TRANSFER_MIN_RATE_BPS;
+
+        [ServerProperty("blackthorn", "realm_money_transfer_max_rate_bps", "Upper bound for a realm exchange rate in basis points (15000 = 1.5x).", 15000)]
+        public static int REALM_MONEY_TRANSFER_MAX_RATE_BPS;
+
+        [ServerProperty("blackthorn", "realm_money_transfer_quote_seconds", "Seconds before a confirmed exchange quote expires.", 30)]
+        public static int REALM_MONEY_TRANSFER_QUOTE_SECONDS;
+
         [ServerProperty("blackthorn", "economy_guard_xp_warning_minute", "XP as fractions of the current full level per account in a rolling minute before warning. Includes bonuses; levels below 10 excluded from XP rate alarms.", 1.5)]
         public static double ECONOMY_GUARD_XP_WARNING_MINUTE;
 

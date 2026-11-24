@@ -378,6 +378,11 @@ namespace DOL.GS
 				if (!UpdateDatabase())
 					return false;
 
+				// Build the realm money supply once, before players can log in. Runtime quotes use this
+				// cache and successful wallet mutations keep it current without gameplay-path queries.
+				if (!InitComponent(RealmMoneyExchangeService.Init(), "Realm Money Exchange Service"))
+					return false;
+
 				//---------------------------------------------------------------
 				//Try to init the RSA key
 				/* No Cryptlib currently
