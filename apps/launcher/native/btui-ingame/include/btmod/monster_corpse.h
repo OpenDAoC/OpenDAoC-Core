@@ -24,8 +24,17 @@
 
 #include "btmod/game.h"
 
+struct IDirect3DDevice9;
+
 namespace btmod::monster_corpse
 {
 // Patches the client. Game thread or before the game starts.
 bool Install(LogFunction log);
+
+// The weather pass paints settled snow and wet ground over the finished world,
+// which would bury the bodies' sparkles. While it does (game thread, each
+// frame), the sparkles are collected instead of drawn, and the pass draws them
+// after the ground (device thread).
+void DeferSparks(bool defer);
+void DrawDeferredSparks(IDirect3DDevice9* device);
 }  // namespace btmod::monster_corpse

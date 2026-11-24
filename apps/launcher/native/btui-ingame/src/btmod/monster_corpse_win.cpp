@@ -22,6 +22,7 @@
 #include <cstring>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace btmod::monster_corpse
 {
@@ -637,22 +638,41 @@ IDirect3DStateBlock9* g_remnant_states{};
 bool g_remnant_failed{};
 LARGE_INTEGER g_remnant_clock{};
 
-// A sparkle: a round core and a four-point glint (uv -1..1). TEXCOORD1.x =
-// brightness, .y = how far the glint's points reach (twinkle).
+// Remnant light (uv -1..1 over the quad). TEXCOORD1: x = brightness,
+// y = twinkle, z = kind (0 a mote with a trail, 1 a star glint), w = the
+// mote head's size along the quad (the rest behind it is its trail; the quad
+// points along the mote's motion). TEXCOORD2 = its tint. Centres burn white.
 constexpr char kSparkShader[] = R"(
-float4 main(float2 uv : TEXCOORD0, float4 p : TEXCOORD1) : COLOR
+float4 main(float2 uv : TEXCOORD0, float4 p : TEXCOORD1, float4 c : TEXCOORD2) : COLOR
 {
     float ax = abs(uv.x);
     float ay = abs(uv.y);
-    // Zero at the quad's edge, so no square ever shows.
-    float window = saturate(1.0 - ax * ax) * saturate(1.0 - ay * ay);
-    float r2 = ax * ax + ay * ay;
-    float core = exp(-r2 * 11.0);
-    float halo = exp(-r2 * 3.0) * 0.16;
-    float glint = exp(-ax * 13.0) * exp(-ay * 2.4) + exp(-ay * 13.0) * exp(-ax * 2.4);
-    float v = (core * 2.2 + halo + glint * (0.6 + 0.9 * p.y)) * window * p.x;
-    float3 colour = lerp(float3(1.0, 0.88, 0.60), float3(0.95, 0.97, 1.0), saturate(core * 1.4));
-    return float4(colour * v, 1.0);
+    float wy = saturate(1.0 - ay * ay);
+
+    // Mote: a soft head at the front, a trail thinning and fading behind it.
+    float k = max(p.w, 0.05);
+    float hx = (uv.x - (1.0 - k)) / k;
+    float r2 = hx * hx + uv.y * uv.y;
+    float along = saturate(((1.0 - k) - uv.x) / max(2.0 - 2.0 * k, 0.001));
+    float behind = step(uv.x, 1.0 - k);
+    float head = (exp(-r2 * 12.0) * 2.0 + exp(-r2 * 3.2) * 0.16) * saturate(1.0 - hx * hx);
+    float fall = 1.0 - along;
+    float trail = behind * exp(-uv.y * uv.y * (9.0 + 40.0 * along)) * fall * fall * 0.85 * saturate(1.0 - along * along);
+    float mote = lerp(head, max(head, trail), behind) * wy;
+
+    // Glint: a hot core, four long thin rays and four short diagonal ones.
+    float g2 = ax * ax + ay * ay;
+    float rays = exp(-ax * 28.0) * exp(-ay * 2.3) + exp(-ay * 28.0) * exp(-ax * 2.3);
+    float dx = abs(uv.x + uv.y) * 0.7071;
+    float dy = abs(uv.x - uv.y) * 0.7071;
+    float diag = (exp(-dx * 30.0) * exp(-dy * 5.0) + exp(-dy * 30.0) * exp(-dx * 5.0)) * 0.4;
+    float glint = (exp(-g2 * 32.0) * 2.6 + exp(-g2 * 6.0) * 0.22 + (rays + diag) * (0.7 + 0.6 * p.y)) *
+        saturate(1.0 - ax * ax) * wy;
+
+    float v = lerp(mote, glint, p.z) * p.x;
+    float3 colour = lerp(c.rgb, float3(1.0, 0.99, 0.96), saturate(v * 0.35));
+    // Alpha dims what is behind a little, so the tint still shows on snow.
+    return float4(colour * v, saturate(v) * 0.45);
 }
 )";
 
@@ -661,8 +681,15 @@ struct RemnantVertex
     float x, y, z, rhw;
     float u, v;
     float p[4];
+    float c[4];
 };
-constexpr DWORD kRemnantFvf = D3DFVF_XYZRHW | D3DFVF_TEX2 | D3DFVF_TEXCOORDSIZE2(0) | D3DFVF_TEXCOORDSIZE4(1);
+constexpr DWORD kRemnantFvf = D3DFVF_XYZRHW | D3DFVF_TEX3 | D3DFVF_TEXCOORDSIZE2(0) | D3DFVF_TEXCOORDSIZE4(1) |
+    D3DFVF_TEXCOORDSIZE4(2);
+
+// Set by the weather pass while it paints the ground (game thread); the
+// sparkles collected for it (device thread).
+std::atomic<bool> g_defer_sparks{};
+std::vector<RemnantVertex> g_deferred_sparks;
 
 IDirect3DPixelShader9* CompileRemnantShader(IDirect3DDevice9* device, const char* source, std::size_t length, const char* name)
 {
@@ -705,8 +732,13 @@ bool PrepareRemnant(IDirect3DDevice9* device)
         device->SetStreamSource(0, nullptr, 0, 0);
         for (const D3DRENDERSTATETYPE state : {D3DRS_ALPHABLENDENABLE, D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_BLENDOP,
                  D3DRS_SEPARATEALPHABLENDENABLE, D3DRS_ZWRITEENABLE, D3DRS_CULLMODE, D3DRS_FOGENABLE, D3DRS_ALPHATESTENABLE,
-                 D3DRS_DEPTHBIAS})
+                 D3DRS_DEPTHBIAS, D3DRS_STENCILENABLE})
             device->SetRenderState(state, 0);
+        for (DWORD stage = 0; stage < 3; ++stage)
+        {
+            device->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, 0);
+            device->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, 0);
+        }
         if (FAILED(device->EndStateBlock(&g_remnant_states))) g_remnant_states = nullptr;
         if (g_remnant_states == nullptr) return false;
     }
@@ -718,6 +750,7 @@ void OnDeviceReset()
 {
     if (g_remnant_states != nullptr) g_remnant_states->Release();
     g_remnant_states = nullptr;
+    g_deferred_sparks.clear();
 }
 
 // World (render space) to screen: false behind the camera.
@@ -743,6 +776,36 @@ float Hash(std::uint32_t n)
     return static_cast<float>(n & 0x7fffffffU) / 2147483647.0f;
 }
 
+// Additive, depth-tested against the world, writing no depth and no stencil
+// (inside a figure's draw the stencil would mark the quads as figure).
+void DrawSparks(IDirect3DDevice9* device, const RemnantVertex* sparks, int count)
+{
+    g_remnant_states->Capture();
+    device->SetVertexShader(nullptr);
+    device->SetFVF(kRemnantFvf);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);  // premultiplied: glow plus a slight dimming
+    device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+    device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    device->SetRenderState(D3DRS_FOGENABLE, FALSE);
+    device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    device->SetRenderState(D3DRS_DEPTHBIAS, 0);
+    device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+    // Texture coordinate sets straight through (a figure's draw can leave
+    // them remapped or generated, which scrambled the tint).
+    for (DWORD stage = 0; stage < 3; ++stage)
+    {
+        device->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, stage);
+        device->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    }
+    device->SetPixelShader(g_spark_shader);
+    device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, count / 3, sparks, sizeof(RemnantVertex));
+    g_remnant_states->Apply();
+}
+
 // Per figure (device thread): the frame it was last drawn in, and when its
 // remnant first showed (it grows in).
 std::uint32_t g_remnant_frame[kMaxGlowFigures]{};
@@ -750,8 +813,7 @@ double g_remnant_since[kMaxGlowFigures]{};
 double g_remnant_last[kMaxGlowFigures]{};
 
 // Before the first solid draw of a kept body each frame: silvery-gold sparkles
-// rising from it, spread to the monster's size. Additive, depth-tested against
-// the world, writing no depth.
+// rising from it, spread to the monster's size.
 void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight)
 {
     const int figure = highlight.figure;
@@ -786,65 +848,128 @@ void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight
         ? std::max(std::hypot(side_x.x - centre.x, side_x.y - centre.y), std::hypot(side_y.x - centre.x, side_y.y - centre.y)) / radius
         : 0.0f;
 
-    // Sparkles: each rises from somewhere over the body, fades in and out over
-    // its life and twinkles; deterministic from its index and the time.
-    constexpr int kSparks = 40;
-    RemnantVertex sparks[kSparks * 6];
+    // Each light is deterministic from its index and the time.
+    // Motes: rise from over the body on a slow spiral, drawing in a little as
+    // they go, with a trail behind them along their motion on screen.
+    // Glints: now and then a larger star flashes and turns over the body.
+    constexpr int kMotes = 48;
+    constexpr int kGlints = 5;
+    RemnantVertex sparks[(kMotes + kGlints) * 6];
     int spark_count = 0;
-    for (int n = 0; n < kSparks && per_unit > 0.0f; ++n)
-    {
-        const std::uint32_t seed = static_cast<std::uint32_t>(figure) * 7919U + static_cast<std::uint32_t>(n) * 104729U;
-        const float life = 1.7f + 1.3f * Hash(seed + 1);
-        const float age = std::fmod(t + Hash(seed + 2) * life, life) / life;  // 0..1
-        const std::uint32_t round = static_cast<std::uint32_t>((t + Hash(seed + 2) * life) / life);
-        const float angle = 6.2831853f * Hash(seed + 3 + round * 31U);
-        const float spread = std::sqrt(Hash(seed + 4 + round * 37U)) * 0.62f * radius;
-        const float rise = age * (0.45f + 0.55f * Hash(seed + 5)) * std::max(radius, 60.0f) * 1.1f;
-        const float sway = std::sin(t * 1.7f + Hash(seed + 6) * 6.28f) * 6.0f;
-        const float sx = px + std::cos(angle) * spread + sway;
-        const float sy = py + std::sin(angle) * spread;
-        const float sz = ground - 6.0f - rise;
-        RemnantVertex at{};
-        if (!ToScreen(vp, sx, sy, sz, width, height, &at)) continue;
-        const float fade = std::sin(3.14159265f * age);
-        const float twinkle = 0.55f + 0.45f * std::sin(t * (7.0f + 5.0f * Hash(seed + 7)) + Hash(seed + 8) * 20.0f);
-        const float brightness = fade * (0.35f + 0.65f * twinkle) * grow * 1.6f;
-        const float size = std::clamp((9.0f + 8.0f * Hash(seed + 9)) * per_unit * at.rhw / centre.rhw, 7.0f, 44.0f);
+    const float lift = std::max(radius, 60.0f);
+    auto emit = [&](const RemnantVertex& at, float cx, float cy, float ax, float ay, float bx, float by,
+                    float brightness, float twinkle, float kind, float head, const float* tint) {
+        // Corners: centre +/- a (along u) +/- b (along v), in screen pixels.
         const float corners[4][2] = {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
         RemnantVertex quad[4];
         for (int k = 0; k < 4; ++k)
         {
             quad[k] = at;
-            quad[k].x += corners[k][0] * size;
-            quad[k].y += corners[k][1] * size;
+            quad[k].x = cx + corners[k][0] * ax + corners[k][1] * bx;
+            quad[k].y = cy + corners[k][0] * ay + corners[k][1] * by;
             quad[k].u = corners[k][0];
             quad[k].v = corners[k][1];
             quad[k].p[0] = brightness;
             quad[k].p[1] = twinkle;
-            quad[k].p[2] = 0.0f;
-            quad[k].p[3] = 0.0f;
+            quad[k].p[2] = kind;
+            quad[k].p[3] = head;
+            for (int i = 0; i < 4; ++i) quad[k].c[i] = tint[i];
         }
         sparks[spark_count++] = quad[0]; sparks[spark_count++] = quad[1]; sparks[spark_count++] = quad[2];
         sparks[spark_count++] = quad[1]; sparks[spark_count++] = quad[3]; sparks[spark_count++] = quad[2];
+    };
+    auto tint_for = [](float h, float* out) {
+        // Champagne gold to cool silver.
+        out[0] = 1.00f + (0.86f - 1.00f) * h;
+        out[1] = 0.80f + (0.92f - 0.80f) * h;
+        out[2] = 0.48f + (1.00f - 0.48f) * h;
+        out[3] = 1.0f;
+    };
+
+    for (int n = 0; n < kMotes && per_unit > 0.0f; ++n)
+    {
+        const std::uint32_t seed = static_cast<std::uint32_t>(figure) * 7919U + static_cast<std::uint32_t>(n) * 104729U;
+        const float life = 2.2f + 1.6f * Hash(seed + 1);
+        const float phase = t + Hash(seed + 2) * life;
+        const float age = std::fmod(phase, life) / life;  // 0..1
+        const std::uint32_t round = static_cast<std::uint32_t>(phase / life);
+        const float a0 = 6.2831853f * Hash(seed + 3 + round * 31U);
+        const float spread = std::sqrt(Hash(seed + 4 + round * 37U)) * 0.6f * radius + 4.0f;
+        const float spin = (Hash(seed + 10) < 0.5f ? -1.0f : 1.0f) * (1.0f + Hash(seed + 11));
+        const float climb = (0.5f + 0.5f * Hash(seed + 5)) * lift * 1.3f;
+        auto place = [&](float g, RemnantVertex* out) {
+            const float angle = a0 + spin * g;
+            const float r = spread * (1.0f - 0.4f * g);
+            const float rise = std::pow(g, 0.85f) * climb;
+            return ToScreen(vp, px + std::cos(angle) * r, py + std::sin(angle) * r, ground - 6.0f - rise, width, height, out);
+        };
+        RemnantVertex at{}, before{};
+        if (!place(age, &at)) continue;
+        const bool moved = place(std::max(0.0f, age - 0.16f), &before);
+        const float fade = std::pow(std::sin(3.14159265f * age), 1.3f);
+        const float twinkle = 0.55f + 0.45f * std::sin(t * (7.0f + 5.0f * Hash(seed + 7)) + Hash(seed + 8) * 20.0f);
+        const float brightness = fade * (0.4f + 0.6f * twinkle) * grow * 1.7f;
+        if (brightness < 0.02f) continue;
+        const float size = std::clamp((4.5f + 4.0f * Hash(seed + 9)) * per_unit * at.rhw / centre.rhw, 3.5f, 22.0f);
+        // Along the motion on screen (straight up if it barely moved).
+        float dx = moved ? at.x - before.x : 0.0f;
+        float dy = moved ? at.y - before.y : -1.0f;
+        float length = std::hypot(dx, dy);
+        if (length < 0.5f)
+        {
+            dx = 0.0f;
+            dy = -1.0f;
+            length = 0.0f;
+        }
+        else
+        {
+            dx /= length;
+            dy /= length;
+        }
+        const float trail = std::min(length * 2.2f, size * 6.0f);
+        const float half = size + trail * 0.5f;
+        float tint[4];
+        tint_for(Hash(seed + 12), tint);
+        emit(at, at.x - dx * trail * 0.5f, at.y - dy * trail * 0.5f, dx * half, dy * half, -dy * size, dx * size,
+             brightness, twinkle, 0.0f, size / half, tint);
+    }
+
+    for (int n = 0; n < kGlints && per_unit > 0.0f; ++n)
+    {
+        const std::uint32_t seed = static_cast<std::uint32_t>(figure) * 6271U + static_cast<std::uint32_t>(n) * 15485863U + 77U;
+        const float life = 2.6f + 2.2f * Hash(seed + 1);
+        const float phase = t + Hash(seed + 2) * life;
+        const float age = std::fmod(phase, life) / life;
+        const std::uint32_t round = static_cast<std::uint32_t>(phase / life);
+        const float angle = 6.2831853f * Hash(seed + 3 + round * 31U);
+        const float spread = std::sqrt(Hash(seed + 4 + round * 37U)) * 0.55f * radius;
+        const float up = (0.1f + 0.6f * Hash(seed + 5 + round * 41U)) * lift;
+        RemnantVertex at{};
+        if (!ToScreen(vp, px + std::cos(angle) * spread, py + std::sin(angle) * spread, ground - 8.0f - up, width, height, &at))
+            continue;
+        const float flash = std::pow(std::sin(3.14159265f * age), 8.0f);  // brief
+        const float brightness = flash * grow * 1.5f;
+        if (brightness < 0.02f) continue;
+        const float size = std::clamp((16.0f + 14.0f * Hash(seed + 9)) * per_unit * at.rhw / centre.rhw, 10.0f, 56.0f) *
+            (0.6f + 0.4f * flash);
+        const float turn = Hash(seed + 6) * 1.5708f + age * 0.9f;
+        const float cs = std::cos(turn);
+        const float sn = std::sin(turn);
+        float tint[4];
+        tint_for(0.35f + 0.5f * Hash(seed + 12 + round * 7U), tint);
+        emit(at, at.x, at.y, cs * size, sn * size, -sn * size, cs * size, brightness, flash, 1.0f, 0.5f, tint);
     }
 
     if (spark_count == 0) return;
-    g_remnant_states->Capture();
-    device->SetVertexShader(nullptr);
-    device->SetFVF(kRemnantFvf);
-    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-    device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
-    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
-    device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-    device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-    device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-    device->SetRenderState(D3DRS_FOGENABLE, FALSE);
-    device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-    device->SetRenderState(D3DRS_DEPTHBIAS, 0);
-    device->SetPixelShader(g_spark_shader);
-    device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, spark_count / 3, sparks, sizeof(RemnantVertex));
-    g_remnant_states->Apply();
+    if (g_defer_sparks.load())
+    {
+        // The weather pass paints settled snow / wet ground over the world
+        // after this, sparkles included: it draws these right after that.
+        if (g_deferred_sparks.size() > 64 * 6 * 64) g_deferred_sparks.clear();  // the pass stopped running
+        g_deferred_sparks.insert(g_deferred_sparks.end(), sparks, sparks + spark_count);
+        return;
+    }
+    DrawSparks(device, sparks, spark_count);
 }
 
 // ObjectLoopCall: once per world frame, before the objects update, so the pick
@@ -930,4 +1055,18 @@ bool Install(LogFunction log)
     LogLine(L"installed");
     return true;
 }
+
+void DeferSparks(bool defer)
+{
+    g_defer_sparks.store(defer);
+}
+
+void DrawDeferredSparks(IDirect3DDevice9* device)
+{
+    if (g_deferred_sparks.empty()) return;
+    if (g_spark_shader != nullptr && g_remnant_states != nullptr)
+        DrawSparks(device, g_deferred_sparks.data(), static_cast<int>(g_deferred_sparks.size()));
+    g_deferred_sparks.clear();
+}
+
 }  // namespace btmod::monster_corpse
