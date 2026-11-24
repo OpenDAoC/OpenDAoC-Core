@@ -2335,9 +2335,9 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
         (0.6f + 0.8f * std::min(1.0f, f.fog_density));
     if (strength <= 0.01f || !PrepareShafts(device, target, bake ? 8U : (f.snow > 0.75f ? 4U : 2U))) return 0.0f;
     DeviceState& state = g_device_state;
-    // How much light the rays add: 30% less than the first version (0.4, cap
-    // 0.5), which blew out 70-95% of the sky round a midday or blizzard sun.
-    const float gain = std::min(0.35f, strength * 0.28f);
+    // How much light the rays add: half the first version (0.4, cap 0.5),
+    // which blew out 70-95% of the sky round a midday or blizzard sun.
+    const float gain = std::min(0.245f, strength * 0.196f);
     const ULONGLONG now = GetTickCount64();
     const Vec3 offset = view.eye - state.shaft_view.eye;
     // Reproject the blurred light between nearby views. The ground, haze,

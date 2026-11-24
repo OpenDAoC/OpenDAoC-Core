@@ -344,8 +344,10 @@ Toned down (2026-11-23) after players called the glare insane. Measured in West 
 luminance (0-255) in a box round the sun added by the shafts, and the share of that box clipped to white:
 clear sky, sun ~20 degrees up: +21.8 (82% clipped) before, +12.8 (0%) after; clear midday looking up: +22.5
 (100%) before, +8.0 (0%) after; full blizzard, sun ~20 degrees up: +34.2 (99% clipped, 14% of the frame)
-before, +27.6 (49%, 4% of the frame) after. Rays over dark trees lost ~20% (gain 0.4 -> 0.28, cap 0.5 -> 0.35);
-over bright sky they lose more, through the fade above. The mist and fog glows were measured too and
+before, +27.6 (49%, 4% of the frame) after (gain 0.4 -> 0.28, cap 0.5 -> 0.35). That was still too bright, so the gain was cut
+another 30% the same day (0.196, cap 0.245), about half the first version: the light the rays add scales
+with the gain (clear sky, sun ~20 degrees up: +12.8 -> +8.7, still 0% clipped). Over dark ground the rays
+are now ~45% dimmer than the first version; over bright sky they lose more, through the fade above. The mist and fog glows were measured too and
 are not the cause: with shafts off the box never clipped.
 
 Lightning bolts are drawn pulled in toward the eye (scaled to cover the same part of the screen),
