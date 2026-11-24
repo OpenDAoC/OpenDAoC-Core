@@ -3624,7 +3624,10 @@ void __cdecl BeforeUiScene()
         {
             std::uint32_t layered = 0, late = 0;
             d3d_queue::PlateRoutes(&layered, &late);
-            swprintf_s(counts, L"debug name plates: %u to the plate layers, %u after the weather pass", layered, late);
+            std::uint32_t reason = 0;
+            const std::uint32_t misses = d3d_queue::EffectMisses(&reason);
+            swprintf_s(counts, L"debug name plates: %u to the plate layers, %u after the weather pass; %u layer draws kept on the back buffer (reason %u)",
+                layered, late, misses, reason);
             LogLine(counts);
         }
         swprintf_s(counts, L"debug shafts: %d passes, sun on screen at %.2f %.2f, strength %.2f; wet %d passes at %.2f, snow cover %.2f", g_count_shafts.exchange(0), g_shaft_u, g_shaft_v, g_shaft_strength, g_count_wet.exchange(0), g_wet, g_snow_cover);

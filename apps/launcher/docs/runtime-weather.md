@@ -162,7 +162,11 @@ with the source factor zero (kept when it is the destination colour) and gathers
 snow and shafts, the weather draws scene x T, then + C, under the falling rain and snow. Effects are
 unfogged, as the game draws them. Blends outside that set (INVDESTCOLOR, a destination-colour
 destination factor) stay in place, under the weather. If the layers can't be used (size, multisampling)
-the effect draws in place. `/weatherfx effects off` turns it off. No measurable cost (one extra draw
+the effect draws in place. After each effect's two draws the recorded stream sets the game's own
+values of the six states they change back (EndEffectCopy); no device state block. (A state block made
+before a device Reset went stale after it: Capture failed, no draw reached the layers, and the copy's
+colour writes stayed off, so after a relog or zone change the world went black or dark.)
+`/weatherfx effects off` turns it off. No measurable cost (one extra draw
 per effect draw, two clears and two full-screen passes only on frames with effects; ~250-268 fps
 either way in a blizzard at 3440x1440). The wide normals are not used where
 a tap lands on a figure (the wall behind a character took a snow halo in its shape).

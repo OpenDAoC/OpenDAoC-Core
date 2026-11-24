@@ -105,6 +105,10 @@ std::uint32_t EffectsPending();
 void SetPlateLayers(IDirect3DSurface9* colour, IDirect3DSurface9* transmittance);
 std::uint32_t PlatesPending();
 std::uint32_t EffectCopies();
+// Effect and plate colour draws that could not go to their layer since the
+// last call (drawn as the game drew them), and the last reason (1 no layers,
+// 2 no render target, 3 size or multisampling, 4 SetRenderTarget failed).
+std::uint32_t EffectMisses(std::uint32_t* reason);
 // Diagnostics since the last call: draws and triangles given depth; name plate
 // draws marked, and plate-like draws left alone as not facing the camera.
 void BlendDepthStats(std::uint32_t* draws, std::uint32_t* triangles, std::uint32_t* plates, std::uint32_t* not_plates);

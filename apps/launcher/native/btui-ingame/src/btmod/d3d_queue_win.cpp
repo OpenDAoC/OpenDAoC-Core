@@ -185,10 +185,12 @@ bool IsStateTag(DWORD index)
         index == kEffectColourTag || index == kEffectEndTag || index == kEffectTransTag || index == kPlateColourTag;
 }
 
-// Device thread: the two layers, and what an effect's draws put aside.
+// The states an effect's two draws change, and their D3D defaults (for a
+// state the game never set). EndEffectCopy records the game's values back.
 constexpr D3DRENDERSTATETYPE kEffectStates[] = {D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_ALPHABLENDENABLE, D3DRS_COLORWRITEENABLE,
     D3DRS_ZWRITEENABLE, D3DRS_ZFUNC};
-IDirect3DStateBlock9* g_effect_block{};
+constexpr DWORD kEffectStateDefaults[] = {D3DBLEND_ONE, D3DBLEND_ZERO, FALSE, 0xFU, TRUE, D3DCMP_LESSEQUAL};
+// Device thread: the two layers, and what an effect's draws put aside.
 IDirect3DSurface9* g_effect_colour{};
 IDirect3DSurface9* g_effect_trans{};
 IDirect3DSurface9* g_plate_colour{};
@@ -201,6 +203,10 @@ bool g_effect_deferred{};
 bool g_effect_filtered{};  // the draw after the colour tag was filtered out
 std::uint32_t g_effect_pending{};
 std::atomic<std::uint32_t> g_effect_copies{};
+// Colour draws that stayed on the back buffer, and the last reason (1 no
+// layers, 2 no render target, 3 size or multisampling, 4 SetRenderTarget).
+std::atomic<std::uint32_t> g_effect_misses{};
+std::atomic<std::uint32_t> g_effect_miss_reason{};
 
 // Before the colour draw: onto the colour layer when it can take it (a
 // single-sampled back buffer of its size: the draw shares the world's depth),
@@ -209,22 +215,29 @@ void BeginEffectColour(IDirect3DDevice9* device, bool plate)
 {
     IDirect3DSurface9* const colour = plate ? g_plate_colour : g_effect_colour;
     g_effect_cur_trans = plate ? g_plate_trans : g_effect_trans;
-    if (g_effect_block == nullptr && SUCCEEDED(device->BeginStateBlock()))
-    {
-        for (const D3DRENDERSTATETYPE state : kEffectStates) device->SetRenderState(state, 0);
-        if (FAILED(device->EndStateBlock(&g_effect_block))) g_effect_block = nullptr;
-    }
     g_effect_deferred = false;
     g_effect_filtered = false;
-    if (g_effect_block == nullptr || FAILED(g_effect_block->Capture())) return;
-    if (colour == nullptr || g_effect_cur_trans == nullptr || FAILED(device->GetRenderTarget(0, &g_effect_back)) ||
-        g_effect_back == nullptr)
+    const auto miss = [](std::uint32_t reason) {
+        ++g_effect_misses;
+        g_effect_miss_reason = reason;
+    };
+    if (colour == nullptr || g_effect_cur_trans == nullptr)
+    {
+        miss(1);
         return;
+    }
+    if (FAILED(device->GetRenderTarget(0, &g_effect_back)) || g_effect_back == nullptr)
+    {
+        g_effect_back = nullptr;
+        miss(2);
+        return;
+    }
     D3DSURFACE_DESC back{}, layer{};
     g_effect_back->GetDesc(&back);
     colour->GetDesc(&layer);
-    g_effect_deferred = back.Width == layer.Width && back.Height == layer.Height && back.MultiSampleType == D3DMULTISAMPLE_NONE &&
-        SUCCEEDED(device->GetViewport(&g_effect_viewport)) && SUCCEEDED(device->SetRenderTarget(0, colour));
+    const bool fits = back.Width == layer.Width && back.Height == layer.Height && back.MultiSampleType == D3DMULTISAMPLE_NONE;
+    g_effect_deferred = fits && SUCCEEDED(device->GetViewport(&g_effect_viewport)) && SUCCEEDED(device->SetRenderTarget(0, colour));
+    if (!g_effect_deferred) miss(fits ? 4 : 3);
     if (g_effect_deferred)
     {
         device->SetViewport(&g_effect_viewport);
@@ -257,7 +270,6 @@ void EndEffect(IDirect3DDevice9* device)
         g_effect_back = nullptr;
     }
     g_effect_deferred = false;
-    if (g_effect_block != nullptr) g_effect_block->Apply();
 }
 
 // Water tags: SetClipPlane(kWaterTagBase | slot) runs the water handler at once
@@ -1534,6 +1546,19 @@ void EffectTransmittance(Device* device)
     EmitStateTag(device, kEffectTransTag);
 }
 
+// After the transmittance copy: back to the game's target, and the game's own
+// values of the states the two draws changed. (Left to the device thread, a
+// copy that stayed on the back buffer kept colour writes off: a black world.)
+void EndEffectCopy(Device* device)
+{
+    EmitStateTag(device, kEffectEndTag);
+    for (size_t i = 0; i < std::size(kEffectStates); ++i)
+    {
+        const std::uint32_t value = g_track_render[kEffectStates[i]];
+        RawSet(device, kEffectStates[i], value == kUnknown ? kEffectStateDefaults[i] : value);
+    }
+}
+
 void BeginPlateStencil(Device* device)
 {
     EmitStateTag(device, kSaveStencilTag);
@@ -1654,7 +1679,7 @@ HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT c
         copy[2] = type;
         copy[3] = start;
         copy[4] = count;
-        EmitStateTag(device, kEffectEndTag);
+        EndEffectCopy(device);
     }
     if (water) AfterWater(device, {type, 0, 0, 0, start, count, false});
     Publish();
@@ -1735,7 +1760,7 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
         auto* const again = Reserve(kDrawIndexedRaw, 32);
         std::memcpy(again, draw, sizeof(draw));
         again[0] = kDrawIndexedRaw | (32U << 8);  // never through the draw filter
-        EmitStateTag(device, kEffectEndTag);
+        EndEffectCopy(device);
     }
     if (mark) EndFigureMark(device);
     Publish();
@@ -2282,6 +2307,12 @@ std::uint32_t EffectsPending()
 std::uint32_t EffectCopies()
 {
     return g_effect_copies.exchange(0);
+}
+
+std::uint32_t EffectMisses(std::uint32_t* reason)
+{
+    *reason = g_effect_miss_reason.exchange(0);
+    return g_effect_misses.exchange(0);
 }
 
 void SetFigureMarks(bool on)
