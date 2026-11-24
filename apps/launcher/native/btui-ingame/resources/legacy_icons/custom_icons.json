@@ -326,41 +326,31 @@
     "spellId": 4301,
     "name": "Lesser Powerward",
     "icon": 4301,
-    "frame": "neutral",
-    "backing": "green",
-    "siPicture": 1000
+    "si164Picture": 985
   },
   {
     "spellId": 4305,
     "name": "Lesser Powerfield",
     "icon": 4305,
-    "frame": "green",
-    "backing": "green",
-    "siPicture": 1000
+    "si164Picture": 986
   },
   {
     "spellId": 4307,
     "name": "Powershield",
     "icon": 4307,
-    "frame": "blue",
-    "backing": "green",
-    "siPicture": 1000
+    "si164Picture": 987
   },
   {
     "spellId": 4308,
     "name": "Greater Powershield",
     "icon": 4308,
-    "frame": "yellow",
-    "backing": "green",
-    "siPicture": 1000
+    "si164Picture": 988
   },
   {
     "spellId": 11010,
     "name": "Grove's Aegis",
     "icon": 11010,
-    "frame": "red",
-    "backing": "green",
-    "siPicture": 1000
+    "si164Picture": 989
   },
   {
     "spellId": 4323,
@@ -373,73 +363,55 @@
     "spellId": 4932,
     "name": "Attack Unfading",
     "icon": 4932,
-    "frame": "neutral",
-    "backing": "green",
-    "siPicture": 835
+    "si164Picture": 836
   },
   {
     "spellId": 4933,
     "name": "Attack Perpetual",
     "icon": 4933,
-    "frame": "green",
-    "backing": "green",
-    "siPicture": 835
+    "si164Picture": 837
   },
   {
     "spellId": 4934,
     "name": "Attack Unceasing",
     "icon": 4934,
-    "frame": "blue",
-    "backing": "green",
-    "siPicture": 835
+    "si164Picture": 838
   },
   {
     "spellId": 4935,
     "name": "Attack Uninterrupted",
     "icon": 4935,
-    "frame": "yellow",
-    "backing": "green",
-    "siPicture": 835
+    "si164Picture": 839
   },
   {
     "spellId": 11232,
     "name": "Blightstrike",
     "icon": 11232,
-    "frame": "neutral",
-    "backing": "neutral",
-    "offensiveProc": true
+    "si164Picture": 2190
   },
   {
     "spellId": 11233,
     "name": "Banestrike",
     "icon": 11233,
-    "frame": "green",
-    "backing": "green",
-    "offensiveProc": true
+    "si164Picture": 2191
   },
   {
     "spellId": 11234,
     "name": "Rotstrike",
     "icon": 11234,
-    "frame": "blue",
-    "backing": "blue",
-    "offensiveProc": true
+    "si164Picture": 2192
   },
   {
     "spellId": 11235,
     "name": "Scourgestrike",
     "icon": 11235,
-    "frame": "yellow",
-    "backing": "yellow",
-    "offensiveProc": true
+    "si164Picture": 2193
   },
   {
     "spellId": 11236,
     "name": "Witherstrike",
     "icon": 11236,
-    "frame": "purple",
-    "backing": "purple",
-    "offensiveProc": true
+    "si164Picture": 2194
   },
   {
     "spellId": 22,
@@ -554,5 +526,407 @@
     "name": "Entrancing Harmony",
     "icon": 5395,
     "si164Picture": 2304
+  },
+  {
+    "spellId": 106,
+    "name": "Call Supreme Earth Elemental",
+    "icon": 106,
+    "si164Picture": 1034
+  },
+  {
+    "spellId": 1411,
+    "name": "Heaven's Commendation",
+    "icon": 1411,
+    "si164Picture": 801
+  },
+  {
+    "spellId": 1412,
+    "name": "Heaven's Benediction",
+    "icon": 1412,
+    "si164Picture": 802
+  },
+  {
+    "spellId": 1413,
+    "name": "Heaven's Blessing",
+    "icon": 1413,
+    "si164Picture": 803
+  },
+  {
+    "spellId": 1414,
+    "name": "Heaven's Approbation",
+    "icon": 1414,
+    "si164Picture": 804
+  },
+  {
+    "spellId": 1547,
+    "name": "Shield of Health",
+    "icon": 1547,
+    "si164Picture": 47
+  },
+  {
+    "spellId": 1548,
+    "name": "Guard of Health",
+    "icon": 1548,
+    "si164Picture": 48
+  },
+  {
+    "spellId": 1549,
+    "name": "Barrier of Health",
+    "icon": 1549,
+    "si164Picture": 49
+  },
+  {
+    "spellId": 1702,
+    "name": "Shield of Piety",
+    "icon": 1702,
+    "si164Picture": 340
+  },
+  {
+    "spellId": 1703,
+    "name": "Shield of Devotion",
+    "icon": 1703,
+    "si164Picture": 340
+  },
+  {
+    "spellId": 1704,
+    "name": "Shield of Grace",
+    "icon": 1704,
+    "si164Picture": 341
+  },
+  {
+    "spellId": 1706,
+    "name": "Shield of Zeal",
+    "icon": 1706,
+    "si164Picture": 342
+  },
+  {
+    "spellId": 1707,
+    "name": "Shield of Holiness",
+    "icon": 1707,
+    "si164Picture": 343
+  },
+  {
+    "spellId": 1708,
+    "name": "Shield of the Sanctified",
+    "icon": 1708,
+    "si164Picture": 344
+  },
+  {
+    "spellId": 1711,
+    "name": "Saint's Vigor",
+    "icon": 1711,
+    "si164Picture": 2160
+  },
+  {
+    "spellId": 1713,
+    "name": "Saint's Stamina",
+    "icon": 1713,
+    "si164Picture": 837
+  },
+  {
+    "spellId": 1714,
+    "name": "Saint's Persistence",
+    "icon": 1714,
+    "si164Picture": 838
+  },
+  {
+    "spellId": 1715,
+    "name": "Saint's Tenacity",
+    "icon": 1715,
+    "si164Picture": 839
+  },
+  {
+    "spellId": 3156,
+    "name": "Guardian's Barrier",
+    "icon": 3156,
+    "si164Picture": 13
+  },
+  {
+    "spellId": 3157,
+    "name": "Guardian's Lesser Protection",
+    "icon": 3157,
+    "si164Picture": 14
+  },
+  {
+    "spellId": 3186,
+    "name": "Intensify Health",
+    "icon": 3186,
+    "si164Picture": 28
+  },
+  {
+    "spellId": 3391,
+    "name": "Pacifying Glance",
+    "icon": 3391,
+    "si164Picture": 1232
+  },
+  {
+    "spellId": 4302,
+    "name": "Powerward",
+    "icon": 4302,
+    "si164Picture": 985
+  },
+  {
+    "spellId": 4303,
+    "name": "Lesser Powerbarrier",
+    "icon": 4303,
+    "si164Picture": 985
+  },
+  {
+    "spellId": 4306,
+    "name": "Powerfield",
+    "icon": 4306,
+    "si164Picture": 986
+  },
+  {
+    "spellId": 4309,
+    "name": "Greater Powerguard",
+    "icon": 4309,
+    "si164Picture": 988
+  },
+  {
+    "spellId": 4310,
+    "name": "Supreme Powerguard",
+    "icon": 4310,
+    "si164Picture": 989
+  },
+  {
+    "spellId": 4372,
+    "name": "Entropic Sickness",
+    "icon": 4372,
+    "si164Picture": 956
+  },
+  {
+    "spellId": 4373,
+    "name": "Entropic Illness",
+    "icon": 4373,
+    "si164Picture": 957
+  },
+  {
+    "spellId": 4374,
+    "name": "Entropic Disease",
+    "icon": 4374,
+    "si164Picture": 958
+  },
+  {
+    "spellId": 4375,
+    "name": "Entropic Pestilence",
+    "icon": 4375,
+    "si164Picture": 959
+  },
+  {
+    "spellId": 4931,
+    "name": "Attack Unending",
+    "icon": 4931,
+    "si164Picture": 2160
+  },
+  {
+    "spellId": 4961,
+    "name": "Tones of Health",
+    "icon": 4961,
+    "si164Picture": 846
+  },
+  {
+    "spellId": 4962,
+    "name": "Notes of Health",
+    "icon": 4962,
+    "si164Picture": 847
+  },
+  {
+    "spellId": 4963,
+    "name": "Tunes of Health",
+    "icon": 4963,
+    "si164Picture": 848
+  },
+  {
+    "spellId": 4964,
+    "name": "Chimes of Health",
+    "icon": 4964,
+    "si164Picture": 849
+  },
+  {
+    "spellId": 4971,
+    "name": "Chant of Healing",
+    "icon": 4971,
+    "si164Picture": 1370
+  },
+  {
+    "spellId": 4972,
+    "name": "Song of Healing",
+    "icon": 4972,
+    "si164Picture": 1371
+  },
+  {
+    "spellId": 4973,
+    "name": "Psalm of Healing",
+    "icon": 4973,
+    "si164Picture": 1372
+  },
+  {
+    "spellId": 4974,
+    "name": "Hymn of Healing",
+    "icon": 4974,
+    "si164Picture": 1373
+  },
+  {
+    "spellId": 4975,
+    "name": "Euphony of Healing",
+    "icon": 4975,
+    "si164Picture": 1374
+  },
+  {
+    "spellId": 11002,
+    "name": "Grove's Buffer",
+    "icon": 11002,
+    "si164Picture": 985
+  },
+  {
+    "spellId": 11004,
+    "name": "Grove's Guard",
+    "icon": 11004,
+    "si164Picture": 985
+  },
+  {
+    "spellId": 11005,
+    "name": "Grove's Shield",
+    "icon": 11005,
+    "si164Picture": 986
+  },
+  {
+    "spellId": 11006,
+    "name": "Grove's Refuge",
+    "icon": 11006,
+    "si164Picture": 986
+  },
+  {
+    "spellId": 11007,
+    "name": "Grove's Armor",
+    "icon": 11007,
+    "si164Picture": 987
+  },
+  {
+    "spellId": 11008,
+    "name": "Grove's Ward",
+    "icon": 11008,
+    "si164Picture": 988
+  },
+  {
+    "spellId": 11009,
+    "name": "Grove's Sanctuary",
+    "icon": 11009,
+    "si164Picture": 989
+  },
+  {
+    "spellId": 11310,
+    "name": "Spreading Vines",
+    "icon": 11310,
+    "si164Picture": 870
+  },
+  {
+    "spellId": 11311,
+    "name": "Ripening Vines",
+    "icon": 11311,
+    "si164Picture": 871
+  },
+  {
+    "spellId": 11312,
+    "name": "Expanding Vines",
+    "icon": 11312,
+    "si164Picture": 871
+  },
+  {
+    "spellId": 11313,
+    "name": "Branching Vines",
+    "icon": 11313,
+    "si164Picture": 872
+  },
+  {
+    "spellId": 11314,
+    "name": "Growing Vines",
+    "icon": 11314,
+    "si164Picture": 873
+  },
+  {
+    "spellId": 11315,
+    "name": "Shooting Vines",
+    "icon": 11315,
+    "si164Picture": 874
+  },
+  {
+    "spellId": 11316,
+    "name": "Rampant Vines",
+    "icon": 11316,
+    "si164Picture": 874
+  },
+  {
+    "spellId": 11523,
+    "name": "Protecting Spirit",
+    "icon": 11523,
+    "si164Picture": 1268
+  },
+  {
+    "spellId": 11524,
+    "name": "Guardian Spirit",
+    "icon": 11524,
+    "si164Picture": 1269
+  },
+  {
+    "spellId": 11611,
+    "name": "Essence of the Tree",
+    "icon": 11611,
+    "si164Picture": 2107
+  },
+  {
+    "spellId": 11612,
+    "name": "Essence of the Grove",
+    "icon": 11612,
+    "si164Picture": 2108
+  },
+  {
+    "spellId": 11613,
+    "name": "Essence of the Forest",
+    "icon": 11613,
+    "si164Picture": 2109
+  },
+  {
+    "spellId": 15154,
+    "name": "Contained Illness",
+    "icon": 15154,
+    "si164Picture": 942
+  },
+  {
+    "spellId": 15155,
+    "name": "Contained Disease",
+    "icon": 15155,
+    "si164Picture": 943
+  },
+  {
+    "spellId": 15156,
+    "name": "Contained Pestilence",
+    "icon": 15156,
+    "si164Picture": 944
+  },
+  {
+    "spellId": 15157,
+    "name": "Contained Sickness",
+    "icon": 15157,
+    "si164Picture": 941
+  },
+  {
+    "spellId": 15189,
+    "name": "Grove Protection",
+    "icon": 15189,
+    "si164Picture": 985
+  },
+  {
+    "spellId": 15250,
+    "name": "Weak Subsistence Buff",
+    "icon": 15250,
+    "si164Picture": 1576
+  },
+  {
+    "spellId": 15251,
+    "name": "Subsistence Buff",
+    "icon": 15251,
+    "si164Picture": 1577
   }
 ]
