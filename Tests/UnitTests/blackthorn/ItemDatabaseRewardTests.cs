@@ -108,6 +108,26 @@ public sealed class ItemDatabaseRewardTests
     }
 
     [Fact]
+    public void DugSpeciesRevealsItsOwnDropsWhileTheTomeRevealsTheWholeZone()
+    {
+        var sword = new ItemDatabaseItem(Template("sword"));
+        sword.MobsThatDrop.Add(new() { Name = "black wolf", ZoneID = 1, ZoneName = "Malmohus" });
+        sword.MobsThatDrop.Add(new() { Name = "frost giant", ZoneID = 1, ZoneName = "Malmohus" });
+        sword.MobsThatDrop.Add(new() { Name = "snow troll", ZoneID = 2, ZoneName = "Jamtland" });
+        var dug = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Black Wolf" };
+
+        Assert.False(sword.IsUnlocked(new HashSet<ushort>(), new HashSet<string>()));
+        Assert.True(sword.IsUnlocked(new HashSet<ushort>(), dug));
+
+        var byDig = new AppInventoryItem(sword, new HashSet<ushort>(), dug);
+        Assert.False(byDig.locked);
+        Assert.Equal(["black wolf"], byDig.MobsThatDrop.Select(m => m.Name));
+
+        var byTome = new AppInventoryItem(sword, new HashSet<ushort> { 1 }, dug);
+        Assert.Equal(["black wolf", "frost giant"], byTome.MobsThatDrop.Select(m => m.Name));
+    }
+
+    [Fact]
     public void RewardHasNoTomeRequirementWhileMonsterOnlyItemsRemainLocked()
     {
         var reward = new ItemDatabaseItem(Template()) { QuestRewards = [new("epic", "Epic Reward Quest")] };

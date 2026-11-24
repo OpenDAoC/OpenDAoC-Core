@@ -56,6 +56,8 @@ namespace DOL.GS
 
                 eRealm effectiveRealm = GetEffectiveRealm(searchDto, Player);
                 HashSet<ushort> unlockedZoneIds = GetUnlockedZoneIdsForSearch(accountName: resolvedAccountName);
+                // Dug bestiary species are per character, so only an online character adds them.
+                HashSet<string> discoveredSpecies = ExplorationProgressService.GetDiscoveredSpecies(player: Player);
 
                 MarketSearch.SearchData searchData = new MarketSearch.SearchData
                 {
@@ -163,7 +165,7 @@ namespace DOL.GS
 
            
                 var appItems = result
-                    .Select(item => Player != null ? new AppInventoryItem(template: item, unlockedZoneIds: unlockedZoneIds) : new AppInventoryItem(item))
+                    .Select(item => Player != null ? new AppInventoryItem(template: item, unlockedZoneIds: unlockedZoneIds, discoveredSpecies: discoveredSpecies) : new AppInventoryItem(item))
                     .ToList();
 
                 if (Player != null)

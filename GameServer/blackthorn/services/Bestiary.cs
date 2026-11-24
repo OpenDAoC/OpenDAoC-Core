@@ -48,7 +48,7 @@ namespace DOL.GS.Services
         }
 
         /// <summary>
-        /// Adds this species to the player's bestiary and tells them. False when it was already there.
+        /// Adds this species to the player's bestiary. False when it was already there.
         /// </summary>
         public static bool Discover(GamePlayer player, string speciesName)
         {
@@ -56,11 +56,8 @@ namespace DOL.GS.Services
                 return false;
 
             var entry = GetOrAddSpecies(speciesName.Trim());
-            if (entry == null || !Discover(player.DBCharacter, entry.Id))
-                return false;
-
-            player.Out.SendMessage($"Bestiary discovery: {entry.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            return true;
+            // The caller tells the player (see BestiaryDiscoveryFeedback).
+            return entry != null && Discover(player.DBCharacter, entry.Id);
         }
 
         private static DbBestiarySpecies GetOrAddSpecies(string name)

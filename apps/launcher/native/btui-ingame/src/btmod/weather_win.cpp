@@ -12,6 +12,7 @@
 #include "btmod/chat.h"
 #include "btmod/d3d_queue.h"
 #include "btmod/game1127_symbols.generated.h"
+#include "btmod/monster_corpse.h"
 #include "btmod/patch.h"
 #include "btmod/water.h"
 
@@ -3242,6 +3243,8 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         d3d_queue::SetEffectLayers(nullptr, nullptr);
         state.effects.armed_pass = ~0U;
     }
+    // Monster bodies' sparkles, held back while the ground was painted.
+    monster_corpse::DrawDeferredSparks(device);
     DrawBolt(device, f, view, far_plane, pixel_scale);
     MarkGpu(kMarkBolt);
     if (!g_settings.gpu_particles || !DrawRainGpu(device, f, view, pixel_scale)) DrawRain(device, f, view, pixel_scale);
@@ -3699,6 +3702,7 @@ void __cdecl BeforeUiScene()
         d3d_queue::SetFigureMarks(false);
         d3d_queue::SetPlateMarks(false);
         d3d_queue::SetEffectMarks(false);
+        monster_corpse::DeferSparks(false);
         return;
     }
     D3DMATRIX view{}, projection{};
@@ -3844,6 +3848,7 @@ void __cdecl BeforeUiScene()
     d3d_queue::SetBlendDepth(f.fog_density > 0.005f && s.blend_depth);
     const bool ground = s.wet * g_wet > 0.01f || s.cover * g_snow_cover > 0.01f;
     d3d_queue::SetFigureMarks(s.figures && ground);
+    monster_corpse::DeferSparks(ground);
     // Name plates are laid over everything the pass draws (fog, snow, falling
     // rain and snow), so marked whenever it draws at all.
     f.plates = s.figures;

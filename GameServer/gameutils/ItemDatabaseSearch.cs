@@ -303,7 +303,8 @@ namespace DOL.GS
             if (search.unlockedItems)
             {
                 HashSet<ushort> unlockedZoneIds = ExplorationProgressService.GetUnlockedZoneTomeIds(player: player);
-                candidates = candidates.Where(item => item.IsUnlocked(unlockedZoneIds));
+                HashSet<string> discoveredSpecies = ExplorationProgressService.GetDiscoveredSpecies(player: player);
+                candidates = candidates.Where(item => item.IsUnlocked(unlockedZoneIds, discoveredSpecies));
             }
             return candidates;
         }

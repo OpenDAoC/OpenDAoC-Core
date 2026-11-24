@@ -458,8 +458,8 @@ namespace DOL.GS
         }
         public IReadOnlyList<ItemQuestRewardSource> QuestRewards { get; set; } = Array.Empty<ItemQuestRewardSource>();
         public bool HasKnownSource => MobsThatDrop.Count > 0 || QuestRewards.Count > 0;
-        public bool IsUnlocked(IReadOnlySet<ushort> unlockedZoneIds) => QuestRewards.Count > 0 ||
-            ExplorationProgressService.HasUnlockedDrop(MobsThatDrop, unlockedZoneIds);
+        public bool IsUnlocked(IReadOnlySet<ushort> unlockedZoneIds, IReadOnlySet<string> discoveredSpecies = null) =>
+            QuestRewards.Count > 0 || ExplorationProgressService.HasUnlockedDrop(MobsThatDrop, unlockedZoneIds, discoveredSpecies);
         public string ProcType { get; set; }
         public string ChargeType { get; set; }
     }

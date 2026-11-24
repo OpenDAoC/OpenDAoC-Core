@@ -1249,10 +1249,11 @@ namespace DOL.GS.API
         {
             AppInventoryItemDtoCache.ApplyTemplate(this, template);
         }
-        public AppInventoryItem(ItemDatabaseItem template, IReadOnlySet<ushort> unlockedZoneIds) : this((DbItemTemplate)template)
+        public AppInventoryItem(ItemDatabaseItem template, IReadOnlySet<ushort> unlockedZoneIds,
+            IReadOnlySet<string> discoveredSpecies = null) : this((DbItemTemplate)template)
         {
             List<MobThatDropItem> drops = template.MobsThatDrop ?? new List<MobThatDropItem>();
-            if (!template.IsUnlocked(unlockedZoneIds))
+            if (!template.IsUnlocked(unlockedZoneIds, discoveredSpecies))
             {
                 if (drops.Count == 0)
                 {
@@ -1293,10 +1294,13 @@ namespace DOL.GS.API
                 this.chargeValue = 0;
             } else
             {
+                // Only list the monsters the player knows: every monster of a zone whose tome they hold,
+                // and elsewhere only the species they dug up themselves.
                 MobsThatDrop = new List<MobThatDropItem>(drops.Count);
                 foreach (MobThatDropItem drop in drops)
                 {
-                    MobsThatDrop.Add(new MobThatDropItem(drop));
+                    if (ExplorationProgressService.IsKnownDrop(drop, unlockedZoneIds, discoveredSpecies))
+                        MobsThatDrop.Add(new MobThatDropItem(drop));
                 }
 
                 QuestRewards = template.QuestRewards;

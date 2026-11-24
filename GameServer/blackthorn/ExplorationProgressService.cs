@@ -127,16 +127,21 @@ namespace DOL.GS
             return zoneIds;
         }
 
-        public static bool HasUnlockedDrop(IReadOnlyList<MobThatDropItem> drops, IReadOnlySet<ushort> unlockedZoneIds)
+        /// <summary>
+        /// Whether any of these monster sources is known to the player: its zone's tome (which reveals every
+        /// drop of that zone) or its species dug up for the bestiary (which reveals that monster's drops only).
+        /// </summary>
+        public static bool HasUnlockedDrop(IReadOnlyList<MobThatDropItem> drops, IReadOnlySet<ushort> unlockedZoneIds,
+            IReadOnlySet<string> discoveredSpecies = null)
         {
-            if (drops == null || unlockedZoneIds == null || unlockedZoneIds.Count == 0)
+            if (drops == null)
             {
                 return false;
             }
 
             for (int i = 0; i < drops.Count; i++)
             {
-                if (unlockedZoneIds.Contains(drops[i].ZoneID))
+                if (IsKnownDrop(drops[i], unlockedZoneIds, discoveredSpecies))
                 {
                     return true;
                 }
@@ -144,6 +149,18 @@ namespace DOL.GS
 
             return false;
         }
+
+        public static bool IsKnownDrop(MobThatDropItem drop, IReadOnlySet<ushort> unlockedZoneIds, IReadOnlySet<string> discoveredSpecies) =>
+            drop != null
+            && ((unlockedZoneIds != null && unlockedZoneIds.Contains(drop.ZoneID))
+                || (discoveredSpecies != null && drop.Name != null && discoveredSpecies.Contains(drop.Name.Trim())));
+
+        /// <summary>The species this character has dug up, for item database unlocks.</summary>
+        public static HashSet<string> GetDiscoveredSpecies(GamePlayer player) =>
+            DOL.GS.Services.Bestiary.CanDiscover(player)
+                ? new HashSet<string>(DOL.GS.Services.Bestiary.GetDiscoveries(player.DBCharacter), StringComparer.OrdinalIgnoreCase)
+                : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         public static string GetNamedKillKey(ushort zoneId, string name) => string.IsNullOrWhiteSpace(name) ? null : $"namedkill_{zoneId}_{name.Trim().ToLowerInvariant()}";
 
         public static bool HasExplored(BTPlayer player, string key)

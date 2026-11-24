@@ -1391,7 +1391,10 @@ namespace DOL.GS
                 tomeUnlocked = unlocked,
                 namedMarkers = unlocked ? BTUIMapMarkerService.GetZoneNamedMarkers(zoneId) : null,
                 missingNamedAreas = missingNamedAreas,
-                bestiary = unlocked ? ZoneBestiary.ForZone(zoneId) : null,
+                // The tome reveals the whole zone; without it the bestiary lists the species this character dug up.
+                bestiary = unlocked
+                    ? ZoneBestiary.ForZone(zoneId)
+                    : ZoneBestiary.ForZone(zoneId).Where(entry => DOL.GS.Services.Bestiary.HasDiscovered(player, entry.name)).ToList(),
                 tome = tomeStatus
             });
         }
