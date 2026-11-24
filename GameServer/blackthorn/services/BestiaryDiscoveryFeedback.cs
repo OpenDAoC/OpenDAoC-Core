@@ -1,34 +1,34 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.GS.API.Realtime;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Services
 {
     /// <summary>
-    /// The moment a species goes into a character's bestiary (digging its body, see /dig): an effect
-    /// on the body and the digger, a sound, a screen-centre line, and what the discovery reveals
-    /// (where it lives, its drops now open in /items, how much of the zone's bestiary is found).
+    /// The moment a species goes into a character's bestiary (digging its body, see /dig): kept quiet on
+    /// purpose, no spell effects. A sound, one line of floating text (or a screen-centre line without the
+    /// launcher), and in chat what the discovery reveals (where it lives, its drops now open in /items, how
+    /// much of the zone's bestiary is found).
     /// </summary>
     public static class BestiaryDiscoveryFeedback
     {
-        /// <summary>Spell effect on the body, seen by the digger only (the body is theirs alone).</summary>
-        public const ushort BodyEffect = 10800;   // "Pot of Gold": gold bursting up out of the ground
-        /// <summary>Spell effect on the digger, seen by everyone around.</summary>
-        public const ushort DiggerEffect = 2424;  // "White/Gold Glow"
         private const int MaxNamedDrops = 4;
 
         public static void Celebrate(GamePlayer player, GameObject body)
         {
             string species = body.Name;
+            string headline = $"New bestiary entry: {species}";
 
-            if (body.ObjectState == GameObject.eObjectState.Active)
-                player.Out.SendSpellEffectAnimation(body, body, BodyEffect, 0, false, 1);
-            foreach (GamePlayer viewer in player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                viewer.Out.SendSpellEffectAnimation(player, player, DiggerEffect, 0, false, 1);
             player.Out.SendPlaySound(eSoundType.Craft, 0x04);
 
-            player.Out.SendMessage($"New bestiary entry: {species}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            if (player is BTPlayer launcherPlayer &&
+                LauncherHubConnectionStore.HasConnectionsForAccount(player.Client?.Account?.Name))
+                launcherPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.QuestStepProgress, stepDisplayText: headline);
+            else
+                player.Out.SendMessage(headline + "!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+
             foreach (string line in DescribeDiscovery(player, species, player.CurrentZone))
                 player.Out.SendMessage(line, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
@@ -38,7 +38,7 @@ namespace DOL.GS.Services
 
         internal static List<string> DescribeDiscovery(GamePlayer player, string species, Zone zone)
         {
-            var lines = new List<string> { $"Bestiary discovery: {species}" };
+            var lines = new List<string> { $"Bestiary updated: {species} added to your bestiary and item database." };
             var homes = ZoneBestiary.ForSpecies(species).ToList();
 
             var zoneNames = homes

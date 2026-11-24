@@ -65,6 +65,7 @@ struct Kept
     int index{};
     DWORD until{};  // GetTickCount when the server's time is up
     bool ending{};  // past its time: the timer runs down the stock way
+    DWORD shown{};  // GetTickCount when it was kept (its sparkles play once from then)
 };
 
 // A body that arrived before its NPC had a figure (zone still loading, gear
@@ -178,7 +179,7 @@ void LayDown(int index, std::uint16_t id, DWORD until)
         return;
     }
     SetField<std::uint32_t>(corpse, kServerId, id);
-    g_kept[id] = Kept{index, until, false};
+    g_kept[id] = Kept{index, until, false, GetTickCount()};
     LogLine(L"  kept id " + std::to_wstring(id) + L" as a corpse in slot " + std::to_wstring(index));
 }
 
@@ -247,7 +248,7 @@ void __cdecl OnRemoveObject(const unsigned char* payload, unsigned length)
             const Adopt taken = adopt->second;
             g_adopt.erase(adopt);
             SetField<std::uint32_t>(corpse, kServerId, taken.body);
-            g_kept[taken.body] = Kept{index, taken.until, false};
+            g_kept[taken.body] = Kept{index, taken.until, false, GetTickCount()};
             LogLine(L"  its own corpse is body " + std::to_wstring(taken.body) + L" in slot " + std::to_wstring(index));
             return;
         }
@@ -599,27 +600,34 @@ void UpdateCursor()
     last_why = why;
 }
 
-// --- Remnant: a silvery-gold circle and sparkles at a kept body ----------------------------------------------
+// --- Remnant: a short burst of silvery-gold sparkles at a kept body ----------------------------------------------
 
-// Figures (object +0x1764) of the bodies that glow: kept and not past their
-// time. Rebuilt on the game thread each world frame, read by the D3D worker's
-// figure draw hooks on the same thread.
+// Figures (object +0x1764) of the bodies that sparkle: kept, not past their
+// time and within kBurstMs of being kept (the burst plays once, then the body
+// lies plain). Rebuilt on the game thread each world frame, read by the D3D
+// worker's figure draw hooks on the same thread.
 constexpr int kMaxGlowFigures = 0x5DC;  // d3d_queue's figure table size
+constexpr DWORD kBurstMs = 2600;
 bool g_glow_figures[kMaxGlowFigures]{};
+DWORD g_glow_shown[kMaxGlowFigures]{};
 std::atomic<int> g_view_width{0};
 std::atomic<int> g_view_height{0};
 
 void RefreshGlowFigures()
 {
     std::fill(std::begin(g_glow_figures), std::end(g_glow_figures), false);
+    const DWORD now = GetTickCount();
     for (const auto& [id, kept] : g_kept)
     {
-        if (kept.ending) continue;
+        if (kept.ending || now - kept.shown >= kBurstMs) continue;
         const std::uintptr_t object = ObjectAt(kept.index);
         const int figure = Field<std::int16_t>(object, kFigure);
         if (figure > 0 && figure < kMaxGlowFigures && Field<std::uint16_t>(object, kKind) == kKindCorpse &&
             Field<std::uint32_t>(object, kServerId) == id)
+        {
             g_glow_figures[figure] = true;
+            g_glow_shown[figure] = kept.shown;
+        }
     }
     g_view_width.store(ReadOr<int>(game::Address(sym::WindowWidth.va), 0));
     g_view_height.store(ReadOr<int>(game::Address(sym::WindowHeight.va), 0));
@@ -636,7 +644,6 @@ bool IsGlowFigure(int figure)
 IDirect3DPixelShader9* g_spark_shader{};
 IDirect3DStateBlock9* g_remnant_states{};
 bool g_remnant_failed{};
-LARGE_INTEGER g_remnant_clock{};
 
 // Remnant light (uv -1..1 over the quad). TEXCOORD1: x = brightness,
 // y = twinkle, z = kind (0 a mote with a trail, 1 a star glint), w = the
@@ -742,7 +749,6 @@ bool PrepareRemnant(IDirect3DDevice9* device)
         if (FAILED(device->EndStateBlock(&g_remnant_states))) g_remnant_states = nullptr;
         if (g_remnant_states == nullptr) return false;
     }
-    if (g_remnant_clock.QuadPart == 0) QueryPerformanceFrequency(&g_remnant_clock);
     return true;
 }
 
@@ -806,14 +812,12 @@ void DrawSparks(IDirect3DDevice9* device, const RemnantVertex* sparks, int count
     g_remnant_states->Apply();
 }
 
-// Per figure (device thread): the frame it was last drawn in, and when its
-// remnant first showed (it grows in).
+// Per figure (device thread): the frame it was last drawn in.
 std::uint32_t g_remnant_frame[kMaxGlowFigures]{};
-double g_remnant_since[kMaxGlowFigures]{};
-double g_remnant_last[kMaxGlowFigures]{};
 
-// Before the first solid draw of a kept body each frame: silvery-gold sparkles
-// rising from it, spread to the monster's size.
+// Before the first solid draw of a kept body each frame, for its first couple
+// of seconds: silvery-gold sparkles drift up from it once, spread to the
+// monster's size, then it lies plain.
 void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight)
 {
     const int figure = highlight.figure;
@@ -823,13 +827,11 @@ void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight
     const int height = g_view_height.load();
     if (width <= 0 || height <= 0 || !PrepareRemnant(device)) return;
 
-    LARGE_INTEGER now{};
-    QueryPerformanceCounter(&now);
-    const double seconds = static_cast<double>(now.QuadPart) / static_cast<double>(g_remnant_clock.QuadPart);
-    if (seconds - g_remnant_last[figure] > 1.0) g_remnant_since[figure] = seconds;  // newly in sight: grow in
-    g_remnant_last[figure] = seconds;
-    const float grow = std::clamp(static_cast<float>(seconds - g_remnant_since[figure]) / 0.8f, 0.0f, 1.0f);
-    const float t = static_cast<float>(std::fmod(seconds, 3600.0));
+    // Seconds since the body was kept; the whole burst fits in kBurstMs.
+    const float t = static_cast<float>(GetTickCount() - g_glow_shown[figure]) / 1000.0f;
+    const float burst = static_cast<float>(kBurstMs) / 1000.0f;
+    if (t < 0.0f || t >= burst) return;
+    const float grow = std::clamp(t / 0.5f, 0.0f, 1.0f);
 
     // The bound radius is the standing figure's (about half its height): a
     // little wider than that covers the body lying down.
@@ -848,12 +850,13 @@ void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight
         ? std::max(std::hypot(side_x.x - centre.x, side_x.y - centre.y), std::hypot(side_y.x - centre.x, side_y.y - centre.y)) / radius
         : 0.0f;
 
-    // Each light is deterministic from its index and the time.
-    // Motes: rise from over the body on a slow spiral, drawing in a little as
-    // they go, with a trail behind them along their motion on screen.
-    // Glints: now and then a larger star flashes and turns over the body.
-    constexpr int kMotes = 48;
-    constexpr int kGlints = 5;
+    // Each light is deterministic from its index. They start one after another
+    // over the first second and each plays once.
+    // Motes: drift up from over the body on a slow spiral, drawing in a little
+    // as they go, with a short trail behind them along their motion on screen.
+    // Glints: a few larger stars flash softly over the body.
+    constexpr int kMotes = 28;
+    constexpr int kGlints = 3;
     RemnantVertex sparks[(kMotes + kGlints) * 6];
     int spark_count = 0;
     const float lift = std::max(radius, 60.0f);
@@ -889,28 +892,28 @@ void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight
     for (int n = 0; n < kMotes && per_unit > 0.0f; ++n)
     {
         const std::uint32_t seed = static_cast<std::uint32_t>(figure) * 7919U + static_cast<std::uint32_t>(n) * 104729U;
-        const float life = 2.2f + 1.6f * Hash(seed + 1);
-        const float phase = t + Hash(seed + 2) * life;
-        const float age = std::fmod(phase, life) / life;  // 0..1
-        const std::uint32_t round = static_cast<std::uint32_t>(phase / life);
-        const float a0 = 6.2831853f * Hash(seed + 3 + round * 31U);
-        const float spread = std::sqrt(Hash(seed + 4 + round * 37U)) * 0.6f * radius + 4.0f;
-        const float spin = (Hash(seed + 10) < 0.5f ? -1.0f : 1.0f) * (1.0f + Hash(seed + 11));
-        const float climb = (0.5f + 0.5f * Hash(seed + 5)) * lift * 1.3f;
+        const float delay = 0.9f * Hash(seed + 2);
+        const float life = std::min(1.3f + 0.4f * Hash(seed + 1), burst - delay);
+        const float age = (t - delay) / life;  // 0..1
+        if (age <= 0.0f || age >= 1.0f) continue;
+        const float a0 = 6.2831853f * Hash(seed + 3);
+        const float spread = std::sqrt(Hash(seed + 4)) * 0.6f * radius + 4.0f;
+        const float spin = (Hash(seed + 10) < 0.5f ? -1.0f : 1.0f) * (0.4f + 0.4f * Hash(seed + 11));
+        const float climb = (0.5f + 0.5f * Hash(seed + 5)) * lift * 0.7f;
         auto place = [&](float g, RemnantVertex* out) {
             const float angle = a0 + spin * g;
-            const float r = spread * (1.0f - 0.4f * g);
-            const float rise = std::pow(g, 0.85f) * climb;
+            const float r = spread * (1.0f - 0.3f * g);
+            const float rise = std::pow(g, 0.8f) * climb;
             return ToScreen(vp, px + std::cos(angle) * r, py + std::sin(angle) * r, ground - 6.0f - rise, width, height, out);
         };
         RemnantVertex at{}, before{};
         if (!place(age, &at)) continue;
-        const bool moved = place(std::max(0.0f, age - 0.16f), &before);
-        const float fade = std::pow(std::sin(3.14159265f * age), 1.3f);
-        const float twinkle = 0.55f + 0.45f * std::sin(t * (7.0f + 5.0f * Hash(seed + 7)) + Hash(seed + 8) * 20.0f);
-        const float brightness = fade * (0.4f + 0.6f * twinkle) * grow * 1.7f;
+        const bool moved = place(std::max(0.0f, age - 0.12f), &before);
+        const float fade = std::pow(std::sin(3.14159265f * age), 1.5f);
+        const float twinkle = 0.7f + 0.3f * std::sin(t * (3.0f + 2.0f * Hash(seed + 7)) + Hash(seed + 8) * 20.0f);
+        const float brightness = fade * twinkle * grow * 0.75f;
         if (brightness < 0.02f) continue;
-        const float size = std::clamp((4.5f + 4.0f * Hash(seed + 9)) * per_unit * at.rhw / centre.rhw, 3.5f, 22.0f);
+        const float size = std::clamp((4.0f + 3.5f * Hash(seed + 9)) * per_unit * at.rhw / centre.rhw, 3.0f, 18.0f);
         // Along the motion on screen (straight up if it barely moved).
         float dx = moved ? at.x - before.x : 0.0f;
         float dy = moved ? at.y - before.y : -1.0f;
@@ -926,7 +929,7 @@ void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight
             dx /= length;
             dy /= length;
         }
-        const float trail = std::min(length * 2.2f, size * 6.0f);
+        const float trail = std::min(length * 1.6f, size * 4.0f);
         const float half = size + trail * 0.5f;
         float tint[4];
         tint_for(Hash(seed + 12), tint);
@@ -937,26 +940,26 @@ void RemnantDraw(IDirect3DDevice9* device, const d3d_queue::Highlight& highlight
     for (int n = 0; n < kGlints && per_unit > 0.0f; ++n)
     {
         const std::uint32_t seed = static_cast<std::uint32_t>(figure) * 6271U + static_cast<std::uint32_t>(n) * 15485863U + 77U;
-        const float life = 2.6f + 2.2f * Hash(seed + 1);
-        const float phase = t + Hash(seed + 2) * life;
-        const float age = std::fmod(phase, life) / life;
-        const std::uint32_t round = static_cast<std::uint32_t>(phase / life);
-        const float angle = 6.2831853f * Hash(seed + 3 + round * 31U);
-        const float spread = std::sqrt(Hash(seed + 4 + round * 37U)) * 0.55f * radius;
-        const float up = (0.1f + 0.6f * Hash(seed + 5 + round * 41U)) * lift;
+        const float delay = 0.2f + 0.9f * Hash(seed + 2);
+        const float life = 1.0f + 0.4f * Hash(seed + 1);
+        const float age = (t - delay) / life;
+        if (age <= 0.0f || age >= 1.0f) continue;
+        const float angle = 6.2831853f * Hash(seed + 3);
+        const float spread = std::sqrt(Hash(seed + 4)) * 0.55f * radius;
+        const float up = (0.1f + 0.5f * Hash(seed + 5)) * lift;
         RemnantVertex at{};
         if (!ToScreen(vp, px + std::cos(angle) * spread, py + std::sin(angle) * spread, ground - 8.0f - up, width, height, &at))
             continue;
-        const float flash = std::pow(std::sin(3.14159265f * age), 8.0f);  // brief
-        const float brightness = flash * grow * 1.5f;
+        const float flash = std::pow(std::sin(3.14159265f * age), 4.0f);
+        const float brightness = flash * grow * 0.6f;
         if (brightness < 0.02f) continue;
-        const float size = std::clamp((16.0f + 14.0f * Hash(seed + 9)) * per_unit * at.rhw / centre.rhw, 10.0f, 56.0f) *
-            (0.6f + 0.4f * flash);
-        const float turn = Hash(seed + 6) * 1.5708f + age * 0.9f;
+        const float size = std::clamp((12.0f + 10.0f * Hash(seed + 9)) * per_unit * at.rhw / centre.rhw, 8.0f, 40.0f) *
+            (0.7f + 0.3f * flash);
+        const float turn = Hash(seed + 6) * 1.5708f + age * 0.4f;
         const float cs = std::cos(turn);
         const float sn = std::sin(turn);
         float tint[4];
-        tint_for(0.35f + 0.5f * Hash(seed + 12 + round * 7U), tint);
+        tint_for(0.35f + 0.5f * Hash(seed + 12), tint);
         emit(at, at.x, at.y, cs * size, sn * size, -sn * size, cs * size, brightness, flash, 1.0f, 0.5f, tint);
     }
 
