@@ -178,17 +178,23 @@ IDirect3DStateBlock9* g_stencil_block{};
 constexpr DWORD kEffectColourTag = 0x42544404U;
 constexpr DWORD kEffectEndTag = 0x42544405U;
 constexpr DWORD kEffectTransTag = 0x42544406U;
+constexpr DWORD kPlateColourTag = 0x42544407U;  // a name plate's colour draw: the plate layers
 bool IsStateTag(DWORD index)
 {
     return index == kSaveStatesTag || index == kRestoreStatesTag || index == kSaveStencilTag || index == kRestoreStencilTag ||
-        index == kEffectColourTag || index == kEffectEndTag || index == kEffectTransTag;
+        index == kEffectColourTag || index == kEffectEndTag || index == kEffectTransTag || index == kPlateColourTag;
 }
 
 // Device thread: the two layers, and what an effect's draws put aside.
-constexpr D3DRENDERSTATETYPE kEffectStates[] = {D3DRS_SRCBLEND, D3DRS_COLORWRITEENABLE};
+constexpr D3DRENDERSTATETYPE kEffectStates[] = {D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_ALPHABLENDENABLE, D3DRS_COLORWRITEENABLE,
+    D3DRS_ZWRITEENABLE, D3DRS_ZFUNC};
 IDirect3DStateBlock9* g_effect_block{};
 IDirect3DSurface9* g_effect_colour{};
 IDirect3DSurface9* g_effect_trans{};
+IDirect3DSurface9* g_plate_colour{};
+IDirect3DSurface9* g_plate_trans{};
+IDirect3DSurface9* g_effect_cur_trans{};  // the pair the current draw went to
+std::uint32_t g_plate_pending{};
 IDirect3DSurface9* g_effect_back{};
 D3DVIEWPORT9 g_effect_viewport{};
 bool g_effect_deferred{};
@@ -199,8 +205,10 @@ std::atomic<std::uint32_t> g_effect_copies{};
 // Before the colour draw: onto the colour layer when it can take it (a
 // single-sampled back buffer of its size: the draw shares the world's depth),
 // else the draw stays on the back buffer as the game made it.
-void BeginEffectColour(IDirect3DDevice9* device)
+void BeginEffectColour(IDirect3DDevice9* device, bool plate)
 {
+    IDirect3DSurface9* const colour = plate ? g_plate_colour : g_effect_colour;
+    g_effect_cur_trans = plate ? g_plate_trans : g_effect_trans;
     if (g_effect_block == nullptr && SUCCEEDED(device->BeginStateBlock()))
     {
         for (const D3DRENDERSTATETYPE state : kEffectStates) device->SetRenderState(state, 0);
@@ -209,18 +217,18 @@ void BeginEffectColour(IDirect3DDevice9* device)
     g_effect_deferred = false;
     g_effect_filtered = false;
     if (g_effect_block == nullptr || FAILED(g_effect_block->Capture())) return;
-    if (g_effect_colour == nullptr || g_effect_trans == nullptr || FAILED(device->GetRenderTarget(0, &g_effect_back)) ||
+    if (colour == nullptr || g_effect_cur_trans == nullptr || FAILED(device->GetRenderTarget(0, &g_effect_back)) ||
         g_effect_back == nullptr)
         return;
     D3DSURFACE_DESC back{}, layer{};
     g_effect_back->GetDesc(&back);
-    g_effect_colour->GetDesc(&layer);
+    colour->GetDesc(&layer);
     g_effect_deferred = back.Width == layer.Width && back.Height == layer.Height && back.MultiSampleType == D3DMULTISAMPLE_NONE &&
-        SUCCEEDED(device->GetViewport(&g_effect_viewport)) && SUCCEEDED(device->SetRenderTarget(0, g_effect_colour));
+        SUCCEEDED(device->GetViewport(&g_effect_viewport)) && SUCCEEDED(device->SetRenderTarget(0, colour));
     if (g_effect_deferred)
     {
         device->SetViewport(&g_effect_viewport);
-        ++g_effect_pending;
+        ++(plate ? g_plate_pending : g_effect_pending);
         ++g_effect_copies;
     }
     else
@@ -234,7 +242,7 @@ void BeginEffectColour(IDirect3DDevice9* device)
 // layer, or nowhere when the colour draw stayed on the back buffer.
 void BeginEffectTrans(IDirect3DDevice9* device)
 {
-    if (g_effect_deferred && !g_effect_filtered && SUCCEEDED(device->SetRenderTarget(0, g_effect_trans)))
+    if (g_effect_deferred && !g_effect_filtered && SUCCEEDED(device->SetRenderTarget(0, g_effect_cur_trans)))
         device->SetViewport(&g_effect_viewport);
     else device->SetRenderState(D3DRS_COLORWRITEENABLE, 0);
 }
@@ -277,10 +285,10 @@ void HandleWaterTag(IDirect3DDevice9* device, DWORD index)
 // On the device thread, where the tag lands in the stream.
 void HandleStateTag(IDirect3DDevice9* device, DWORD tag)
 {
-    if (tag == kEffectColourTag || tag == kEffectTransTag || tag == kEffectEndTag)
+    if (tag == kEffectColourTag || tag == kPlateColourTag || tag == kEffectTransTag || tag == kEffectEndTag)
     {
         t_external_draw = true;
-        if (tag == kEffectColourTag) BeginEffectColour(device);
+        if (tag == kEffectColourTag || tag == kPlateColourTag) BeginEffectColour(device, tag == kPlateColourTag);
         else if (tag == kEffectTransTag) BeginEffectTrans(device);
         else EndEffect(device);
         t_external_draw = false;
@@ -767,10 +775,14 @@ bool IsTag(DWORD index)
 }
 
 
+std::uint32_t g_tag_flushed_frame{~0U};
+std::uint32_t g_plate_layered{};
+std::uint32_t g_plate_late{};
 void FlushPendingTag()
 {
     if (!g_tag_pending) return;
     g_tag_pending = false;
+    g_tag_flushed_frame = g_frame;
     for (int i = 0; i < g_held_count; ++i)
     {
         auto* const w = Reserve(kClipPlane, 12 + 16);
@@ -1483,10 +1495,21 @@ bool WantsEffect()
         IsLayerFactor(g_track_render[D3DRS_DESTBLEND], false);
 }
 
-// Around the visible draw (recorded between them) and its transmittance copy.
-void BeginEffect(Device* device)
+// Name plates go to the effect layers too, so the weather lies under them and
+// they look exactly as with no weather (the stencil-mask copy left white
+// fringes and frosted letters). Any blend that is C + scene x T, or none.
+bool WantsPlateLayer()
 {
-    EmitStateTag(device, kEffectColourTag);
+    const std::uint32_t op = g_track_render[D3DRS_BLENDOP];
+    if (g_track_render[D3DRS_ALPHABLENDENABLE] != TRUE) return true;
+    return (op == kUnknown || op == D3DBLENDOP_ADD) && IsLayerFactor(g_track_render[D3DRS_SRCBLEND], true) &&
+        IsLayerFactor(g_track_render[D3DRS_DESTBLEND], false);
+}
+
+// Around the visible draw (recorded between them) and its transmittance copy.
+void BeginEffect(Device* device, bool plate)
+{
+    EmitStateTag(device, plate ? kPlateColourTag : kEffectColourTag);
     // Colour only: the layers keep alpha 1.
     const std::uint32_t write = g_track_render[D3DRS_COLORWRITEENABLE];
     RawSet(device, D3DRS_COLORWRITEENABLE, (write == kUnknown ? 0xFU : write) & 0x7U);
@@ -1494,7 +1517,20 @@ void BeginEffect(Device* device)
 
 void EffectTransmittance(Device* device)
 {
-    if (g_track_render[D3DRS_SRCBLEND] != D3DBLEND_DESTCOLOR) RawSet(device, D3DRS_SRCBLEND, D3DBLEND_ZERO);
+    if (g_track_render[D3DRS_ALPHABLENDENABLE] != TRUE)
+    {
+        // An opaque draw (an alpha-tested plate): nothing of the scene shows.
+        RawSet(device, D3DRS_ALPHABLENDENABLE, TRUE);
+        RawSet(device, D3DRS_SRCBLEND, D3DBLEND_ZERO);
+        RawSet(device, D3DRS_DESTBLEND, D3DBLEND_ZERO);
+    }
+    else if (g_track_render[D3DRS_SRCBLEND] != D3DBLEND_DESTCOLOR) RawSet(device, D3DRS_SRCBLEND, D3DBLEND_ZERO);
+    if (g_track_render[D3DRS_ZWRITEENABLE] == TRUE)
+    {
+        // The colour draw wrote this depth: the copy must pass on it.
+        RawSet(device, D3DRS_ZWRITEENABLE, FALSE);
+        RawSet(device, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    }
     EmitStateTag(device, kEffectTransTag);
 }
 
@@ -1584,11 +1620,13 @@ HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT c
     if (g_probe_frames > 0) ProbeDraw("draw", count);
     const bool water = WantsWater();
     if (water) BeginWater(device);
-    const bool plate = WantsPlateMark();
+    const bool plate_any = WantsPlateMark();
+    const bool plate_layer = plate_any && WantsPlateLayer();
+    const bool plate = plate_any && !plate_layer;
     const bool native_mask = plate && PlateUsesNativeCoverage();
-    const bool effect = !plate && !water && WantsEffect();
+    const bool effect = plate_layer || (!plate && !water && WantsEffect());
     if (native_mask) BeginPlateStencil(device);
-    if (effect) BeginEffect(device);
+    if (effect) BeginEffect(device, plate_layer);
     auto* const w = Reserve(kDraw, 20);
     w[1] = Word(device);
     w[2] = type;
@@ -1605,7 +1643,9 @@ HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT c
         copy[4] = count;
         EndPlateMaskCopy(device);
     }
-    if (plate) ++g_plate_draws;
+    if (plate_any) ++g_plate_draws;
+    if (plate_layer) ++g_plate_layered;
+    if (plate_any && g_tag_flushed_frame == g_frame) ++g_plate_late;
     if (effect)
     {
         EffectTransmittance(device);
@@ -1642,13 +1682,15 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     const bool water = WantsWater();
     if (water) BeginWater(device);
     // Name plates never get an extra depth write from the weather renderer.
-    const bool plate_mark = WantsPlateMark();
-    const bool depth_too = !plate_mark && WantsBlendDepth(count);
-    const bool effect = !plate_mark && !depth_too && !water && WantsEffect();
+    const bool plate_any = WantsPlateMark();
+    const bool plate_layer = plate_any && WantsPlateLayer();
+    const bool plate_mark = plate_any && !plate_layer;
+    const bool depth_too = !plate_any && WantsBlendDepth(count);
+    const bool effect = plate_layer || (!plate_any && !depth_too && !water && WantsEffect());
     if (g_probe_frames > 0 && (depth_too || plate_mark || effect))
         ProbeLine(depth_too ? "[water probe]   ^ given depth" : plate_mark ? "[water probe]   ^ plate mark" : "[water probe]   ^ effect");
     const bool native_mask = plate_mark && PlateUsesNativeCoverage();
-    const bool mark = !plate_mark && WantsFigureMark();
+    const bool mark = !plate_any && WantsFigureMark();
     if (mark) BeginFigureMark(device);
     if (WantsHighlight())
     {
@@ -1658,7 +1700,7 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
         std::memcpy(h + 2, &highlight, sizeof(Highlight));
     }
     if (native_mask) BeginPlateStencil(device);
-    if (effect) BeginEffect(device);
+    if (effect) BeginEffect(device, plate_layer);
     auto* const w = Reserve(kDrawIndexed, 32);
     w[1] = Word(device);
     w[2] = type;
@@ -1671,7 +1713,9 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
     // The water pass goes between the water and its depth-only copy, while
     // the depth under the water is still the ground's. (w stays readable: nothing is published in between.)
     if (water) AfterWater(device, {type, base, minimum, vertices, start, count, true});
-    if (plate_mark) ++g_plate_draws;
+    if (plate_any) ++g_plate_draws;
+    if (plate_layer) ++g_plate_layered;
+    if (plate_any && g_tag_flushed_frame == g_frame) ++g_plate_late;
     if (depth_too || (plate_mark && !native_mask))
     {
         const std::uint32_t draw[8] = {w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]};
@@ -2218,6 +2262,18 @@ void SetEffectLayers(IDirect3DSurface9* colour, IDirect3DSurface9* transmittance
     g_effect_pending = 0;
 }
 
+void SetPlateLayers(IDirect3DSurface9* colour, IDirect3DSurface9* transmittance)
+{
+    g_plate_colour = colour;
+    g_plate_trans = transmittance;
+    g_plate_pending = 0;
+}
+
+std::uint32_t PlatesPending()
+{
+    return g_plate_pending;
+}
+
 std::uint32_t EffectsPending()
 {
     return g_effect_pending;
@@ -2231,6 +2287,13 @@ std::uint32_t EffectCopies()
 void SetFigureMarks(bool on)
 {
     g_figure_marks = on;
+}
+
+void PlateRoutes(std::uint32_t* layered, std::uint32_t* late)
+{
+    *layered = g_plate_layered;
+    *late = g_plate_late;
+    g_plate_layered = g_plate_late = 0;
 }
 
 void SetPlateMarks(bool on)

@@ -768,10 +768,22 @@ struct DeviceState
     // Spell effects drawn this frame (d3d_queue::SetEffectMarks): what they
     // add (cleared black) and what they let through (cleared white). Cleared
     // after each pass for the next frame's effects.
-    IDirect3DTexture9* effect_layers[2]{};
-    IDirect3DSurface9* effect_surfaces[2]{};
+    // Name plates (d3d_queue::SetPlateMarks) get their own pair, laid over
+    // everything the pass draws, so they look exactly as with no weather.
+    struct LayerPair
+    {
+        IDirect3DTexture9* layers[2]{};
+        IDirect3DSurface9* surfaces[2]{};
+        unsigned armed_pass{~0U};
+    };
+    LayerPair effects, plates;
+    // The scene before the weather, behind this pass's plates (DrawPlates).
+    IDirect3DTexture9* plate_clear{};
+    IDirect3DSurface9* plate_clear_surface{};
+    bool plate_clear_ready{};  // this pass
+    IDirect3DPixelShader9* plate_shader[2]{};
+    bool plate_shader_failed{};
     unsigned effect_pass{};
-    unsigned effect_armed_pass{~0U};
     bool wet_shader_failed[2]{};
     bool ray_shader_failed{};
     ULONGLONG shaft_sample_time{};
@@ -803,14 +815,23 @@ void FreeDeviceObjects()
     if (d.figure_mask != nullptr) d.figure_mask->Release();
     d.figure_mask = nullptr;
     d3d_queue::SetEffectLayers(nullptr, nullptr);
-    for (int i = 0; i < 2; ++i)
+    d3d_queue::SetPlateLayers(nullptr, nullptr);
+    if (d.plate_clear_surface != nullptr) d.plate_clear_surface->Release();
+    if (d.plate_clear != nullptr) d.plate_clear->Release();
+    d.plate_clear_surface = nullptr;
+    d.plate_clear = nullptr;
+    d.plate_clear_ready = false;
+    for (DeviceState::LayerPair* pair : {&d.effects, &d.plates})
     {
-        if (d.effect_surfaces[i] != nullptr) d.effect_surfaces[i]->Release();
-        if (d.effect_layers[i] != nullptr) d.effect_layers[i]->Release();
-        d.effect_surfaces[i] = nullptr;
-        d.effect_layers[i] = nullptr;
+        for (int i = 0; i < 2; ++i)
+        {
+            if (pair->surfaces[i] != nullptr) pair->surfaces[i]->Release();
+            if (pair->layers[i] != nullptr) pair->layers[i]->Release();
+            pair->surfaces[i] = nullptr;
+            pair->layers[i] = nullptr;
+        }
+        pair->armed_pass = ~0U;
     }
-    d.effect_armed_pass = ~0U;
     if (d.roof != nullptr) d.roof->Release();
     d.roof = nullptr;
     d.roof_version = -1;
@@ -2464,56 +2485,59 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
 
 // After a pass: the effect layers cleared (black, white) and handed to
 // d3d_queue, so the next frame's spell effects draw into them.
-void ArmEffectLayers(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, const D3DVIEWPORT9& viewport)
+void ArmEffectLayers(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, const D3DVIEWPORT9& viewport, bool plates)
 {
     DeviceState& state = g_device_state;
+    DeviceState::LayerPair& pair = plates ? state.plates : state.effects;
+    const auto set_layers = plates ? d3d_queue::SetPlateLayers : d3d_queue::SetEffectLayers;
+    const std::uint32_t pending = plates ? d3d_queue::PlatesPending() : d3d_queue::EffectsPending();
     // Nothing drew into them: still clear, kept for the next frame.
-    if (state.effect_layers[1] != nullptr && state.effect_armed_pass != ~0U && d3d_queue::EffectsPending() == 0)
+    if (pair.layers[1] != nullptr && pair.armed_pass != ~0U && pending == 0)
     {
         D3DSURFACE_DESC desc{};
-        state.effect_layers[1]->GetLevelDesc(0, &desc);
+        pair.layers[1]->GetLevelDesc(0, &desc);
         if (desc.Width == target.Width && desc.Height == target.Height)
         {
-            state.effect_armed_pass = state.effect_pass;
+            pair.armed_pass = state.effect_pass;
             return;
         }
     }
-    state.effect_armed_pass = ~0U;
-    if (state.effect_layers[0] != nullptr)
+    pair.armed_pass = ~0U;
+    if (pair.layers[0] != nullptr)
     {
         D3DSURFACE_DESC desc{};
-        state.effect_layers[0]->GetLevelDesc(0, &desc);
+        pair.layers[0]->GetLevelDesc(0, &desc);
         if (desc.Width != target.Width || desc.Height != target.Height)
         {
-            d3d_queue::SetEffectLayers(nullptr, nullptr);
+            set_layers(nullptr, nullptr);
             for (int i = 0; i < 2; ++i)
             {
-                state.effect_surfaces[i]->Release();
-                state.effect_layers[i]->Release();
-                state.effect_surfaces[i] = nullptr;
-                state.effect_layers[i] = nullptr;
+                pair.surfaces[i]->Release();
+                pair.layers[i]->Release();
+                pair.surfaces[i] = nullptr;
+                pair.layers[i] = nullptr;
             }
         }
     }
-    for (int i = 0; i < 2 && state.effect_layers[1] == nullptr; ++i)
+    for (int i = 0; i < 2 && pair.layers[1] == nullptr; ++i)
     {
         if (FAILED(device->CreateTexture(target.Width, target.Height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT,
-                &state.effect_layers[i], nullptr)) ||
-            FAILED(state.effect_layers[i]->GetSurfaceLevel(0, &state.effect_surfaces[i])))
+                &pair.layers[i], nullptr)) ||
+            FAILED(pair.layers[i]->GetSurfaceLevel(0, &pair.surfaces[i])))
         {
             for (int k = 0; k < 2; ++k)
             {
-                if (state.effect_surfaces[k] != nullptr) state.effect_surfaces[k]->Release();
-                if (state.effect_layers[k] != nullptr) state.effect_layers[k]->Release();
-                state.effect_surfaces[k] = nullptr;
-                state.effect_layers[k] = nullptr;
+                if (pair.surfaces[k] != nullptr) pair.surfaces[k]->Release();
+                if (pair.layers[k] != nullptr) pair.layers[k]->Release();
+                pair.surfaces[k] = nullptr;
+                pair.layers[k] = nullptr;
             }
             return;
         }
         if (i == 0)
         {
             wchar_t line[160];
-            swprintf_s(line, L"effect layers %ux%u over a back buffer of format %d", target.Width, target.Height,
+            swprintf_s(line, plates ? L"plate layers %ux%u over a back buffer of format %d" : L"effect layers %ux%u over a back buffer of format %d", target.Width, target.Height,
                 static_cast<int>(target.Format));
             LogLine(line);
         }
@@ -2522,45 +2546,144 @@ void ArmEffectLayers(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, co
     if (FAILED(device->GetRenderTarget(0, &back)) || back == nullptr) return;
     bool cleared = true;
     for (int i = 0; i < 2; ++i)
-        cleared = cleared && SUCCEEDED(device->SetRenderTarget(0, state.effect_surfaces[i])) &&
+        cleared = cleared && SUCCEEDED(device->SetRenderTarget(0, pair.surfaces[i])) &&
             SUCCEEDED(device->Clear(0, nullptr, D3DCLEAR_TARGET, i == 0 ? 0xFF000000U : 0xFFFFFFFFU, 1.0f, 0));
     if (cleared)
     {
-        d3d_queue::SetEffectLayers(state.effect_surfaces[0], state.effect_surfaces[1]);
-        state.effect_armed_pass = state.effect_pass;
+        set_layers(pair.surfaces[0], pair.surfaces[1]);
+        pair.armed_pass = state.effect_pass;
     }
-    else d3d_queue::SetEffectLayers(nullptr, nullptr);
+    else set_layers(nullptr, nullptr);
     device->SetRenderTarget(0, back);
     device->SetViewport(&viewport);
     back->Release();
 }
 
-// The frame's spell effects over the finished weather: scene x T, then + C.
+// The frame's spell effects (or name plates) over the finished weather:
+// scene x T, then + C.
 // Only what this frame drew (armed by the pass before; after a gap the layers
 // may hold older frames' effects too, and are dropped).
-void DrawEffects(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
+void DrawEffects(IDirect3DDevice9* device, const D3DSURFACE_DESC& target, bool plates)
 {
     DeviceState& state = g_device_state;
-    if (state.effect_layers[1] == nullptr || d3d_queue::EffectsPending() == 0 ||
-        state.effect_armed_pass + 1 != state.effect_pass)
+    DeviceState::LayerPair& pair = plates ? state.plates : state.effects;
+    const std::uint32_t pending = plates ? d3d_queue::PlatesPending() : d3d_queue::EffectsPending();
+    if (pair.layers[1] == nullptr || pending == 0 ||
+        pair.armed_pass + 1 != state.effect_pass)
         return;
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
     device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
     device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
     device->SetRenderState(D3DRS_COLORWRITEENABLE, 0x7);
+    device->SetVertexShader(nullptr);
     device->SetPixelShader(nullptr);
-    UseTexture(device, state.effect_layers[1]);
+    device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    UseTexture(device, pair.layers[1]);
     SetPointSampler(device, 0);
     device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCCOLOR);
     DrawWeatherScreen(device, target.Width, target.Height, ScreenPass::Composite);
-    device->SetTexture(0, state.effect_layers[0]);
+    device->SetTexture(0, pair.layers[0]);
     device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
     DrawWeatherScreen(device, target.Width, target.Height, ScreenPass::Composite);
     device->SetTexture(0, nullptr);
     device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
+}
+
+// Name plates drew into their layers this frame (armed by the pass before).
+bool PlatesWaiting()
+{
+    const DeviceState& state = g_device_state;
+    return state.plates.layers[1] != nullptr && d3d_queue::PlatesPending() > 0 &&
+        state.plates.armed_pass + 1 == state.effect_pass;
+}
+
+// At the start of the pass: the back buffer holds the scene the plates were
+// drawn over (they went to their layers), before any weather. Kept for
+// DrawPlates, so a plate shows what it shows with no weather.
+void CopyPlateClear(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
+{
+    DeviceState& state = g_device_state;
+    state.plate_clear_ready = false;
+    if (!PlatesWaiting()) return;
+    if (state.plate_clear != nullptr)
+    {
+        D3DSURFACE_DESC desc{};
+        state.plate_clear->GetLevelDesc(0, &desc);
+        if (desc.Width != target.Width || desc.Height != target.Height)
+        {
+            state.plate_clear_surface->Release();
+            state.plate_clear->Release();
+            state.plate_clear_surface = nullptr;
+            state.plate_clear = nullptr;
+        }
+    }
+    if (state.plate_clear == nullptr)
+    {
+        if (FAILED(device->CreateTexture(target.Width, target.Height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_X8R8G8B8, D3DPOOL_DEFAULT,
+                &state.plate_clear, nullptr)))
+        {
+            state.plate_clear = nullptr;
+            return;
+        }
+        if (FAILED(state.plate_clear->GetSurfaceLevel(0, &state.plate_clear_surface)))
+        {
+            state.plate_clear->Release();
+            state.plate_clear = nullptr;
+            state.plate_clear_surface = nullptr;
+            return;
+        }
+    }
+    IDirect3DSurface9* back{};
+    if (FAILED(device->GetRenderTarget(0, &back)) || back == nullptr) return;
+    state.plate_clear_ready = SUCCEEDED(device->StretchRect(back, nullptr, state.plate_clear_surface, nullptr, D3DTEXF_NONE));
+    back->Release();
+}
+
+// The frame's name plates over everything the weather drew, laid over the
+// clear scene where they cover (plate_over.hlsl): as with no weather. Without
+// the copy or the shaders, over the weathered scene (DrawEffects).
+void DrawPlates(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
+{
+    DeviceState& state = g_device_state;
+    if (!PlatesWaiting()) return;
+    if (state.plate_shader[0] == nullptr && !state.plate_shader_failed)
+    {
+        state.plate_shader[0] = MakeWeatherPixelShader(device, weather_shaders::plate_scale);
+        state.plate_shader[1] = MakeWeatherPixelShader(device, weather_shaders::plate_add);
+        state.plate_shader_failed = state.plate_shader[0] == nullptr || state.plate_shader[1] == nullptr;
+    }
+    if (!state.plate_clear_ready || state.plate_shader_failed)
+    {
+        DrawEffects(device, target, true);
+        return;
+    }
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0x7);
+    device->SetVertexShader(nullptr);
+    IDirect3DTexture9* const inputs[3] = {state.plates.layers[1], state.plates.layers[0], state.plate_clear};
+    for (DWORD i = 0; i < 3; ++i)
+    {
+        device->SetTexture(i, inputs[i]);
+        SetPointSampler(device, i);
+    }
+    device->SetPixelShader(state.plate_shader[0]);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCCOLOR);
+    DrawWeatherScreen(device, target.Width, target.Height, ScreenPass::Composite);
+    device->SetPixelShader(state.plate_shader[1]);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    DrawWeatherScreen(device, target.Width, target.Height, ScreenPass::Composite);
+    device->SetPixelShader(nullptr);
+    for (DWORD i = 0; i < 3; ++i) device->SetTexture(i, nullptr);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
 }
@@ -2998,6 +3121,12 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         }
         state.ray_shader = state.shaft_mask_shader = nullptr;
         state.ray_shader_failed = false;
+        for (IDirect3DPixelShader9*& shader : state.plate_shader)
+        {
+            if (shader != nullptr) shader->Release();
+            shader = nullptr;
+        }
+        state.plate_shader_failed = false;
         FreeParticles();
         FreeGpuTimers();
         state.device = device;
@@ -3047,6 +3176,8 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
     ++g_count_drawn;
     ++g_drawn_since_ui;
     ++state.effect_pass;
+    // Before anything of the weather is drawn (only set-up so far).
+    CopyPlateClear(device, target);
     g_proj_min[2] = std::min(g_proj_min[2], f.projection._11);
     g_proj_max[2] = std::max(g_proj_max[2], f.projection._11);
     g_proj_min[3] = std::min(g_proj_min[3], f.projection._22);
@@ -3077,7 +3208,7 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         ++g_count_fog;
         if (!layered)
         {
-            if (((f.wet > 0.01f || f.snow_cover > 0.01f) && g_settings.figures) || f.plates)
+            if (((f.wet > 0.01f || f.snow_cover > 0.01f) && g_settings.figures) || (f.plates && f.fog_density > 0.005f))
                 DrawFigureMask(device, target, viewport);
             else
             {
@@ -3104,12 +3235,12 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
     }
     // Spell effects over the weather (under the falling rain and snow), then
     // the layers made ready for the next frame's.
-    DrawEffects(device, target);
-    if (f.effects) ArmEffectLayers(device, target, viewport);
-    else if (state.effect_armed_pass != ~0U)
+    DrawEffects(device, target, false);
+    if (f.effects) ArmEffectLayers(device, target, viewport, false);
+    else if (state.effects.armed_pass != ~0U)
     {
         d3d_queue::SetEffectLayers(nullptr, nullptr);
-        state.effect_armed_pass = ~0U;
+        state.effects.armed_pass = ~0U;
     }
     DrawBolt(device, f, view, far_plane, pixel_scale);
     MarkGpu(kMarkBolt);
@@ -3126,6 +3257,14 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
     }
     MarkGpu(kMarkSnow);
     DrawFlash(device, viewport, f.flash);
+    // Name plates last, over everything the weather drew: as with no weather.
+    DrawPlates(device, target);
+    if (f.plates) ArmEffectLayers(device, target, viewport, true);
+    else if (state.plates.armed_pass != ~0U)
+    {
+        d3d_queue::SetPlateLayers(nullptr, nullptr);
+        state.plates.armed_pass = ~0U;
+    }
     GpuEnd();
 
     if (began) device->EndScene();
@@ -3478,6 +3617,12 @@ void __cdecl BeforeUiScene()
         swprintf_s(counts, L"debug blended draws given depth: %u (%u triangles); name plate draws marked: %u (%u not facing the camera); effect copies: %u",
             depth_draws, depth_triangles, plate_draws, not_plates, d3d_queue::EffectCopies());
         LogLine(counts);
+        {
+            std::uint32_t layered = 0, late = 0;
+            d3d_queue::PlateRoutes(&layered, &late);
+            swprintf_s(counts, L"debug name plates: %u to the plate layers, %u after the weather pass", layered, late);
+            LogLine(counts);
+        }
         swprintf_s(counts, L"debug shafts: %d passes, sun on screen at %.2f %.2f, strength %.2f; wet %d passes at %.2f, snow cover %.2f", g_count_shafts.exchange(0), g_shaft_u, g_shaft_v, g_shaft_strength, g_count_wet.exchange(0), g_wet, g_snow_cover);
         LogLine(counts);
         swprintf_s(counts, L"debug roof: line of sight up %d down %d from %.0f %.0f %.0f, indoor %.2f", g_los_up, g_los_down,
@@ -3699,8 +3844,9 @@ void __cdecl BeforeUiScene()
     d3d_queue::SetBlendDepth(f.fog_density > 0.005f && s.blend_depth);
     const bool ground = s.wet * g_wet > 0.01f || s.cover * g_snow_cover > 0.01f;
     d3d_queue::SetFigureMarks(s.figures && ground);
-    // Name plates stay out of the fog and off the snow: marked whenever either is drawn.
-    f.plates = s.figures && (ground || (f.fog_density > 0.005f && s.blend_depth));
+    // Name plates are laid over everything the pass draws (fog, snow, falling
+    // rain and snow), so marked whenever it draws at all.
+    f.plates = s.figures;
     d3d_queue::SetPlateMarks(f.plates);
     // Spell effects over the weather whenever it draws over the world.
     f.effects = s.effects;

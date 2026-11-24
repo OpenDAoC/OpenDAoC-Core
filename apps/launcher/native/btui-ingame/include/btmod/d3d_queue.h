@@ -79,12 +79,15 @@ void SetBlendDepth(bool on);
 // snow and wet ground stay off cloaks and armour). The pass clears it.
 constexpr unsigned kFigureStencil = 0x80;
 void SetFigureMarks(bool on);
-// While on, name plates (the text over figures) write no depth and set
-// stencil bit kPlateStencil on their visible pixels instead, so the passes
-// leave them alone: no fog, snow or wet over a name, and plates don't cut
-// pieces out of each other. The pass clears it.
+// While on, name plates (the text over figures) go to the plate layers (see
+// SetPlateLayers) and are laid over the finished weather exactly as drawn.
+// Plates whose blend the layers can't take write no depth and set stencil
+// bit kPlateStencil on their visible pixels instead. The pass clears it.
 constexpr unsigned kPlateStencil = 0x40;
 void SetPlateMarks(bool on);
+// Diagnostics since the last call: plate draws sent to the plate layers, and
+// plate draws that came after the weather pass had already run that frame.
+void PlateRoutes(std::uint32_t* layered, std::uint32_t* late);
 // While on, spell effects (blended world draws with the game's fog off and no
 // depth write) are drawn into the layers set by SetEffectLayers instead of
 // the back buffer: the colour layer (cleared to black, alpha 1) gathers what
@@ -97,6 +100,10 @@ void SetEffectMarks(bool on);
 // call (diagnostics).
 void SetEffectLayers(IDirect3DSurface9* colour, IDirect3DSurface9* transmittance);
 std::uint32_t EffectsPending();
+// The same for name plates (SetPlateMarks), in their own pair so the owner can
+// lay them over everything it draws, the falling rain and snow included.
+void SetPlateLayers(IDirect3DSurface9* colour, IDirect3DSurface9* transmittance);
+std::uint32_t PlatesPending();
 std::uint32_t EffectCopies();
 // Diagnostics since the last call: draws and triangles given depth; name plate
 // draws marked, and plate-like draws left alone as not facing the camera.

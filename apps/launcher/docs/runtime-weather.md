@@ -118,11 +118,20 @@ the wide taps land on them), and outlines (taps on other objects) keep theirs. T
 where all four taps lie within ~30 degrees of the pixel's own plane: a tap on a post or beam in front
 of a wall tilted it toward the eye, and a strip of wall beside every post took snow that changed shape
 every frame as the taps crossed the post's edge (Cotswold timber houses "flashing" while walking).
-Weather adds no depth writes for name plates. The game marks alpha-tested glyphs in stencil bit
-0x40 on the native draw. For ordinary alpha-blended text, a second draw marks texels with alpha
-at least 0x40 and writes their native glyph RGB at the same time. This keeps bare terrain from
-showing through grey lettering when the weather skips those pixels. The original draw supplies the
-soft fringe. The figure mask carries the mark in red for snow and wet ground and in green for fog. A plate is a shaderless rigid part under any figure (creatures drawn through the rigid
+Name plates are drawn exactly as with weather off. They go to their own pair of layers (the effect
+layers' method, below: colour C and transmittance T, `d3d_queue::SetPlateLayers`) instead of the back
+buffer. At the start of the pass the back buffer, which then holds the scene the plates were drawn
+over and no weather yet, is copied (`CopyPlateClear`). After everything else the pass draws, falling
+rain and snow and lightning flash included, `DrawPlates` lays them over it with `plate_over.hlsl`:
+every pixel a plate touches (T below 1 by more than one 8-bit step) becomes C + T x the clear scene,
+which is the weather-off pixel, translucent far plates included; pixels it doesn't touch keep the
+weather. Opaque (alpha-tested) plate draws give T = 0; a plate that writes depth draws its T copy
+LESSEQUAL with no depth write. Plates are routed whenever the pass draws at all (`figures` setting).
+Checked 2026-11-23 in a 6-minute blizzard at Cotswold and Raumarik against `/weatherfx off` with the
+server weather clear: plate pixels within 0-2 of 255 (letters exactly equal); the stencil-mask way
+before it left snowflakes over names and white fringes on snow. `debug on` logs how many plate draws
+went to the layers and how many came after the pass (should be 0). Plate blends outside C + scene x T
+keep the old stencil mark (bit 0x40). A plate is a shaderless rigid part under any figure (creatures drawn through the rigid
 path, invisible-model NPCs like the Darkness Falls portal) whose world x view transform keeps every
 axis within ~4 degrees of a view axis (a billboard), and whose vertices carry no normal (plates are
 pre-lit text quads, FVF XYZ|DIFFUSE|TEX1); a book NPC's glow on the ground fails the billboard test.
