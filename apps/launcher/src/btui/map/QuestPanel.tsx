@@ -13,6 +13,7 @@ import { Quest, QuestStep } from "../../models/Quest";
 import { isLoreQuest, isQuestReadyToFinish } from "../questState";
 import { abandonQuestAndSync } from "../abandonedQuests";
 import { isCompanionWindow } from "../../http/http";
+import { BTSelect } from "../design-system";
 import { canShareQuest, shareQuestsWithGroup } from "../questSharing";
 
 // Tints the eye icon to match the red the heatmap draws with.
@@ -505,22 +506,23 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                   every creature.
                 </p>
               )}
-              <label>
+              <div>
                 Creature
-                <select
-                  className="mt-1 block w-full rounded border border-neutral-700 bg-black p-2"
+                <BTSelect
+                  ariaLabel="Creature"
+                  className="mt-1 w-full rounded border border-neutral-700 bg-black p-2"
                   value={atlas.mob?.name ?? ""}
-                  onChange={(e) => {
+                  placeholder="Select a creature"
+                  options={atlas.entries.map((m) => ({
+                    value: m.name,
+                    label: m.name,
+                  }))}
+                  onChange={(name) => {
                     setDrop("");
-                    atlas.select(e.target.value);
+                    atlas.select(name);
                   }}
-                >
-                  <option value="">Select a creature</option>
-                  {atlas.entries.map((m) => (
-                    <option key={m.name}>{m.name}</option>
-                  ))}
-                </select>
-              </label>
+                />
+              </div>
               {atlas.mob && (
                 <>
                   <h3 className="mt-4 border-b border-neutral-800 pb-1 text-btgold">
