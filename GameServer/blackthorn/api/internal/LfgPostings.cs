@@ -76,6 +76,9 @@ namespace DOL.GS
 
                     List<LFGPosting> postings = LFGPostingService.Instance.GetAllPostings() ?? new List<LFGPosting>();
 
+                    // Internal callers publish these lists (website, Discord), so restricted groups stay out.
+                    postings = postings.Where(posting => !LfgVisibilityRules.IsRestricted(posting.DBPosting)).ToList();
+
                     if (ids.Length > 0)
                     {
                         HashSet<string> idSet = ids.ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -232,6 +232,8 @@ namespace DOL.GS
         public bool AutosplitCoins { get; set; }
         public bool AutosplitLoot { get; set; }
         public string GroupingMode { get; set; }
+        public int Visibility { get; set; }
+        public string VisibilityGuildId { get; set; }
         public DateTime StartTime
         {
             get;

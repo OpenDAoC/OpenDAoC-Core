@@ -5781,6 +5781,16 @@
   background: rgba(145, 108, 37, 0.3);
 }
 
+.li-lfg-segmented button:disabled {
+  cursor: default;
+  color: rgba(232, 224, 210, 0.3);
+}
+
+.li-lfg-field .li-lfg-field-hint {
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
 .li-lfg-steppers {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

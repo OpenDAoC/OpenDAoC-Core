@@ -158,6 +158,13 @@ namespace DOL.GS
                         };
                     }
 
+                    string visibilityProblem = LfgVisibilityRules.Validate(dto.Visibility, character, false, out string visibilityGuildId);
+                    if (visibilityProblem != null)
+                    {
+                        responseCompletionSource.SetResult(new { success = false, error = visibilityProblem });
+                        return;
+                    }
+
                     // "Now" can omit startTime from the payload; normalize defaults to current UTC.
                     var normalizedStartTime = dto.startTime <= DateTime.UnixEpoch
                         ? DateTime.UtcNow
@@ -175,6 +182,8 @@ namespace DOL.GS
                         AutosplitLoot = dto.AutosplitLoot, 
                         GroupingMode = groupingMode,
                         StartTime = normalizedStartTime,
+                        Visibility = dto.Visibility,
+                        VisibilityGuildId = visibilityGuildId,
                     };
 
                     // Create the posting
@@ -258,6 +267,8 @@ namespace DOL.GS
         }
         public string GroupingMode { get; set; } // "open", "open-approval", "roles"
         public int MaxGroupSize { get; set; }
+        // LfgVisibility flags; 0 lists the group for everyone.
+        public int Visibility { get; set; }
     }
     public class CreateLFGPostingNeededRoleDto
     {

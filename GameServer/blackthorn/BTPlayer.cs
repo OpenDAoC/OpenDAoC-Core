@@ -2706,6 +2706,7 @@ namespace DOL.GS
                 {
                     if (posting.IsExpired()) continue;
                     if (string.IsNullOrWhiteSpace(posting.DBPosting.PromoteMessage)) continue;
+                    if (LfgVisibilityRules.IsRestricted(posting.DBPosting)) continue;
                     if (posting.TimeType == eLFGTimeType.Scheduled && posting.DBPosting.GroupType == (int)eLFGGroupType.RealmGathering)
                     {
                         //gatheringPromotions.Add($"{posting.DBPosting.PromoteMessage} at {posting.DBPosting.StartTime.ToLocalTime():HH:mm} ({(int)(posting.DBPosting.StartTime - DateTime.UtcNow).TotalMinutes} minutes remaining)\n");

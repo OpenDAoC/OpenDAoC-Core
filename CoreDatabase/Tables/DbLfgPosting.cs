@@ -221,7 +221,8 @@ namespace DOL.Database
         private int m_creatorClass;
         private int m_creatorLevel;
 
-        // Set for groups whose leader was typed in rather than picked from the account's characters.
+        // Account that created the posting. Always set for planner groups (and required for
+        // typed-in leaders, which have no character row); older postings may leave it empty.
         [DataElement(AllowDbNull = true, Varchar = 255, Index = true)]
         public string CreatorAccountName
         {
@@ -269,6 +270,25 @@ namespace DOL.Database
         {
             get => m_discordName;
             set { Dirty = true; m_discordName = value; }
+        }
+
+        private int m_visibility;
+        private string m_visibilityGuildId;
+
+        // LfgVisibility flags: 0 = everyone, otherwise only friends / guild / alliance may see and apply.
+        [DataElement(AllowDbNull = false)]
+        public int Visibility
+        {
+            get => m_visibility;
+            set { Dirty = true; m_visibility = value; }
+        }
+
+        // Leader's guild when the posting was made; the alliance is looked up live from it.
+        [DataElement(AllowDbNull = true, Varchar = 255)]
+        public string VisibilityGuildId
+        {
+            get => m_visibilityGuildId;
+            set { Dirty = true; m_visibilityGuildId = value; }
         }
 
         [DataElement(AllowDbNull = false)]

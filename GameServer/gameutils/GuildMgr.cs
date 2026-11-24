@@ -119,6 +119,18 @@ namespace DOL.GS
             }
         }
 
+        // Null when the guild's member list is not loaded, so callers can tell "unknown" from "not a member".
+        public static bool? IsInGuildMemberViews(Guild guild, string characterId)
+        {
+            if (guild == null || string.IsNullOrEmpty(characterId))
+                return null;
+
+            lock (_lock)
+            {
+                return _guildMemberViews.TryGetValue(guild, out Dictionary<string, GuildMemberView> value) ? value.ContainsKey(characterId) : null;
+            }
+        }
+
         public static Dictionary<string, GuildMemberView> GetGuildMemberViews(Guild guild)
         {
             if (guild == null)

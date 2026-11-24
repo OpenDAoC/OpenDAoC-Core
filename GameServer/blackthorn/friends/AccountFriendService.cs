@@ -1967,6 +1967,16 @@ namespace DOL.GS
 			return loadedFriendArray;
 		}
 
+		public static bool AreAccountFriends(string accountName, string otherAccountName)
+		{
+			if (string.IsNullOrWhiteSpace(accountName) || string.IsNullOrWhiteSpace(otherAccountName))
+			{
+				return false;
+			}
+
+			return AreFriends(GetAccount(accountName), otherAccountName);
+		}
+
 		private static bool AreFriends(DbAccount account, string otherAccountName)
 		{
 			if (account == null)

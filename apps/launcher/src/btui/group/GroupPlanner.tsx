@@ -15,6 +15,8 @@ export interface PlannerCharacter {
   realm: number;
   classId: number;
   className?: string;
+  guildName?: string | null;
+  inAlliance?: boolean;
 }
 export interface PlannerRole {
   id: string;
@@ -47,6 +49,8 @@ export interface PlannerPosting {
   discordName?: string;
   isOwner: boolean;
   leaderOnline: boolean;
+  /** "Friends", "Guild"...; absent for public groups. */
+  visibility?: string | null;
   roles: PlannerRole[];
   requests: PlannerApplication[];
 }
@@ -297,6 +301,7 @@ export default function GroupPlanner({
             </button>
             <span className="text-xs text-neutral-400">
               {realms[posting.realm]} · {activityCategory(posting)}
+              {posting.visibility ? ` · ${posting.visibility} only` : ""}
             </span>
           </div>
           <h2 className="text-xl font-semibold tracking-tight">
@@ -735,6 +740,16 @@ export default function GroupPlanner({
   );
 }
 
+// Server LfgVisibility flags: friends 1, guild 2, alliance 4.
+const visibilityChoices = [
+  { value: 0, label: "Everyone", needs: "" },
+  { value: 1, label: "Friends only", needs: "" },
+  { value: 2, label: "Guild only", needs: "guild" },
+  { value: 3, label: "Friends and guild", needs: "guild" },
+  { value: 4, label: "Alliance only", needs: "alliance" },
+  { value: 5, label: "Friends and alliance", needs: "alliance" },
+];
+
 function PlanForm({
   characters,
   busy,
@@ -755,6 +770,17 @@ function PlanForm({
   const [min, setMin] = useState(1);
   const [max, setMax] = useState(50);
   const [places, setPlaces] = useState(7);
+  const [visibility, setVisibility] = useState(0);
+  const leader = characters.find((c) => c.id === character);
+  const choices = visibilityChoices.filter(
+    (choice) =>
+      !choice.needs ||
+      (choice.needs === "guild" && !!leader?.guildName) ||
+      (choice.needs === "alliance" && !!leader?.guildName && leader.inAlliance),
+  );
+  const shownVisibility = choices.some((c) => c.value === visibility)
+    ? visibility
+    : 0;
   return (
     <form
       className="rounded-lg border border-neutral-700 bg-neutral-900 p-4"
@@ -769,6 +795,7 @@ function PlanForm({
           minLevel: min,
           maxLevel: max,
           roles: [{ role: 0, countNeeded: places }],
+          visibility: shownVisibility,
         });
       }}
     >
@@ -803,6 +830,23 @@ function PlanForm({
             {activities.slice(1).map((name, i) => (
               <option key={name} value={i + 1}>
                 {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs text-neutral-400 sm:col-span-2">
+          Who can see this
+          <select
+            className={`${input} mt-1`}
+            value={shownVisibility}
+            onChange={(e) => setVisibility(Number(e.target.value))}
+          >
+            {choices.map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {choice.label}
+                {choice.needs && leader?.guildName
+                  ? ` (${leader.guildName})`
+                  : ""}
               </option>
             ))}
           </select>

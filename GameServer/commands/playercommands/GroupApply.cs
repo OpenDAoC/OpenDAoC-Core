@@ -72,9 +72,11 @@ namespace DOL.GS.Commands
         private static void ListScheduledGroups(GameClient client, AbstractCommandHandler commandHandler)
         {
             var realm = client.Player.Realm;
+            var viewer = LfgViewer.ForPlayer(client.Player);
             var scheduledPostings = LFGPostingService.Instance.GetAllPostings()
                 .Where(p => !p.IsExpired() && p.TimeType == eLFGTimeType.Scheduled &&
-                    (p.DBPosting.Realm == 0 || (eRealm)p.DBPosting.Realm == realm))
+                    (p.DBPosting.Realm == 0 || (eRealm)p.DBPosting.Realm == realm) &&
+                    LfgVisibilityRules.CanView(p, viewer))
                 .OrderBy(p => p.DBPosting.StartTime)
                 .ToList();
 

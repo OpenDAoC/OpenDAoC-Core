@@ -319,6 +319,10 @@ namespace DOL.GS
                     postings = postings.Where(p => ids.Contains(p.PostingId)).ToList();
                 }
 
+                // Friends/guild/alliance-only groups are left out for everyone else.
+                var viewer = LfgViewer.ForAccount(accountName);
+                postings = postings.Where(p => LfgVisibilityRules.CanView(p, viewer)).ToList();
+
                 Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(postings);
                 LfgPostingApiMapper.AddTypedCharacters(postings, charactersById);
 
@@ -441,6 +445,7 @@ namespace DOL.GS
                         endTime = p.EndTime > DateTime.MinValue ? (DateTime?)LfgPostingApiMapper.AsUtcTimestamp(p.EndTime) : null,
                         notes = p.Notes ?? "",
                         discordName = p.DiscordName ?? "",
+                        visibility = LfgVisibilityRules.IsRestricted(p) ? LfgVisibilityRules.Describe(p.Visibility) : null,
                         groupMembers =  groupMembers
                     };
                     postingList.Add(postingDto);

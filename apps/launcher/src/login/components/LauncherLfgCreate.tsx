@@ -16,6 +16,8 @@ interface PlannerCharacter {
   level: number;
   classId: number;
   realm: number;
+  guildName?: string | null;
+  inAlliance?: boolean;
 }
 
 interface PlannerReply {
@@ -29,6 +31,20 @@ const ACTIVITIES = [
   { value: 2, label: "PvE" },
   { value: 1, label: "RvR" },
 ];
+// Server LfgVisibility flags. None selected lists the group for everyone.
+const VISIBILITY_FRIENDS = 1;
+const VISIBILITY_GUILD = 2;
+const VISIBILITY_ALLIANCE = 4;
+
+function visibilityHint(flags: number, guildName?: string | null): string {
+  if (!flags) return "Anyone in your realm can see and join this group.";
+  const who: string[] = [];
+  if (flags & VISIBILITY_FRIENDS) who.push("your launcher friends");
+  if (flags & VISIBILITY_ALLIANCE) who.push(`${guildName}'s alliance`);
+  else if (flags & VISIBILITY_GUILD) who.push(`members of ${guildName}`);
+  return `Only ${who.join(" and ")} can see and join this group.`;
+}
+
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const MAX_DAYS_AHEAD = 21;
 const MINUTE_STEP = 15;
@@ -301,6 +317,7 @@ export default function LauncherLfgCreate({
   const [duration, setDuration] = React.useState(0);
   const [notes, setNotes] = React.useState("");
   const [discordName, setDiscordName] = React.useState("");
+  const [visibility, setVisibility] = React.useState(0);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
 
@@ -328,6 +345,27 @@ export default function LauncherLfgCreate({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Guild and alliance limits need the leader to be one of your characters in a guild.
+  const leaderCharacter = characters.find(
+    (c) => c.name.toLowerCase() === leader.name.trim().toLowerCase(),
+  );
+  const leaderGuild = leaderCharacter?.guildName || null;
+  const leaderAlliance = !!leaderGuild && !!leaderCharacter?.inAlliance;
+  const allowedVisibility =
+    VISIBILITY_FRIENDS |
+    (leaderGuild ? VISIBILITY_GUILD : 0) |
+    (leaderAlliance ? VISIBILITY_ALLIANCE : 0);
+  const effectiveVisibility = visibility & allowedVisibility;
+  const toggleVisibility = (flag: number) =>
+    setVisibility((current) => {
+      let next = (current & allowedVisibility) ^ flag;
+      // Alliance already includes the guild, so keep the two exclusive.
+      if (flag === VISIBILITY_ALLIANCE && next & VISIBILITY_ALLIANCE)
+        next &= ~VISIBILITY_GUILD;
+      if (flag === VISIBILITY_GUILD && next & VISIBILITY_GUILD)
+        next &= ~VISIBILITY_ALLIANCE;
+      return next;
+    });
   const leaderProblem = lfgPlayerProblem(leader);
   const levelProblem =
     !leaderProblem && (leader.level < minLevel || leader.level > maxLevel)
@@ -378,6 +416,7 @@ export default function LauncherLfgCreate({
         minLevel,
         maxLevel,
         roles: [{ role: 0, countNeeded: places }],
+        visibility: effectiveVisibility,
       })) as PlannerReply;
       if (reply.success) {
         onCreated();
@@ -456,6 +495,53 @@ export default function LauncherLfgCreate({
                       </button>
                     ))}
                   </div>
+                </div>
+                <div className="li-lfg-field">
+                  <span>Who can see this</span>
+                  <div className="li-lfg-segmented">
+                    <button
+                      type="button"
+                      className={effectiveVisibility === 0 ? "is-active" : ""}
+                      aria-pressed={effectiveVisibility === 0}
+                      onClick={() => setVisibility(0)}
+                    >
+                      Everyone
+                    </button>
+                    {[
+                      { flag: VISIBILITY_FRIENDS, label: "Friends", why: "" },
+                      {
+                        flag: VISIBILITY_GUILD,
+                        label: "Guild",
+                        why: "Pick one of your characters in a guild as leader.",
+                      },
+                      {
+                        flag: VISIBILITY_ALLIANCE,
+                        label: "Alliance",
+                        why: leaderGuild
+                          ? `${leaderGuild} is not in an alliance.`
+                          : "Pick one of your characters in a guild as leader.",
+                      },
+                    ].map((option) => {
+                      const allowed = (allowedVisibility & option.flag) !== 0;
+                      const active = (effectiveVisibility & option.flag) !== 0;
+                      return (
+                        <button
+                          type="button"
+                          key={option.flag}
+                          className={active ? "is-active" : ""}
+                          aria-pressed={active}
+                          disabled={!allowed}
+                          title={allowed ? undefined : option.why}
+                          onClick={() => toggleVisibility(option.flag)}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <em className="li-lfg-field-hint">
+                    {visibilityHint(effectiveVisibility, leaderGuild)}
+                  </em>
                 </div>
                 <label className="li-lfg-field">
                   <span>Details and setup (optional)</span>

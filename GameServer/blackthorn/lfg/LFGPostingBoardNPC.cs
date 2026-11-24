@@ -414,7 +414,7 @@ namespace Blackthorn.GS
             state.CurrentMenu = NPCMenuState.BrowsePostings;
 
             // Get postings for player's realm
-            var postings = LFGPostingService.Instance.GetPostingsForRealm((eRealm)player.Realm);
+            var postings = LFGPostingService.Instance.GetPostingsForRealm((eRealm)player.Realm, viewer: LfgViewer.ForPlayer(player));
 
             if (postings == null || postings.Count == 0)
             {
@@ -749,7 +749,7 @@ namespace Blackthorn.GS
                 };
             }
             */
-            return LFGPostingService.Instance.GetPostingsForRealm((eRealm)player.Realm, filter);
+            return LFGPostingService.Instance.GetPostingsForRealm((eRealm)player.Realm, filter, LfgViewer.ForPlayer(player));
         }
 
         /// <summary>

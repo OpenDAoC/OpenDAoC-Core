@@ -419,6 +419,7 @@ namespace DOL.GS.Commands
 							ch.GuildID = string.Empty;
 							ch.GuildRank = 9;
 							GameServer.Database.SaveObject(ch);
+							GuildMgr.RemoveCharacterFromGuildMemberViews(client.Player.Guild, ch.ObjectId);
 						}
 
 						break;
@@ -1724,6 +1725,7 @@ namespace DOL.GS.Commands
 
 							foreach (DbCoreCharacter ply in chars)
 							{
+								GuildMgr.RemoveCharacterFromGuildMemberViews(GuildMgr.GetGuildByGuildID(ply.GuildID), ply.ObjectId);
 								ply.GuildID = string.Empty;
 								ply.GuildRank = 0;
 							}
@@ -1756,6 +1758,7 @@ namespace DOL.GS.Commands
 									c.GuildID = string.Empty;
 									c.GuildRank = 0;
 									GameServer.Database.SaveObject(c);
+									GuildMgr.RemoveCharacterFromGuildMemberViews(client.Player.Guild, c.ObjectId);
 								}
 							}
 							break;
@@ -2741,6 +2744,7 @@ namespace DOL.GS.Commands
 					ch.GuildID = string.Empty;
 					ch.GuildRank = 9;
 					GameServer.Database.SaveObject(ch);
+					GuildMgr.RemoveCharacterFromGuildMemberViews(client.Player.Guild, ch.ObjectId);
 				}
 			}
 

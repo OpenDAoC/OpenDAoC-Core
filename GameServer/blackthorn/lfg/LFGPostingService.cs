@@ -167,6 +167,9 @@ namespace DOL.GS
                 ObjectId = System.Guid.NewGuid().ToString(),
                 CreatorCharacterId = creator.ObjectId,
                 CreatorName = creator.Name,
+                CreatorAccountName = creator.AccountName,
+                Visibility = config.Visibility,
+                VisibilityGuildId = config.VisibilityGuildId,
                 ActivityType = (int)config.ActivityType,
                 TimeType = (int)config.TimeType,
                 GroupingMode = config.GroupingMode,
@@ -240,9 +243,11 @@ namespace DOL.GS
             return posting?.IsExpired() == false ? posting : null;
         }
 
-        public List<LFGPosting> GetPostingsForRealm(eRealm realm, Func<LFGPosting, bool> filter = null)
+        public List<LFGPosting> GetPostingsForRealm(eRealm realm, Func<LFGPosting, bool> filter = null, LfgViewer viewer = null)
         {
-            var postings = _postingsById.Values.Where(p => !p.IsExpired() && (eRealm)p.DBPosting.Realm == realm);
+            // Without a viewer only public postings are returned.
+            var postings = _postingsById.Values.Where(p => !p.IsExpired() && (eRealm)p.DBPosting.Realm == realm &&
+                (viewer == null ? !LfgVisibilityRules.IsRestricted(p.DBPosting) : LfgVisibilityRules.CanView(p, viewer)));
             if (filter != null)
                 postings = postings.Where(filter);
             return postings.OrderByDescending(p => p.DBPosting.CreatedAt).ToList();
@@ -291,7 +296,8 @@ namespace DOL.GS
                             ClassId = request.ClassId,
                             Level = request.Level,
                             IsPending = request.IsPending,
-                            IsAccepted = request.IsAccepted
+                            IsAccepted = request.IsAccepted,
+                            IsRejected = request.IsRejected
                         })
                         .ToList()
                 })
@@ -334,6 +340,8 @@ namespace DOL.GS
                 EndTime = posting.DBPosting.EndTime,
                 Notes = posting.DBPosting.Notes,
                 DiscordName = posting.DBPosting.DiscordName,
+                Visibility = posting.DBPosting.Visibility,
+                VisibilityGuildId = posting.DBPosting.VisibilityGuildId,
                 Roles = roles,
                 SnapshotAt = now
             };
@@ -1165,6 +1173,8 @@ namespace DOL.GS
         public DateTime EndTime { get; set; }
         public string Notes { get; set; }
         public string DiscordName { get; set; }
+        public int Visibility { get; set; }
+        public string VisibilityGuildId { get; set; }
         public List<LfgPostingRoleSnapshot> Roles { get; set; }
         public DateTime SnapshotAt { get; set; }
     }
@@ -1188,5 +1198,6 @@ namespace DOL.GS
         public int Level { get; set; }
         public bool IsPending { get; set; }
         public bool IsAccepted { get; set; }
+        public bool IsRejected { get; set; }
     }
 }

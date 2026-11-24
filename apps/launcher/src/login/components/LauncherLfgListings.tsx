@@ -61,6 +61,8 @@ interface LfgPosting {
   endTime?: string | null;
   notes?: string;
   discordName?: string;
+  /** "Friends", "Guild, Alliance"...; absent for public groups. */
+  visibility?: string | null;
   groupMembers?: LfgCharacter[];
 }
 
@@ -628,6 +630,12 @@ export default function LauncherLfgListings() {
                         <em>Level Range</em>
                         {posting.minLevel}-{posting.maxLevel}
                       </span>
+                      {posting.visibility && (
+                        <span>
+                          <em>Visible to</em>
+                          {posting.visibility}
+                        </span>
+                      )}
                     </div>
                     <h3>{posting.objective || "Looking for group"}</h3>
                   </div>
@@ -682,6 +690,8 @@ export default function LauncherLfgListings() {
               <div className="li-lfg-modal-header-copy">
                 <span className="li-lfg-modal-eyebrow">
                   {formatLabel(selectedPosting.activityType, "Group")}
+                  {selectedPosting.visibility &&
+                    ` · ${selectedPosting.visibility} only`}
                 </span>
                 <h2 id="lfg-detail-title">
                   {selectedPosting.objective || "Looking for group"}

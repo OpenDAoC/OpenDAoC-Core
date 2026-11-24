@@ -29,6 +29,8 @@ public static partial class GroupPlannerService
                 return PlannerResult.Fail("You can only withdraw your own application.");
             }
             if (command.action != "apply") return PlannerResult.Fail("This action requires the group leader.");
+            // A Discord identity alone cannot prove friendship or guild membership.
+            if (LfgVisibilityRules.IsRestricted(posting.DBPosting)) return PlannerResult.Fail("This group has closed or expired.");
             foreach (var role in posting.Roles)
                 foreach (var request in role.JoinRequests)
                     if (request.DiscordUserId == identity && !request.IsRejected)

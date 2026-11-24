@@ -44,6 +44,8 @@ public static partial class GroupPlannerService
         if (command.action is "chat" or "chat-send") return Chat(posting, accountName, isOwner, command);
         if (command.action == "apply")
         {
+            if (!LfgVisibilityRules.CanView(posting, LfgViewer.ForCharacters(accountName, owned.Values)))
+                return PlannerResult.Fail("This group has closed or expired. Refresh the planner.");
             var character = ResolveCharacter(owned, command, out bool typed, out string invalid);
             if (character == null) return PlannerResult.Fail(invalid);
             if (isOwner) return PlannerResult.Fail("You already lead this group.");
@@ -170,6 +172,8 @@ public static partial class GroupPlannerService
             roles.Add(role);
         }
         if (slots > 7) return PlannerResult.Fail("A group holds eight players including its leader.");
+        string visibilityProblem = LfgVisibilityRules.Validate(command.visibility, creator, typed, out string visibilityGuildId);
+        if (visibilityProblem != null) return PlannerResult.Fail(visibilityProblem);
         int active = 0;
         foreach (var existing in LFGPostingService.Instance.GetAllPostingSnapshots())
             if (existing.ExpiresAt > DateTime.UtcNow && (owned.ContainsKey(existing.CreatorCharacterId) || SameAccount(existing.CreatorAccountName, accountName))) active++;
@@ -178,7 +182,8 @@ public static partial class GroupPlannerService
         {
             ActivityType = (eLFGActivityType)command.activityType, TimeType = eLFGTimeType.Scheduled,
             Objective = command.objective.Trim(), MinLevel = command.minLevel, MaxLevel = command.maxLevel,
-            GroupingMode = "roles", NeededRoles = roles, StartTime = start
+            GroupingMode = "roles", NeededRoles = roles, StartTime = start,
+            Visibility = command.visibility, VisibilityGuildId = visibilityGuildId
         });
         if (typed)
         {
@@ -215,9 +220,12 @@ public static partial class GroupPlannerService
             realms.Add(character.Realm);
             result.characters.Add(DescribeCharacter(character));
         }
+        // Guests (Discord browse without a game account) only ever see public groups.
+        var viewer = LfgViewer.ForCharacters(accountName, owned.Values);
         foreach (var posting in LFGPostingService.Instance.GetAllPostings())
         {
             if (posting.IsExpired() || (!browseOnly && !realms.Contains(posting.DBPosting.Realm))) continue;
+            if (browseOnly ? LfgVisibilityRules.IsRestricted(posting.DBPosting) : !LfgVisibilityRules.CanView(posting, viewer)) continue;
             bool isOwner = IsOwner(owned, accountName, posting.DBPosting);
             int leaderClassId = posting.DBPosting.CreatorClass;
             if (leaderClassId <= 0)
@@ -236,7 +244,8 @@ public static partial class GroupPlannerService
                     ? new DateTimeOffset(DateTime.SpecifyKind(posting.DBPosting.EndTime, DateTimeKind.Utc))
                     : (DateTimeOffset?)null,
                 notes = posting.DBPosting.Notes ?? "", discordName = posting.DBPosting.DiscordName ?? "",
-                isOwner = isOwner, leaderOnline = posting.IsOnline(), code = posting.DBPosting.ExternalCode
+                isOwner = isOwner, leaderOnline = posting.IsOnline(), code = posting.DBPosting.ExternalCode,
+                visibility = LfgVisibilityRules.Parse(posting.DBPosting.Visibility) == LfgVisibility.Everyone ? null : LfgVisibilityRules.Describe(posting.DBPosting.Visibility)
             };
             foreach (var role in posting.Roles)
             {
@@ -345,7 +354,9 @@ public static partial class GroupPlannerService
                 return new DbCoreCharacter
                 {
                     ObjectId = character.ObjectId, Name = character.Name, AccountName = character.AccountName,
-                    Realm = character.Realm, Class = command.classId, Level = command.level
+                    Realm = character.Realm, Class = command.classId, Level = command.level,
+                    // Guild/alliance visibility reads the guild from this copy when the leader is offline.
+                    GuildID = character.GuildID
                 };
             }
         var realm = command.classId is > 0 and <= byte.MaxValue && Enum.IsDefined((eCharacterClass)command.classId)
@@ -377,11 +388,17 @@ public static partial class GroupPlannerService
     private static bool SameAccount(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
     private static string ClassName(int classId) => classId is >= 0 and <= byte.MaxValue
         ? Enum.GetName((eCharacterClass)classId) ?? "Unknown class" : "Unknown class";
-    private static PlannerCharacter DescribeCharacter(DbCoreCharacter character) => new()
+    private static PlannerCharacter DescribeCharacter(DbCoreCharacter character)
     {
-        id = character.ObjectId, name = character.Name, level = character.Level,
-        classId = character.Class, className = ClassName(character.Class), realm = character.Realm
-    };
+        string guildId = ClientService.Instance.GetPlayerByID(character.ObjectId)?.GuildID ?? character.GuildID;
+        var guild = GuildMgr.GetGuildByGuildID(guildId);
+        return new()
+        {
+            id = character.ObjectId, name = character.Name, level = character.Level,
+            classId = character.Class, className = ClassName(character.Class), realm = character.Realm,
+            guildName = guild?.Name, inAlliance = guild?.alliance != null
+        };
+    }
     private static void NotifyCharacter(string characterId, string message)
     {
         if (string.IsNullOrEmpty(characterId) || IsTyped(characterId)) return;
@@ -440,6 +457,8 @@ public sealed class PlannerCommand
     public string availabilityId { get; set; }
     public string invitationId { get; set; }
     public List<CreateLFGPostingNeededRoleDto> roles { get; set; }
+    // LfgVisibility flags; 0 lists the group for everyone.
+    public int visibility { get; set; }
 }
 public sealed class PlannerResult
 {
@@ -474,6 +493,8 @@ public sealed class PlannerPosting
     public string discordName { get; set; }
     public bool isOwner { get; set; }
     public bool leaderOnline { get; set; }
+    // "Friends", "Guild, Alliance"...; null for public groups.
+    public string visibility { get; set; }
     public List<PlannerRole> roles { get; set; } = new();
     public List<PlannerRequest> requests { get; set; } = new();
 }
@@ -501,6 +522,8 @@ public sealed class PlannerRequest
 public sealed class PlannerCharacter : AccountCharacterDto
 {
     public string className { get; set; }
+    public string guildName { get; set; }
+    public bool inAlliance { get; set; }
 }
 
 public sealed class PlannerChatMessage
