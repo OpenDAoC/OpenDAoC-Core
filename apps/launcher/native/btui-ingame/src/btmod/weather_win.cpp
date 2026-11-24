@@ -2172,6 +2172,10 @@ bool DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     }
     // The roof map (UpdateRoof, this frame).
     const bool have_roof = state.have_roof;
+    // Under a roof, the ground near the camera stays dry and bare only when
+    // there is no roof map. With the map, each point checks what is above it,
+    // so open ground beside a shelter keeps its snow.
+    const float dry_radius = have_roof ? 0.0f : f.indoor * kIndoorClear;
     // Snow lit like the sky around it: near white by day, grey-blue at dusk.
     float snow_tone[3];
     for (int k = 0; k < 3; ++k) snow_tone[k] = std::clamp(0.35f + f.fog_rgb[k] * 0.75f + (k == 2 ? 0.04f : 0.0f), 0.0f, 0.97f);
@@ -2187,7 +2191,7 @@ bool DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
         {view.eye.x, view.eye.y, view.eye.z, 0.0f},
         {f.sun[0], f.sun[1], f.sun[2], f.have_sun ? std::clamp(1.0f - 1.5f * f.rain, 0.0f, 1.0f) : 0.0f},
         {f.sun_colour[0], f.sun_colour[1], f.sun_colour[2], 0.0f},
-        {std::fmod(f.time, 1000.0f), std::clamp(f.splash * 0.9f, 0.0f, 0.9f), f.indoor * kIndoorClear, !layer && state.figure_mask_ready ? (g_settings.debug_normals > 0 ? 1.0f + g_settings.debug_normals : 0.0f) : 1.0f},
+        {std::fmod(f.time, 1000.0f), std::clamp(f.splash * 0.9f, 0.0f, 0.9f), dry_radius, !layer && state.figure_mask_ready ? (g_settings.debug_normals > 0 ? 1.0f + g_settings.debug_normals : 0.0f) : 1.0f},
         {snow_tone[0], snow_tone[1], snow_tone[2], std::clamp(f.snow_cover, 0.0f, 1.0f)},
         {state.roof_origin[0], state.roof_origin[1], 1.0f / (kRoofCell * kRoofGrid), have_roof ? 1.0f : 0.0f},
     };
