@@ -123,10 +123,13 @@ layers' method, below: colour C and transmittance T, `d3d_queue::SetPlateLayers`
 buffer. At the start of the pass the back buffer, which then holds the scene the plates were drawn
 over and no weather yet, is copied (`CopyPlateClear`). After everything else the pass draws, falling
 rain and snow and lightning flash included, `DrawPlates` lays them over it with `plate_over.hlsl`:
-every pixel a plate touches (T below 1 by more than one 8-bit step) becomes C + T x the clear scene,
-which is the weather-off pixel, translucent far plates included; pixels it doesn't touch keep the
-weather. Opaque (alpha-tested) plate draws give T = 0; a plate that writes depth draws its T copy
-LESSEQUAL with no depth write. Plates are routed whenever the pass draws at all (`figures` setting).
+C + T x a background that is the clear scene in proportion to the plate's own coverage (1 - T) and
+the weathered scene for the rest. Solid letters and their outline come out as with weather off; the
+soft edge fades into the weather around the plate. (Switching to the clear scene wherever a plate
+touched at all, as #1385 did, left dark, blocky rims round every letter at night in snow: the clear
+scene there is much darker than the haze around it. Player report 2026-11-24.) Opaque
+(alpha-tested) plate draws give T = 0; a plate that writes depth draws its T copy LESSEQUAL with no
+depth write. Plates are routed whenever the pass draws at all (`figures` setting).
 Checked 2026-11-23 in a 6-minute blizzard at Cotswold and Raumarik against `/weatherfx off` with the
 server weather clear: plate pixels within 0-2 of 255 (letters exactly equal); the stencil-mask way
 before it left snowflakes over names and white fringes on snow. `debug on` logs how many plate draws

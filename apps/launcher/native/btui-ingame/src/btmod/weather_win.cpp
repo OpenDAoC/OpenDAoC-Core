@@ -2646,8 +2646,9 @@ void CopyPlateClear(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
     back->Release();
 }
 
-// The frame's name plates over everything the weather drew, laid over the
-// clear scene where they cover (plate_over.hlsl): as with no weather. Without
+// The frame's name plates over everything the weather drew, over the clear
+// scene by their coverage (plate_over.hlsl): solid letters as with no weather,
+// soft edges blending into the weather. Without
 // the copy or the shaders, over the weathered scene (DrawEffects).
 void DrawPlates(IDirect3DDevice9* device, const D3DSURFACE_DESC& target)
 {
