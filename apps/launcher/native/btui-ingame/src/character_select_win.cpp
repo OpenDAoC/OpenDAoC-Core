@@ -853,7 +853,8 @@ void BuildTooltip(const Frame& frame, const D3DVIEWPORT9& viewport, const D3DVIE
     if (pool.full == 0U)
         add(L"No rested bonus yet. Rest builds up while this character is logged out.", kTooltipBody);
     else
-        add(L"Earns " + bonus + L" extra experience, realm points and bounty points until it runs out.",
+        add(L"Earns " + bonus + L" extra experience, realm points and bounty points until it runs out. "
+            L"The experience bonus starts at level 5.",
             kTooltipBody);
     add(pool.hours_to_full == 0U ? std::wstring(L"Full. Play this character to use it.")
                                  : L"Full in " + FillTime(pool.hours_to_full) + L" while logged out.",

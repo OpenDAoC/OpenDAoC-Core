@@ -5419,7 +5419,8 @@ namespace DOL.GS
                     appliedXpChargeBonus += appliedXpChargeBonus * xpPointsBonus / 100;
                 }
 
-                if (Level < MAX_LEVEL && !CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0 && arguments.XPSource != eXPSource.Crafting)
+                if (Level >= RestedExperienceUtil.MINIMUM_XP_LEVEL && Level < MAX_LEVEL && !CharacterModeRules.IsRaceTo50(this)
+                    && RestedExperience.RestedBuffer > 0 && arguments.XPSource != eXPSource.Crafting)
                 {
                     long expBeforeRestedBonus = expTotal;
                     bonusXP = expTotal * RecruitAFriendService.GetRestedBonusPercent(this) / 100; // 50% bonus, 100% with a recruit bonus

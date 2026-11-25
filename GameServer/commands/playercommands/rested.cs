@@ -41,13 +41,15 @@ namespace DOL.GS.PlayerCommands
 
             if (rested.RestedBuffer > 0)
             {
-                long xpPerKill = RestedExperienceUtil.GetXpForLevel(player.Level);
+                int estimateLevel = Math.Max((int)player.Level, RestedExperienceUtil.MINIMUM_XP_LEVEL);
+                long xpPerKill = RestedExperienceUtil.GetXpForLevel(estimateLevel);
                 long estXP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (xpPerKill * 50)));
                 long estRP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (1000 * 5)));
                 long estBP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (100 * 50)));
                 
                 string breakdown = "This is worth approximately:";
-                breakdown += $"\n  XP: {estXP:N0}";
+                string xpLabel = player.Level < estimateLevel ? $"XP at level {estimateLevel}" : "XP";
+                breakdown += $"\n  {xpLabel}: {estXP:N0}";
                 breakdown += $"\n  RP: {estRP:N0}";
                 breakdown += $"\n  BP: {estBP:N0}";
                 player.Out.SendMessage(breakdown, eChatType.CT_System, eChatLoc.CL_SystemWindow);

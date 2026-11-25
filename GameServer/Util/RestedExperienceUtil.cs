@@ -7,6 +7,8 @@ namespace DOL.GS
 {
     public static class RestedExperienceUtil
     {
+        public const int MINIMUM_XP_LEVEL = 5;
+
         private const float HOURS_FOR_FULL_RESTED_BUFFER = 168f;
 
         // Maximum rested buffer units a player can accumulate.

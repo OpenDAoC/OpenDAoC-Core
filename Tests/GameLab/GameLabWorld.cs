@@ -1216,10 +1216,24 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
     {
         ServiceObjectView<ECSGameTimer> view = ServiceObjectStore.UpdateAndGetView<ECSGameTimer>(GameLoop.GameLoopTime);
         if (view.IsSharded)
-            return view.Shards
-                .SelectMany((shard, index) => shard.Skip(view.ShardStartIndices[index]))
-                .Where(IsOwnedAndAlive)
-                .ToList();
+        {
+            var ownedTimers = new List<ECSGameTimer>();
+            for (int shardIndex = 0; shardIndex < view.Shards.Length; shardIndex++)
+            {
+                int nextStart = shardIndex + 1 < view.Shards.Length
+                    ? view.ShardStartIndices[shardIndex + 1]
+                    : view.TotalValidCount;
+                int validCount = nextStart - view.ShardStartIndices[shardIndex];
+                List<ECSGameTimer> shard = view.Shards[shardIndex];
+                for (int i = 0; i < validCount; i++)
+                {
+                    if (IsOwnedAndAlive(shard[i]))
+                        ownedTimers.Add(shard[i]);
+                }
+            }
+
+            return ownedTimers;
+        }
 
         return view.Items
             .Take(view.TotalValidCount)

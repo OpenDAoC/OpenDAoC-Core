@@ -76,7 +76,8 @@ public RestedExperienceTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewa
             healer.SayTo(player,
                 "Rest well, friend. While you are offline, you slowly build a rested bonus.\n" +
                 "Your rested bonus now grows linearly for up to seven days offline. After seven full days, your rested buffer is full.\n" +
-                "While it lasts, rested grants 50% bonus experience, realm points, bounty points, and crafting progression.\n" +
+                "While it lasts, rested grants 50% bonus realm points, bounty points, and crafting progression.\n" +
+                $"From level {RestedExperienceUtil.MINIMUM_XP_LEVEL}, it also grants 50% bonus experience.\n" +
                 "All of those rewards draw from the same rested buffer, so using one kind of bonus still drains the same pool.\n" +
                 "If you understand, whisper [I understand] to me and I will mark this lesson complete.");
         }

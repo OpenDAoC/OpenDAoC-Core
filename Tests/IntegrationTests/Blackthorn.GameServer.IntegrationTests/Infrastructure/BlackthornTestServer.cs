@@ -33,7 +33,7 @@ public sealed class BlackthornTestServer : DOL.GS.GameServer
 
     public override bool Start()
     {
-        return true;
+        return DOL.GS.ServiceObjectStore.Init();
     }
 
     private static DOL.GS.GameServerConfiguration CreateTestConfiguration()

@@ -25,7 +25,10 @@ namespace DOL.GS
             // Optional: Send a message when the effect starts
             if (OwnerPlayer != null && OwnerPlayer.RestedExperience.RestedBuffer > 0)
             {
-                OwnerPlayer.Out.SendMessage("You are feeling rested and will receive bonus experience, realm points, and bounty points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                string message = OwnerPlayer.Level < RestedExperienceUtil.MINIMUM_XP_LEVEL
+                    ? $"You are feeling rested. Your experience bonus unlocks at level {RestedExperienceUtil.MINIMUM_XP_LEVEL}."
+                    : "You are feeling rested and will receive bonus experience, realm points, and bounty points.";
+                OwnerPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
 
@@ -51,7 +54,8 @@ namespace DOL.GS
             // Calculate percentage remaining
             double percentage = RestedExperienceUtil.GetBufferPercentage(OwnerPlayer);
             delveInfo.Add($"You are rested.");
-            delveInfo.Add($"Your RP BP and XP gain is increased by 50%.");
+            delveInfo.Add("Your realm point and bounty point gains are increased by 50%.");
+            delveInfo.Add($"From level {RestedExperienceUtil.MINIMUM_XP_LEVEL}, you also gain 50% bonus experience.");
             delveInfo.Add($"You also gain 50% craft speed and extra skill points for crafting under 1000 skill.");
             delveInfo.Add($" ");
             delveInfo.Add($"This boost lasts as long as your rested buffer is active.");
