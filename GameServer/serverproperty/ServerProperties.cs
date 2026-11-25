@@ -755,6 +755,18 @@ namespace DOL.GS.ServerProperties
         public static bool BOLSTER_GRANTS_SKILLS;
 
         /// <summary>
+        /// [BT] Allow the frontier Taskmaster to spawn at all.
+        /// </summary>
+        [ServerProperty("blackthorn", "taskmaster_enabled", "Allow the frontier Taskmaster to spawn. False despawns him and keeps him away.", false)]
+        public static bool TASKMASTER_ENABLED;
+
+        /// <summary>
+        /// [BT] Earliest UTC time the Taskmaster may spawn, so the fastest levellers can't farm him in the first days after launch.
+        /// </summary>
+        [ServerProperty("blackthorn", "taskmaster_spawn_not_before_utc", "Earliest UTC date/time the Taskmaster may spawn (yyyy-MM-dd or yyyy-MM-dd HH:mm). Empty spawns him as soon as the usual conditions are met.", "2026-12-01 00:00")]
+        public static string TASKMASTER_SPAWN_NOT_BEFORE_UTC;
+
+        /// <summary>
         /// Sets the disabled commands for the server split by ;
         /// </summary>
         [ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]

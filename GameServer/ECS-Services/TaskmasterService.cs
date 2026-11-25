@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using DOL.GS.Keeps;
@@ -269,8 +270,59 @@ namespace DOL.GS
             };
         }
 
+        /// <summary>
+        /// False while the Taskmaster is switched off by server property or it is still
+        /// before taskmaster_spawn_not_before_utc (keeps launch-week racers from farming him).
+        /// </summary>
+        public static bool IsSpawnAllowed(out string reason)
+        {
+            reason = null;
+            if (!ServerProperties.Properties.TASKMASTER_ENABLED)
+            {
+                reason = "taskmaster_enabled is false";
+                return false;
+            }
+
+            string notBefore = ServerProperties.Properties.TASKMASTER_SPAWN_NOT_BEFORE_UTC;
+            if (string.IsNullOrWhiteSpace(notBefore))
+                return true;
+
+            if (!DateTime.TryParse(notBefore.Trim(), CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTime notBeforeUtc))
+            {
+                // A typo must not hand out the Taskmaster early: keep him away and say why.
+                reason = $"taskmaster_spawn_not_before_utc '{notBefore}' is not a valid date";
+                return false;
+            }
+
+            if (DateTime.UtcNow < notBeforeUtc)
+            {
+                reason = $"Taskmaster may not spawn before {notBeforeUtc:yyyy-MM-dd HH:mm} UTC";
+                return false;
+            }
+
+            return true;
+        }
+
+        private static string _lastBlockReason;
+
         private static void CheckTaskmasterSpawnConditions()
         {
+            if (!IsSpawnAllowed(out string blockReason))
+            {
+                _allPrimariesActiveTimestamp = 0;
+                if (blockReason != _lastBlockReason)
+                {
+                    log.Info($"Taskmaster spawn blocked: {blockReason}.");
+                    _lastBlockReason = blockReason;
+                }
+
+                if (IsTaskmasterActive)
+                    DespawnTaskmaster();
+                return;
+            }
+            _lastBlockReason = null;
+
             bool allPrimariesActive = FrontierPortalService.AlbPrimaryActive && 
                                       FrontierPortalService.MidPrimaryActive && 
                                       FrontierPortalService.HibPrimaryActive;
