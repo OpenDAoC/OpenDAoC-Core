@@ -198,7 +198,7 @@ namespace DOL.GS.GameEvents
                 
                 //Halfogre
                 ClassicLocations[(int) eRace.HalfOgre][(int) eCharacterClass.Mage] =
-	                new StartLocation(497587, 587632, 2408, 2405, albregion);
+	                new StartLocation(497587, 587632, 2308, 2405, albregion);
                 ClassicLocations[(int) eRace.HalfOgre][(int) eCharacterClass.Fighter] =
 	                new StartLocation(472984, 628207, 2048, 450, albregion);
                 ClassicLocations[(int) eRace.HalfOgre][(int) eCharacterClass.Elementalist] =
@@ -249,7 +249,7 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int) eRace.Sylvan][(int) eCharacterClass.Guardian] =
 	                new StartLocation(341534, 467825, 5200, 2071, hibregion);
                 ClassicLocations[(int) eRace.Sylvan][(int) eCharacterClass.Naturalist] =
-	                new StartLocation(294773, 641657, 5200, 2071, hibregion);
+	                new StartLocation(294773, 641657, 4848, 2071, hibregion);
                 
                 
                 //Shar
