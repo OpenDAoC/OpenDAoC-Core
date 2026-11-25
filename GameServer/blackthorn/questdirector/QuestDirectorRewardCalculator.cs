@@ -152,6 +152,37 @@ internal static class QuestDirectorRewardCalculator
 
         /// <summary>The part of the work that is fighting (kills and quest-spawned foes the player does).</summary>
         public double FightUnits { get; init; }
+
+        /// <summary>The /travel planner's seconds for every journey, before the per-leg limit.</summary>
+        public double TravelSeconds { get; init; }
+
+        /// <summary>The level it was priced at (the quest's minLevel, 1-50).</summary>
+        public int Level { get; init; }
+
+        /// <summary>The cap at <see cref="Level"/> as a share of the level, after the fighting share.</summary>
+        public double CapShare { get; init; }
+
+        /// <summary>Each step in order, then the walk back to the giver when there is one.</summary>
+        public IReadOnlyList<StepPrice> Steps { get; init; } = Array.Empty<StepPrice>();
+    }
+
+    /// <summary>What one step adds: its work (and the fighting part of it), and the journey to it.</summary>
+    public sealed record StepPrice(string StepId, double Units, double FightUnits, double TravelUnits, double TravelSeconds,
+        IReadOnlyList<string> Objectives);
+
+    /// <summary>The experience a quest pays a player finishing it at each level of its window, minLevel..minLevel+window.</summary>
+    public static IReadOnlyList<(int Level, long Experience, double ShareOfLevel)> ExperienceByLevel(QuestDirectorDefinition quest)
+    {
+        List<(int, long, double)> levels = new();
+        int low = Math.Clamp(quest.MinLevel, 1, 50);
+        int high = UsesAutoExperience(quest) ? Math.Min(50, low + AutoLevelWindow) : low;
+        for (int level = low; level <= high; level++)
+        {
+            long experience = GetExperienceForLevel(quest, level);
+            long span = DefaultLevelSpan(level);
+            levels.Add((level, experience, span > 0 ? (double) experience / span : 0));
+        }
+        return levels;
     }
 
     /// <summary>Resolves an id (or a name when <c>byName</c>) to a target; null when unknown.</summary>
@@ -169,6 +200,7 @@ internal static class QuestDirectorRewardCalculator
 
         int level = Math.Clamp(quest.MinLevel, 1, 50);
         List<string> lines = new();
+        List<StepPrice> steps = new();
         double work = 0, travel = 0, fight = 0, travelSeconds = 0;
         bool group = false;
         Target previous = SafeLookup(lookup, quest.StartNpcId, false);
@@ -196,7 +228,8 @@ internal static class QuestDirectorRewardCalculator
             // "Any N of M": the player does the cheapest N, and only those can make it a group quest.
             List<(double Units, Target Where, string Line, bool Fight, bool Group)> done = required < objectives.Count ? objectives.Take(required).ToList() : objectives;
             double stepUnits = done.Sum(priced => priced.Units);
-            fight += done.Where(priced => priced.Fight).Sum(priced => priced.Units);
+            double stepFight = done.Where(priced => priced.Fight).Sum(priced => priced.Units);
+            fight += stepFight;
             group |= done.Any(priced => priced.Group);
             double spawnUnits = 0;
             foreach ((string definitionId, int count) in StepSpawns(step))
@@ -209,22 +242,27 @@ internal static class QuestDirectorRewardCalculator
             if (spawnUnits > 0)
                 done.Add((spawnUnits, null, $"spawned foes @{spawnUnits:0.##}", true, false));
             stepUnits += spawnUnits;
+            stepFight += spawnUnits;
             fight += spawnUnits;
             work += stepUnits;
 
             Target where = done.Select(priced => priced.Where).FirstOrDefault(target => target != null && target.RegionId != 0);
+            double secondsBefore = travelSeconds;
             double leg = Leg(previous, where, realm, travelTime, ref travelSeconds);
             travel += leg;
             if (where != null) previous = where;
 
             lines.Add($"{step.Id}: {stepUnits:0.##} units{(leg > 0 ? $" + {leg:0.##} travel" : "")} ({string.Join("; ", done.Select(priced => priced.Line))})");
+            steps.Add(new StepPrice(step.Id, stepUnits, stepFight, leg, travelSeconds - secondsBefore, done.Select(priced => priced.Line).ToList()));
         }
 
         // The walk back to the giver when the last step is somewhere else.
+        double homeSecondsBefore = travelSeconds;
         double home = Leg(previous, giver, realm, travelTime, ref travelSeconds);
         if (home > 0)
         {
             travel += home;
+            steps.Add(new StepPrice("return-to-giver", 0, 0, home, travelSeconds - homeSecondsBefore, Array.Empty<string>()));
             lines.Add($"return to giver: {home:0.##} travel");
         }
 
@@ -239,7 +277,11 @@ internal static class QuestDirectorRewardCalculator
             long atLevel = PriceExperience(units, fight, playerLevel, mobExperience, levelSpan);
             lines.Add($"  finished at level {playerLevel}: {atLevel.ToString("N0", CultureInfo.InvariantCulture)} xp ({100.0 * atLevel / Math.Max(1, levelSpan(playerLevel)):0.#}% of the level)");
         }
-        return new Result(work, travel, group, experience, money, lines) { Units = units, FightUnits = fight };
+        return new Result(work, travel, group, experience, money, lines)
+        {
+            Units = units, FightUnits = fight, TravelSeconds = travelSeconds, Level = level, Steps = steps,
+            CapShare = MaxShareOfLevelAt(level) * FightCapShare(fight),
+        };
     }
 
     /// <summary>The level auto experience is priced at for a player: their own, within minLevel..minLevel+window.</summary>

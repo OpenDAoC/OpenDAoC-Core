@@ -27,6 +27,16 @@ namespace DOL.GS.Bots
     public readonly record struct TravelLink(TravelLegKind Kind, WorldPoint Board, WorldPoint Landing, string Option, float Cost);
 
     /// <summary>
+    /// One thing to do on a planned route, walks to each board spelled out: <paramref name="Distance"/>
+    /// is the straight distance walked (0 for a port, ride or recall), <paramref name="Cost"/> the time
+    /// it takes counted as walking distance (walks a bit longer than the straight line).
+    /// </summary>
+    public readonly record struct TravelStep(TravelLegKind Kind, WorldPoint From, WorldPoint To, string Option, float Distance, float Cost)
+    {
+        public float Seconds => Cost / BotTravelNetwork.WalkSpeed;
+    }
+
+    /// <summary>
     /// Finds the quickest journey over foot, teleporters, horse routes and the recall stone (cheapest
     /// path over the places they start and end at). Walking between two places counts their straight
     /// distance, and only within a region. Pure: the links passed in are already only the ones the
@@ -55,15 +65,30 @@ namespace DOL.GS.Bots
         public static float Total(IReadOnlyList<TravelLeg> legs, WorldPoint from)
         {
             float total = 0;
+            foreach (TravelStep step in Steps(legs, from))
+                total += step.Cost;
+            return total;
+        }
+
+        /// <summary>A planned route from <paramref name="from"/> step by step: each walk to a board, then the port, ride, door or walk.</summary>
+        public static List<TravelStep> Steps(IReadOnlyList<TravelLeg> legs, WorldPoint from)
+        {
+            List<TravelStep> steps = new();
             WorldPoint at = from;
             foreach (TravelLeg leg in legs)
             {
                 if (leg.Kind is TravelLegKind.Teleport or TravelLegKind.Horse or TravelLegKind.ZonePoint)
-                    total += WalkCost(at, leg.Board);
-                total += leg.Kind == TravelLegKind.Walk ? WalkCost(at, leg.Landing) : leg.Cost;
+                {
+                    float toBoard = at.DistanceTo(leg.Board);
+                    if (toBoard > 0)
+                        steps.Add(new TravelStep(TravelLegKind.Walk, at, leg.Board, null, toBoard, WalkCost(at, leg.Board)));
+                }
+                steps.Add(leg.Kind == TravelLegKind.Walk
+                    ? new TravelStep(TravelLegKind.Walk, at, leg.Landing, null, at.DistanceTo(leg.Landing), WalkCost(at, leg.Landing))
+                    : new TravelStep(leg.Kind, leg.Kind == TravelLegKind.Recall ? at : leg.Board, leg.Landing, leg.Option, 0, leg.Cost));
                 at = leg.Landing;
             }
-            return total;
+            return steps;
         }
 
         /// <summary>

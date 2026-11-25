@@ -154,6 +154,42 @@ public sealed class QuestDirectorAutoRewardTests
     }
 
     [Fact]
+    public void StepsAddUpToTheTotals()
+    {
+        QuestDirectorDefinition quest = Load("tales/hib", "tale-hib-05-drakes-over-caille");
+        QuestDirectorRewardCalculator.Result result = QuestDirectorRewardCalculator.Calculate(
+            quest,
+            (idOrName, _) => new QuestDirectorRewardCalculator.Target(idOrName, quest.MinLevel, false, 1, 201, 1000, 1000,
+                Array.Empty<(string, int)>(), 3),
+            _ => MobExperience,
+            _ => LevelSpan,
+            moneyDrop: 1,
+            travelTime: (_, _, _) => 90);
+
+        Assert.Equal(quest.Steps.Count + 1, result.Steps.Count); // every step, then the walk back to the giver
+        Assert.Equal("return-to-giver", result.Steps[^1].StepId);
+        Assert.Equal(result.WorkUnits, result.Steps.Sum(step => step.Units), 6);
+        Assert.Equal(result.FightUnits, result.Steps.Sum(step => step.FightUnits), 6);
+        Assert.Equal(result.TravelUnits, result.Steps.Sum(step => step.TravelUnits), 6);
+        Assert.Equal(result.TravelSeconds, result.Steps.Sum(step => step.TravelSeconds), 6);
+        Assert.Equal(quest.MinLevel, result.Level);
+        Assert.Equal(0.40 * QuestDirectorRewardCalculator.FightCapShare(result.FightUnits), result.CapShare, 6);
+    }
+
+    [Fact]
+    public void ExperienceByLevelCoversTheAutoWindow()
+    {
+        QuestDirectorDefinition quest = Load("tales/alb", "tale-alb-06-the-patrol-in-tepoks-mine");
+        quest = quest with { Rewards = QuestDirectorRewardCalculator.Apply(quest, Calculate(quest)) };
+
+        var levels = QuestDirectorRewardCalculator.ExperienceByLevel(quest);
+
+        Assert.Equal(Enumerable.Range(quest.MinLevel, QuestDirectorRewardCalculator.AutoLevelWindow + 1), levels.Select(level => level.Level));
+        Assert.All(levels, level => Assert.Equal(QuestDirectorRewardCalculator.GetExperienceForLevel(quest, level.Level), level.Experience));
+        Assert.All(levels, level => Assert.InRange(level.ShareOfLevel, 0.0001, 0.40 + 1e-9));
+    }
+
+    [Fact]
     public void ALegWithNoRouteCountsThreeUnitsAndALongOneIsCapped()
     {
         QuestDirectorDefinition quest = Load("tales/hib", "tale-hib-05-drakes-over-caille");

@@ -35,7 +35,7 @@ namespace DOL.GS.Commands
         public static List<string> Route(GamePlayer player, string wanted)
         {
             List<string> lines = new();
-            GameNPC npc = FindNpc(player, wanted, out bool guessed);
+            GameNPC npc = FindNpc(wanted, player.Realm, new WorldPoint(player.CurrentRegionID, new Vector3(player.X, player.Y, player.Z)), out bool guessed);
             if (npc == null)
             {
                 lines.Add($"No NPC called \"{wanted}\" in the world.");
@@ -102,8 +102,12 @@ namespace DOL.GS.Commands
 
         private static float Total(List<TravelLeg> legs, WorldPoint from) => BotTravelNetwork.Total(legs, from);
 
-        /// <summary>An NPC by name: exact, then by guild title (teleporters are named by place), then partial, then the closest spelling.</summary>
-        private static GameNPC FindNpc(GamePlayer player, string wanted, out bool guessed)
+        /// <summary>
+        /// An NPC by name: exact, then by guild title (teleporters are named by place), then partial,
+        /// then the closest spelling. Ties go to <paramref name="realm"/>'s (or realmless) NPCs, then the
+        /// nearest to <paramref name="near"/> in its region.
+        /// </summary>
+        internal static GameNPC FindNpc(string wanted, eRealm realm, WorldPoint? near, out bool guessed)
         {
             guessed = false;
             List<GameNPC> all = new();
@@ -117,8 +121,10 @@ namespace DOL.GS.Commands
             }
 
             GameNPC Best(IEnumerable<GameNPC> found) => found
-                .OrderBy(npc => npc.Realm == player.Realm || npc.Realm == eRealm.None ? 0 : 1)
-                .ThenBy(npc => npc.CurrentRegionID == player.CurrentRegionID ? player.GetDistanceTo(npc) : int.MaxValue)
+                .OrderBy(npc => realm == eRealm.None || npc.Realm == realm || npc.Realm == eRealm.None ? 0 : 1)
+                .ThenBy(npc => near is WorldPoint at && npc.CurrentRegionID == at.Region
+                    ? at.DistanceTo(new WorldPoint(npc.CurrentRegionID, new Vector3(npc.X, npc.Y, npc.Z)))
+                    : float.MaxValue)
                 .FirstOrDefault();
 
             GameNPC match = Best(all.Where(npc => npc.Name.Equals(wanted, StringComparison.OrdinalIgnoreCase)))

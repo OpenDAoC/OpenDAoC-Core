@@ -103,4 +103,27 @@ public sealed class BotTravelNetworkTests
         Assert.Single(legs);
         Assert.Equal(TravelLegKind.Walk, legs[0].Kind);
     }
+    [Fact]
+    public void StepsSpellOutEachWalkToABoardAndAddUpToTheTotal()
+    {
+        List<TravelLink> links = new()
+        {
+            new(TravelLegKind.Teleport, At(500, 0, name: "Porter"), At(79_000, 0, name: "Near"), "Near", BotTravelNetwork.TeleportOverhead)
+        };
+        WorldPoint start = At(0, 0);
+
+        List<TravelLeg> legs = BotTravelNetwork.Plan(start, At(80_000, 0), links);
+        List<TravelStep> steps = BotTravelNetwork.Steps(legs, start);
+
+        Assert.Equal(new[] { TravelLegKind.Walk, TravelLegKind.Teleport, TravelLegKind.Walk }, steps.ConvertAll(step => step.Kind));
+        Assert.Equal(500, steps[0].Distance, 3);                    // to the porter
+        Assert.Equal(0, steps[1].Distance);                         // the port itself walks nowhere
+        Assert.Equal(BotTravelNetwork.TeleportOverhead, steps[1].Cost);
+        Assert.Equal(1000, steps[2].Distance, 3);                   // from the landing to the goal
+        Assert.Equal(500 * BotTravelNetwork.WalkDetour, steps[0].Cost, 3);
+        float total = 0;
+        foreach (TravelStep step in steps) total += step.Cost;
+        Assert.Equal(BotTravelNetwork.Total(legs, start), total, 3);
+        Assert.Equal(steps[1].Cost / BotTravelNetwork.WalkSpeed, steps[1].Seconds, 5);
+    }
 }
