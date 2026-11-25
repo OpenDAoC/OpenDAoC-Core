@@ -1,7 +1,6 @@
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
-using DOL.GS.PacketHandler.Client.v168;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
@@ -67,11 +66,15 @@ namespace DOL.GS
 
             try
             {
-                // Encrypt the new password using the same method as login
-                playerAccount.Password = LoginRequestHandler.CryptPassword(password);
-                
-                // Save the changes to the database
-                GameServer.Database.SaveObject(playerAccount);
+                if (!AccountRecoveryService.TrySaveResetPassword(playerAccount, password))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Failed to reset password"
+                    });
+                    return;
+                }
 
                 log.Info($"Password reset successful for account: {username}");
 

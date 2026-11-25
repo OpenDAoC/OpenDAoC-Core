@@ -196,6 +196,7 @@ LIMIT 1;",
             return (false, error);
         }
 
+        RemoveCustomParam(account, EmailVerifyAttemptsKey);
         string pendingEmail = GetCustomParam(account, PendingEmailKey);
         if (string.IsNullOrWhiteSpace(pendingEmail))
         {
@@ -207,7 +208,6 @@ LIMIT 1;",
             RemoveCustomParam(account, PendingEmailKey);
             RemoveCustomParam(account, EmailVerifyHashKey);
             RemoveCustomParam(account, EmailVerifyExpiresKey);
-            RemoveCustomParam(account, EmailVerifyAttemptsKey);
             GameServer.Database.SaveObject(account);
             return (false, "That email is already taken by another account.");
         }
@@ -217,7 +217,6 @@ LIMIT 1;",
         RemoveCustomParam(account, PendingEmailKey);
         RemoveCustomParam(account, EmailVerifyHashKey);
         RemoveCustomParam(account, EmailVerifyExpiresKey);
-        RemoveCustomParam(account, EmailVerifyAttemptsKey);
         GameServer.Database.SaveObject(account);
         return (true, string.Empty);
     }
@@ -291,12 +290,21 @@ LIMIT 1;",
             return (false, codeError);
         }
 
-        account.Password = LoginRequestHandler.CryptPassword(newPassword);
+        if (!TrySaveResetPassword(account, newPassword))
+        {
+            return (false, "Could not save your new password. Please try again.");
+        }
+
         RemoveCustomParam(account, PasswordResetHashKey);
         RemoveCustomParam(account, PasswordResetExpiresKey);
         RemoveCustomParam(account, PasswordResetAttemptsKey);
-        GameServer.Database.SaveObject(account);
         return (true, string.Empty);
+    }
+
+    internal static bool TrySaveResetPassword(DbAccount account, string newPassword)
+    {
+        account.Password = LoginRequestHandler.CryptPassword(newPassword);
+        return GameServer.Database.SaveObject(account);
     }
 
     private static DbAccount FindAccountByIdentifier(string identifier)
@@ -378,7 +386,6 @@ LIMIT 1;",
             return false;
         }
 
-        RemoveCustomParam(account, attemptsKey);
         return true;
     }
 
