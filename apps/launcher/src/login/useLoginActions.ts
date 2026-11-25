@@ -165,7 +165,9 @@ export interface LauncherQueueState {
 const readQueueField = (payload: any, camelName: string, pascalName: string) =>
   payload?.[camelName] ?? payload?.[pascalName];
 
-export const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
+export const normalizeQueueSnapshot = (
+  payload: any,
+): LauncherQueueSnapshot | null => {
   if (!payload || typeof payload !== "object") {
     return null;
   }
@@ -771,9 +773,7 @@ export function useLoginActions({
         username:
           (accessTokenParam ? data.username : undefined) ||
           stripLauncherDevSuffix(details.username),
-        otpOrPassword: accessTokenParam
-          ? data.otp?.toString() || details.password
-          : details.password,
+        otpOrPassword: data.otp?.toString() || details.password,
         serverAddress: getGameServerAddress(data.ip),
         createdCharacter: data.createdCharacter,
         createdCharacterRealm: data.createdCharacterRealm,

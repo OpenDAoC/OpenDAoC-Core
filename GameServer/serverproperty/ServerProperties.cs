@@ -3428,6 +3428,8 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "launcher_error", "launcher_error", "Your launcher is outdated, please download the latest version from https://blackthorn-daoc.com/launcher")]
         public static string LAUNCHER_ERROR;
+        [ServerProperty("blackthorn", "require_launcher_login", "Require a successful Blackthorn Launcher login before accepting a game client connection.", true)]
+        public static bool REQUIRE_LAUNCHER_LOGIN;
         [ServerProperty("blackthorn", "game_ip", "game_ip", "178.104.43.161")]
         public static string GAME_IP;
 

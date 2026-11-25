@@ -267,6 +267,19 @@ namespace DOL.GS.PacketHandler.Client.v168
 				{
 					playerAccount = await DOLDB<DbAccount>.FindObjectByKeyAsync(username);
 					client.PingTime = GameLoop.GameLoopTime;
+					string launcherOtp = BTCache.Get<string>($"{username.ToLower()}_otp");
+					bool launcherLoginRequired = Properties.REQUIRE_LAUNCHER_LOGIN &&
+						(playerAccount == null || playerAccount.PrivLevel <= (uint)ePrivLevel.Player);
+
+					if (launcherLoginRequired && launcherOtp != password)
+					{
+						if (Log.IsInfoEnabled)
+							Log.Info($"({client.TcpEndpointAddress}) Launcher login required for {username}.");
+
+						client.Out.SendLoginDenied(eLoginError.AccountNoAccessAnyGame);
+						success = false;
+						return;
+					}
 
 					if (playerAccount == null)
 					{
