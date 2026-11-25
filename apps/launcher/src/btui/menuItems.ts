@@ -6,6 +6,8 @@ export type MenuItem = {
   /** Stable key for the per-item toggle stored in config.json. */
   id: string;
   label: string;
+  /** Shorter text for the chip under the icon, which fits about seven letters. */
+  shortLabel?: string;
   icon: string;
   btIcon: string;
   /** BTUI window the button opens, unless it opens a `link` instead. */
@@ -50,6 +52,16 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: "/btui-menu/bags.png",
     btIcon: "/btui-menu/bt/bags.webp",
     windowName: "Inventory",
+    defaultEnabled: true,
+  },
+  {
+    id: "character",
+    label: "Character",
+    shortLabel: "Char",
+    icon: "/btui-menu/character.png",
+    btIcon: "/btui-menu/bt/character.webp",
+    // Same window /character opens.
+    windowName: "CharacterBags",
     defaultEnabled: true,
   },
   {

@@ -280,7 +280,9 @@ function BTUIMenu() {
                   </span>
                   {!hideLabels && (
                     <span className="mt-[4px] inline-flex min-h-[16px] max-w-[50px] items-center justify-center truncate rounded-[3px] border border-neutral-700/80 bg-black/55 px-[5px] text-[9px] font-semibold uppercase leading-none text-neutral-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)]">
-                      {item.id === "keepReforge" ? "Reforge" : item.label}
+                      {item.id === "keepReforge"
+                        ? "Reforge"
+                        : (item.shortLabel ?? item.label)}
                     </span>
                   )}
                 </button>
