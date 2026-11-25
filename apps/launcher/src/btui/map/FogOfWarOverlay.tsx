@@ -1,5 +1,5 @@
 import { getBundledZoneBounds } from "./mapCoordinates";
-import { AtlasContext } from "./zoneAtlas";
+import { AtlasContext, HabitatSpot } from "./zoneAtlas";
 import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ExplorationPolygon } from "../api/player";
 import { MapZone } from "../../models/MapZone";
@@ -68,6 +68,82 @@ function gameToPixel(
     x: offsetX + x * scale,
     y: offsetY + y * scale,
   };
+}
+
+/** Zone units per bestiary habitat cell (ZoneBestiary.HabitatCell on the server). */
+const HABITAT_CELL = 4096;
+
+/**
+ * Where the picked bestiary creature lives, as a warm heatmap: each habitat
+ * cell is a soft blob weighted by how many of the species spawn there, and the
+ * summed density is coloured from pale amber (a few) to deep red (a camp).
+ */
+function BestiaryHeatmap({
+  spots,
+  project,
+}: {
+  spots: HabitatSpot[];
+  project: (x: number, y: number) => { x: number; y: number };
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext("2d", {
+      willReadFrequently: true,
+    });
+    if (!ctx) return;
+    ctx.clearRect(0, 0, MAP_PX, MAP_PX);
+    if (!spots.length) return;
+    const origin = project(0, 0);
+    const step = project(HABITAT_CELL, 0);
+    const radius = Math.max(14, Math.abs(step.x - origin.x) * 0.95);
+    const most = Math.max(...spots.map((spot) => spot.count ?? 1));
+    for (const spot of spots) {
+      const at = project(spot.x, spot.y);
+      const weight = 0.3 + 0.6 * Math.sqrt((spot.count ?? 1) / most);
+      const gradient = ctx.createRadialGradient(
+        at.x,
+        at.y,
+        0,
+        at.x,
+        at.y,
+        radius,
+      );
+      gradient.addColorStop(0, `rgba(0, 0, 0, ${weight})`);
+      gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const image = ctx.getImageData(0, 0, MAP_PX, MAP_PX);
+    const data = image.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const density = data[i + 3] / 255;
+      if (!density) continue;
+      data[i] = 255 - Math.round(60 * density);
+      data[i + 1] = Math.round(214 - 184 * density);
+      data[i + 2] = Math.round(90 - 70 * density);
+      data[i + 3] = Math.round(255 * Math.min(0.78, 0.15 + density * 0.8));
+    }
+    ctx.putImageData(image, 0, 0);
+  }, [spots, project]);
+  return (
+    <canvas
+      data-bestiary-heatmap=""
+      ref={canvasRef}
+      width={MAP_PX}
+      height={MAP_PX}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: MAP_PX,
+        height: MAP_PX,
+        pointerEvents: "none",
+        zIndex: 81,
+      }}
+    />
+  );
 }
 
 function polygonToSvgPoints(
@@ -451,10 +527,37 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       playerMapAreaHeight,
     );
 
+  const projectHabitat = useMemo(
+    () => (x: number, y: number) =>
+      gameToPixel(
+        x,
+        y,
+        currentMap,
+        playerZoneWidth,
+        playerZoneHeight,
+        playerMapAreaX,
+        playerMapAreaY,
+        playerMapAreaWidth,
+        playerMapAreaHeight,
+      ),
+    [
+      currentMap,
+      playerZoneWidth,
+      playerZoneHeight,
+      playerMapAreaX,
+      playerMapAreaY,
+      playerMapAreaWidth,
+      playerMapAreaHeight,
+    ],
+  );
+
   if (!currentMap) return null;
 
   return (
     <>
+      {atlas.habitats.length > 0 && (
+        <BestiaryHeatmap spots={atlas.habitats} project={projectHabitat} />
+      )}
       <svg
         width={MAP_PX}
         height={MAP_PX}

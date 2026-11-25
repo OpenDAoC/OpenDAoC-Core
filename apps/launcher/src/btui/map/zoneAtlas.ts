@@ -8,9 +8,11 @@ import {
 } from "./questMarkerDiscovery";
 
 type Point = { x: number; y: number };
+/** A habitat cell centre (zone units) and how many of the species spawn there. */
+export type HabitatSpot = Point & { count?: number };
 export interface BestiaryEntry {
   name: string;
-  habitats: Point[];
+  habitats: HabitatSpot[];
   drops: string[];
 }
 
@@ -85,7 +87,9 @@ export function useZoneAtlas(
     select,
     unlocked: !!data?.tomeUnlocked,
     loaded: !!data?.success,
-    points: mob?.habitats ?? (fog ? summary.cells : []),
+    // A picked creature replaces the discovery mist with its own heatmap.
+    habitats: mob?.habitats ?? [],
+    points: mob ? [] : fog ? summary.cells : [],
   };
 }
 export const AtlasContext = createContext<ReturnType<typeof useZoneAtlas>>({
@@ -100,5 +104,6 @@ export const AtlasContext = createContext<ReturnType<typeof useZoneAtlas>>({
   select() {},
   unlocked: false,
   loaded: false,
+  habitats: [],
   points: [],
 });

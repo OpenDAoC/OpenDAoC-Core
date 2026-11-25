@@ -13,10 +13,17 @@ namespace DOL.GS
                 new(x / width * width + width / 2, y / width * width + width / 2);
         }
 
+        /// <summary>A habitat cell centre and how many of the species spawn in it (drives the map heatmap).</summary>
+        internal sealed record Spot(int x, int y, int count);
+
+        /// <summary>Habitat cell size in zone units: 16 x 16 cells per zone, coarse enough not to pinpoint spawns.</summary>
+        internal const int HabitatCell = 4096;
+
         internal sealed class Entry
         {
             public string name { get; init; }
-            public HashSet<Habitat> habitats { get; } = new();
+            public List<Spot> habitats { get; set; } = new();
+            internal readonly Dictionary<Habitat, int> spawns = new();
             public SortedSet<string> drops { get; } = new(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -47,8 +54,16 @@ namespace DOL.GS
                     byZone.Add(zone.ID, entries = new(StringComparer.OrdinalIgnoreCase));
                 if (!entries.TryGetValue(mob.Name, out var entry))
                     entries.Add(mob.Name, entry = new Entry { name = mob.Name });
-                entry.habitats.Add(Habitat.From(mob.X - zone.XOffset, mob.Y - zone.YOffset, 8192));
+                Habitat cell = Habitat.From(mob.X - zone.XOffset, mob.Y - zone.YOffset, HabitatCell);
+                entry.spawns[cell] = entry.spawns.GetValueOrDefault(cell) + 1;
             }
+            foreach (var entries in byZone.Values)
+                foreach (var entry in entries.Values)
+                {
+                    entry.habitats = entry.spawns.Select(pair => new Spot(pair.Key.x, pair.Key.y, pair.Value))
+                        .OrderBy(spot => spot.y).ThenBy(spot => spot.x).ToList();
+                    entry.spawns.Clear();
+                }
             foreach (var item in items)
                 foreach (var source in item.MobsThatDrop)
                     if (byZone.TryGetValue(source.ZoneID, out var entries) && entries.TryGetValue(source.Name, out var entry))

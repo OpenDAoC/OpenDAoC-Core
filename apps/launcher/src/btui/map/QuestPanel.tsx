@@ -525,6 +525,19 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
               </div>
               {atlas.mob && (
                 <>
+                  <p className="mt-2 text-xs text-neutral-500">
+                    The glow on the map shows where {atlas.mob.name} lives;
+                    brighter means more of them.{" "}
+                    <button
+                      className="text-neutral-400 underline hover:text-btgold"
+                      onClick={() => {
+                        setDrop("");
+                        atlas.select("");
+                      }}
+                    >
+                      Clear
+                    </button>
+                  </p>
                   <h3 className="mt-4 border-b border-neutral-800 pb-1 text-btgold">
                     Known drops
                   </h3>
