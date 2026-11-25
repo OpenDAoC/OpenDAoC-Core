@@ -439,6 +439,13 @@ namespace DOL.GS.Bots
                 return;
             }
 
+            // A monster's body to dig (bestiary), once the party is out of the fight.
+            if (Party != null && !InThidranki && Party.CorpseDigMovement(_bot, this, elapsed, now))
+            {
+                _lastDecision = "digging a monster body";
+                return;
+            }
+
             if (owner == _bot && InThidranki)
             {
                 if (ThinkThidrankiRoam(elapsed, now))

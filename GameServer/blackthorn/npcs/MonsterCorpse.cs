@@ -1,4 +1,5 @@
 using DOL.AI.Brain;
+using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
@@ -16,6 +17,8 @@ namespace DOL.GS
     /// at once with a "BTNC" marker (ClientService, PacketLib168.SendObjectRemove), and btmod's
     /// monster corpses keep it with its id so it can be right-clicked; it gets no position updates.
     /// Stock clients show it as the usual 20 s corpse.
+    /// Autonomous bots dig bodies too (BotPartyCorpseDigging): at autobot_dig_corpse_chance a nearby
+    /// bot claims the body as the monster dies, walks over once its party is safe and digs it.
     /// </summary>
     public class MonsterCorpse : GameNPC
     {
@@ -59,11 +62,15 @@ namespace DOL.GS
             if (npc is MonsterCorpse || !Bestiary.IsEligible(npc) || (npc.Flags & eFlags.INVISIBLETOPLAYERS) != 0)
                 return null;
 
-            if (!AnyoneToShow(npc))
+            if (!AnyoneToShow(npc, out bool forPlayers, out Bots.BotPlayer digger))
                 return null;
 
             // Never outlive the respawn, so the living monster and its body are not seen side by side.
             int lifetimeMs = seconds * 1000;
+
+            // A body left only for an autonomous bot to dig need not lie there long.
+            if (!forPlayers)
+                lifetimeMs = System.Math.Min(lifetimeMs, Bots.BotParty.BotOnlyBodyMilliseconds);
 
             if (npc.RespawnInterval > 0)
                 lifetimeMs = System.Math.Min(lifetimeMs, npc.RespawnInterval);
@@ -113,20 +120,38 @@ namespace DOL.GS
                 return 0;
             }, lifetimeMs);
 
+            digger?.Party?.ClaimBody(digger, corpse);
             return corpse;
         }
 
-        // A player in sight who could dig it: in game, and without this species in their bestiary.
-        private static bool AnyoneToShow(GameNPC npc)
+        // Someone in sight who could dig it: a player in game without this species in their bestiary
+        // (forPlayers), or an autonomous bot that has rolled to dig it (digger). Bots alone only leave a
+        // body at the dig chance, so thousands of them hunting do not fill the world with bodies.
+        private static bool AnyoneToShow(GameNPC npc, out bool forPlayers, out Bots.BotPlayer digger)
         {
+            forPlayers = false;
+            digger = null;
+            bool botsMayDig = Bots.BotParty.RollToDig();
+
             foreach (GamePlayer player in npc.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                if (player.Client?.ClientState == GameClient.eClientState.Playing && Bestiary.CanDiscover(player) &&
+                if (player is FakePlayer)
+                {
+                    // A healer is the last choice: it keeps healing between pulls and seldom gets there.
+                    if (botsMayDig && (digger == null || digger.Role == Bots.BotRole.Healer) &&
+                        player is Bots.BotPlayer { Party: { } party } bot && (digger == null || bot.Role != Bots.BotRole.Healer) &&
+                        party.WouldDig(bot, npc))
+                        digger = bot;
+                }
+                else if (!forPlayers && player.Client?.ClientState == GameClient.eClientState.Playing && Bestiary.CanDiscover(player) &&
                     !Bestiary.HasDiscovered(player, npc.Name))
-                    return true;
+                    forPlayers = true;
+
+                if (forPlayers && (!botsMayDig || digger is { Role: not Bots.BotRole.Healer }))
+                    break;
             }
 
-            return false;
+            return forPlayers || digger != null;
         }
 
         public override bool AddToWorld()

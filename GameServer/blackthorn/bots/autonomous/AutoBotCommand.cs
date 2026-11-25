@@ -22,6 +22,7 @@ namespace DOL.GS.Commands
         "/autobot leaderboard economy [count] - overview of the economy boards",
         "/autobot leaderboard buyers|listers|enhancers|enhanced|crafters|orders|wealth [count] - top individual bots",
         "/autobot stats - monsters killed, horse rides, deaths and PvP kills, all autobots together (saved ones too)",
+        "/autobot digs - monster bodies autobots have dug (bestiary) since the server started, and the last few",
         "/autobot report [hours] - write a report on how the bots are doing and what goes wrong (Markdown + JSON, logs/autobot-reports)",
         "/autobot info <name> - one party in detail",
         "/autobot diag [name|party id] [page] - movement diagnostics; defaults to your selected autobot",
@@ -215,6 +216,13 @@ namespace DOL.GS.Commands
 
                 case "stats":
                     Stats(player);
+                    break;
+
+                case "digs":
+                    (int dug, int discovered, int abandoned) = BotParty.DigTotals;
+                    Message(player, $"Monster bodies dug by autobots since start: {dug:N0} ({discovered:N0} new species), {abandoned:N0} left undug.");
+                    foreach (string line in BotParty.RecentDigLog())
+                        Message(player, line);
                     break;
 
                 case "list":

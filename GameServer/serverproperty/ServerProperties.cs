@@ -1587,6 +1587,12 @@ namespace DOL.GS.ServerProperties
 		public static int MONSTER_CORPSE_DURATION;
 
 		/// <summary>
+		/// How often an autonomous bot digs through a monster's body
+		/// </summary>
+		[ServerProperty("world", "autobot_dig_corpse_chance", "Percent chance, per kill, that a nearby autonomous bot (/autobot) that has not discovered the monster's species walks to its body and digs through it like /dig, when its party is safe. 0 = bots never dig.", 30)]
+		public static int AUTOBOT_DIG_CORPSE_CHANCE;
+
+		/// <summary>
 		/// Weapon damage cap for epic encounters that use melee weapons
 		/// </summary>
 		[ServerProperty("npc", "set_epic_encounter_weapon_damage_cap", "Maximum damage cap multipler for epic encounters that use melee weapons", 1.5)]

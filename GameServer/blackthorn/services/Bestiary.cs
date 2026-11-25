@@ -33,9 +33,13 @@ namespace DOL.GS.Services
             !string.IsNullOrWhiteSpace(npc.Name) &&
             (npc.Flags & (GameNPC.eFlags.PEACE | GameNPC.eFlags.CANTTARGET)) == 0;
 
-        /// <summary>Whether this player can discover species (real characters only).</summary>
+        /// <summary>
+        /// Whether this player can discover species: real characters, and autonomous bots (/autobot),
+        /// which keep a saved character and dig bodies as players do (see BotParty corpse digging).
+        /// </summary>
         public static bool CanDiscover(GamePlayer player) =>
-            player is not null and not FakePlayer && player.DBCharacter != null;
+            player is not null && player.DBCharacter != null &&
+            (player is not FakePlayer || player is Bots.BotPlayer { IsAutonomous: true, AutoBot: not null });
 
         /// <summary>Whether the player has discovered this species. Never creates a catalog entry.</summary>
         public static bool HasDiscovered(GamePlayer player, string speciesName)

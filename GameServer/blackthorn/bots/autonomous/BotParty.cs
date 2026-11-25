@@ -273,6 +273,7 @@ namespace DOL.GS.Bots
             if (Planner.Activity == BotActivity.Questing)
                 AppendQuestDiagnostics(lines, now);
             Leader?.Brain.AppendLeaderDiagnostics(lines, now);
+            AppendDigDiagnostics(lines);
             if (Paused)
                 lines.Add("Party plans are paused by a GM; bots still defend themselves and heal.");
             if (Planner.Activity == BotActivity.Resting || PullInfo?.StartsWith("waiting:", StringComparison.Ordinal) == true)

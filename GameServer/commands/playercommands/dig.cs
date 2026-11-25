@@ -123,7 +123,11 @@ namespace DOL.GS.Commands
             if (body != null)
             {
                 QuestDirectorNpcBehaviorService.Progress(player, new QuestDirectorObjectiveSignal("use-command", "dig"));
-                if (Bestiary.Discover(player, body.Name))
+                bool discovered = Bestiary.Discover(player, body.Name);
+                if (player is Bots.BotPlayer bot)
+                    // Bots have no screen: they react where nearby players can see it.
+                    bot.Party?.OnBodyDug(bot, body, discovered);
+                else if (discovered)
                     BestiaryDiscoveryFeedback.Celebrate(player, body);
                 else
                     player.Out.SendMessage($"You dig through the remains of {body.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
