@@ -28,6 +28,12 @@ namespace DOL.GS.Commands
 				string oldPassword = args[1];
 				string newPassword = args[2];
 
+				if (newPassword.Length < 4)
+				{
+					client.Out.SendMessage("Your password must be at least 4 characters long!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					return;
+				}
+
 				if (newPassword.Length > 20)
 				{
 					client.Out.SendMessage("Your password is too long for the game to handle!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);

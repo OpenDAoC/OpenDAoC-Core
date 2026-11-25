@@ -398,6 +398,12 @@ LIMIT 1;",
             return false;
         }
 
+        if (password.Length < 4)
+        {
+            error = "Your password must be at least 4 characters long!";
+            return false;
+        }
+
         if (password.Length > 20)
         {
             error = "Your password is too long for the game to handle!";

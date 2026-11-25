@@ -45,6 +45,7 @@ AdminCommands.Account.Err.InvalidNamePass:              A new account could not 
 AdminCommands.Account.Err.NoFreeSlots:                  The destination account of '{0}' has no available character slots for that realm! The character transfer has failed.
 AdminCommands.Account.Msg.PasswordChanged:              You have successfully changed the password to account '{0}'. Share this with the account owner, if applicable.
 AdminCommands.Account.Err.PasswordChars:                A new password could not be set! Your password is too long for the game to handle!
+AdminCommands.Account.Err.PasswordTooShort:             A new password could not be set! Passwords must be at least 4 characters long.
 AdminCommands.Account.Msg.SetStatus:                    You have changed the status for account '{0}' from {1} to {2}!
 AdminCommands.Account.Err.SpecialChars:                 A new account could not be created! Special characters (e.g., !@#.?) were detected in the account name. Only numbers and lower-case letters are allowed.
 AdminCommands.Account.Err.StatusValueReq:               The value you entered was not expected. Please provide a number between '0' and '255'.

@@ -293,7 +293,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							return;
 						}
 
-						if (string.IsNullOrEmpty(password))
+						if (string.IsNullOrEmpty(password) || password.Length < 4)
 						{
 							client.Out.SendLoginDenied(eLoginError.InvalidAccount);
 							success = false;
@@ -301,6 +301,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 							if (Log.IsInfoEnabled)
 								Log.Info("Account creation failed, no password set for Account: " + username);
 
+							return;
+						}
+
+						if (password.Length > 20)
+						{
+							client.Out.SendLoginDenied(eLoginError.InvalidAccount);
+							success = false;
 							return;
 						}
 

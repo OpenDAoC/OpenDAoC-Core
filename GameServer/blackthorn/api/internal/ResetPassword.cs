@@ -53,6 +53,16 @@ namespace DOL.GS
                 return;
             }
 
+            if (password.Length < 4)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Your password must be at least 4 characters long!",
+                });
+                return;
+            }
+
             if (password.Length > 20)
             {
                 await c.Response.WriteAsJsonAsync(new

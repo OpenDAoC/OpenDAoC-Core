@@ -632,6 +632,10 @@ export function useLoginActions({
         setError("Enter username and password");
         return false;
       }
+      if (details.password.length > 20) {
+        setError("Your password is too long for the game to handle!");
+        return false;
+      }
       localStorage.setItem("last_username", details.username);
     }
 
@@ -1477,6 +1481,20 @@ export function useLoginActions({
     code: string,
     newPassword: string,
   ) => {
+    if (newPassword.length < 4) {
+      return {
+        success: false,
+        error: "Password must be at least 4 characters long.",
+      };
+    }
+
+    if (newPassword.length > 20) {
+      return {
+        success: false,
+        error: "Your password is too long for the game to handle!",
+      };
+    }
+
     try {
       const response = await httpPost(`forgot-password/confirm`, {
         identifier,

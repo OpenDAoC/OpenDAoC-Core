@@ -194,7 +194,7 @@ namespace DOL.GS.API.Routes
             }
         }
 
-        internal static bool TryValidateCredentials(string username, string password, out string error)
+        internal static bool TryValidateCredentials(string username, string password, out string error, bool requireMinimumPasswordLength = false)
         {
             error = null;
 
@@ -207,6 +207,12 @@ namespace DOL.GS.API.Routes
             if (!IsValidAccountName(username))
             {
                 error = "Account names can only contain letters and numbers.";
+                return false;
+            }
+
+            if (requireMinimumPasswordLength && password.Length < 4)
+            {
+                error = "Your password must be at least 4 characters long!";
                 return false;
             }
 
@@ -554,7 +560,7 @@ namespace DOL.GS.API.Routes
                     version = "0.0.0";
                 }
 
-                if (!LoginRouteHandler.TryValidateCredentials(username, password, out string validationError))
+                if (!LoginRouteHandler.TryValidateCredentials(username, password, out string validationError, requireMinimumPasswordLength: true))
                 {
                     log.Info($"API Account Create Attempt - validation failed for {username}: {validationError}");
                     await c.Response.WriteAsJsonAsync(new

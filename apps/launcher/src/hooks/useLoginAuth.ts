@@ -79,6 +79,10 @@ export function useLoginAuth({
         setError("Enter username and password");
         return false;
       }
+      if (dets.password.length > 20) {
+        setError("Your password is too long for the game to handle!");
+        return false;
+      }
       localStorage.setItem("last_username", dets.username);
     }
 

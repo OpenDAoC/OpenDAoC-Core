@@ -97,6 +97,12 @@ namespace DOL.GS.Commands
 	                            return;
 	                        }
 
+		                if (password.Length < 4)
+		                {
+		                    ChatUtil.SendErrorMessage(client, "AdminCommands.Account.Err.PasswordTooShort", null);
+		                    return;
+		                }
+
 		                if (password.Length > 20)
 		                {
 		                    ChatUtil.SendErrorMessage(client, "AdminCommands.Account.Err.PasswordChars", null);
@@ -171,6 +177,12 @@ namespace DOL.GS.Commands
 							return;
 						}
 						
+						if (newpass.Length < 4)
+						{
+							ChatUtil.SendErrorMessage(client, "AdminCommands.Account.Err.PasswordTooShort", accountname);
+							return;
+						}
+
 						if (newpass.Length > 20)
 						{
 							// Message: "A new password could not be set! Your password is too long for the game to handle!"
