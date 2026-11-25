@@ -37,11 +37,12 @@ test("the stats panel DLL comes from the in-game UI runtime when enabled", () =>
   );
   assert.equal(
     resolveStatsPanelDll(
-      { statsPanelScaleEnabled: false, weatherEffectsEnabled: false },
+      { statsPanelScaleEnabled: false },
       runtime,
       {
         BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1",
         BT_LAUNCHER_DISABLE_MONSTER_CORPSES: "1",
+        BT_LAUNCHER_DISABLE_WEATHER: "1",
       },
       always,
     ),
@@ -124,10 +125,11 @@ test("each runtime patch that is on gets its start export", () => {
   );
   assert.deepEqual(
     statsPanelStartExports(
-      { statsPanelScaleEnabled: false, weatherEffectsEnabled: false },
+      { statsPanelScaleEnabled: false },
       {
         BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1",
         BT_LAUNCHER_DISABLE_MONSTER_CORPSES: "1",
+        BT_LAUNCHER_DISABLE_WEATHER: "1",
       },
     ),
     [],
@@ -137,8 +139,8 @@ test("each runtime patch that is on gets its start export", () => {
 test("legacy icons are on only when the player turns them on", () => {
   assert.deepEqual(
     statsPanelStartExports(
-      { statsPanelScaleEnabled: true, weatherEffectsEnabled: false },
-      {},
+      { statsPanelScaleEnabled: true },
+      { BT_LAUNCHER_DISABLE_WEATHER: "1" },
     ),
     [
       STATS_PANEL_START_EXPORT,
@@ -151,9 +153,11 @@ test("legacy icons are on only when the player turns them on", () => {
       {
         statsPanelScaleEnabled: false,
         legacyIconsEnabled: true,
-        weatherEffectsEnabled: false,
       },
-      { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
+      {
+        BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1",
+        BT_LAUNCHER_DISABLE_WEATHER: "1",
+      },
     ),
     [LEGACY_ICONS_START_EXPORT, MONSTER_CORPSES_START_EXPORT],
   );
@@ -169,22 +173,11 @@ test("legacy icons are on only when the player turns them on", () => {
   );
 });
 
-test("weather effects are on by default, with or without the stats panel", () => {
-  assert.equal(weatherEffectsAllowed({}, {}), true);
-  assert.equal(
-    weatherEffectsAllowed({ weatherEffectsEnabled: false }, {}),
-    false,
-  );
-  assert.equal(
-    weatherEffectsAllowed({}, { BT_LAUNCHER_DISABLE_WEATHER: "1" }),
-    false,
-  );
+test("weather effects are always on, with or without the stats panel", () => {
+  assert.equal(weatherEffectsAllowed({}), true);
+  assert.equal(weatherEffectsAllowed({ BT_LAUNCHER_DISABLE_WEATHER: "1" }), false);
   // The DLL starts their D3D worker itself: the panel is not needed (players
   // who turned it off lost weather, trees and water).
-  assert.equal(
-    weatherEffectsAllowed({ statsPanelScaleEnabled: false }, {}),
-    true,
-  );
   assert.equal(
     resolveStatsPanelDll(
       { statsPanelScaleEnabled: false },
@@ -196,7 +189,7 @@ test("weather effects are on by default, with or without the stats panel", () =>
   );
   assert.deepEqual(
     statsPanelStartExports(
-      { statsPanelScaleEnabled: true, weatherEffectsEnabled: true },
+      { statsPanelScaleEnabled: true },
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
     ),
     [
@@ -215,27 +208,29 @@ test("monster corpses are always on, with a recovery switch", () => {
   );
   assert.deepEqual(
     statsPanelStartExports(
-      { statsPanelScaleEnabled: false, weatherEffectsEnabled: false },
-      { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
+      { statsPanelScaleEnabled: false },
+      {
+        BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1",
+        BT_LAUNCHER_DISABLE_WEATHER: "1",
+      },
     ),
     [MONSTER_CORPSES_START_EXPORT],
   );
 });
 
 test("/weatherfx is only turned on for GM accounts with weather on", () => {
-  const exports = (settings: Parameters<typeof statsPanelStartExports>[0]) =>
-    statsPanelStartExports(settings, {}).includes(WEATHER_COMMANDS_EXPORT);
-  assert.equal(exports({ weatherEffectsEnabled: true }), false);
+  const exports = (
+    settings: Parameters<typeof statsPanelStartExports>[0],
+    environment: NodeJS.ProcessEnv = {},
+  ) =>
+    statsPanelStartExports(settings, environment).includes(
+      WEATHER_COMMANDS_EXPORT,
+    );
+  assert.equal(exports({}), false);
+  assert.equal(exports({ weatherCommandsAllowed: false }), false);
+  assert.equal(exports({ weatherCommandsAllowed: true }), true);
   assert.equal(
-    exports({ weatherEffectsEnabled: true, weatherCommandsAllowed: false }),
-    false,
-  );
-  assert.equal(
-    exports({ weatherEffectsEnabled: true, weatherCommandsAllowed: true }),
-    true,
-  );
-  assert.equal(
-    exports({ weatherEffectsEnabled: false, weatherCommandsAllowed: true }),
+    exports({ weatherCommandsAllowed: true }, { BT_LAUNCHER_DISABLE_WEATHER: "1" }),
     false,
   );
 });

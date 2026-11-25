@@ -34,8 +34,8 @@
   fixed-function vertex stage (lighting, fog) plus the wind, in `vs_2_0`, and
   the game's own texture stages, blending and later passes stay.
 
-It starts with the weather (`BtuiStartWeather`, launcher setting
-`weatherEffectsEnabled`) and has its own on/off in `btmod-trees.txt`.
+It starts with the weather (`BtuiStartWeather`, always on) and has its own
+on/off in `btmod-trees.txt`.
 
 ## How the draws are found
 

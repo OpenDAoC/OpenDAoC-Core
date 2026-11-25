@@ -313,9 +313,6 @@ export interface UiOptions extends BtuiRendererOptions {
   /** Draw spell and style icons the Shrouded Isles way (borders painted into
    * each picture) from the next game start. */
   legacyIconsEnabled?: boolean;
-  /** Heavy rain, snow, storm haze, lightning and thunder in DAoC's storms,
-   * from the next game start. */
-  weatherEffectsEnabled?: boolean;
   /** Storm effects at low cost for old graphics cards: simpler snow and wet
    * ground and fog, no sun shafts (btmod `quality low`). */
   weatherEffectsLowCost?: boolean;

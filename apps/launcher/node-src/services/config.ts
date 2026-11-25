@@ -77,7 +77,6 @@ export interface LauncherConfig {
     clipboardPasteEnabled: boolean;
     statsPanelScaleEnabled: boolean;
     legacyIconsEnabled: boolean;
-    weatherEffectsEnabled: boolean;
     /** Storm effects at low cost (btmod `quality low`), for old graphics cards. */
     weatherEffectsLowCost: boolean;
     weatherSound: WeatherSoundSettings;
@@ -106,7 +105,6 @@ export const defaultLauncherConfig: LauncherConfig = {
     clipboardPasteEnabled: true,
     statsPanelScaleEnabled: true,
     legacyIconsEnabled: false,
-    weatherEffectsEnabled: true,
     weatherEffectsLowCost: false,
     weatherSound: { ...defaultWeatherSound },
   },
@@ -278,10 +276,6 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
         typeof ui.legacyIconsEnabled === "boolean"
           ? ui.legacyIconsEnabled
           : false,
-      weatherEffectsEnabled:
-        typeof ui.weatherEffectsEnabled === "boolean"
-          ? ui.weatherEffectsEnabled
-          : true,
       weatherEffectsLowCost: ui.weatherEffectsLowCost === true,
       weatherSound: normalizeWeatherSound(ui.weatherSound),
     },

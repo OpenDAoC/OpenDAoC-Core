@@ -2,8 +2,8 @@
 
 Bigger weather in the server's own storms, inspired by WoW Forever's weather and fog update:
 heavy rain, snow and blizzards, storm haze that cuts visibility, lightning with thunder, and a
-volumetric-style fog with sun shafts. Launcher setting **Settings > Gameplay > Weather > Storm
-effects** (on by default). It draws through btmod's D3D worker (`d3d_queue`), which the DLL's
+volumetric-style fog with sun shafts. Always on (the launcher's
+**Storm effects** on/off was removed 2026-11-25; old saved values are ignored). It draws through btmod's D3D worker (`d3d_queue`), which the DLL's
 shared startup installs for the Stats panel or for weather, so it works with **Resizable inventory
 window** off too (until 2026-11-22 it needed that panel: players who turned it off lost weather, trees
 and water with no hint). Without the panel, `d3d_queue::HookDeviceWithoutPanel` puts pass-through

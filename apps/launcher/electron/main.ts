@@ -2034,7 +2034,6 @@ async function registerServiceCommands(): Promise<void> {
         clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
         statsPanelScaleEnabled: config.uiOptions.statsPanelScaleEnabled,
         legacyIconsEnabled: config.uiOptions.legacyIconsEnabled,
-        weatherEffectsEnabled: config.uiOptions.weatherEffectsEnabled,
         weatherCommandsAllowed,
       }),
     );

@@ -20,8 +20,8 @@ import {
 // - Legacy icons (Shrouded Isles spell and style icons with their borders
 //   painted in): the player's setting decides, off by default.
 // - Weather effects (heavy rain, snow, storm haze, lightning and thunder):
-//   the player's setting decides, on by default, with or without the
-//   resizable Stats panel (the DLL starts their D3D worker either way);
+//   always on (no player setting), with or without the resizable Stats
+//   panel (the DLL starts their D3D worker either way);
 //   BT_LAUNCHER_DISABLE_WEATHER=1 turns them off. Their /weatherfx chat
 //   command is for GM accounts only (weatherCommandsAllowed, from the
 //   account's privilege level at login).
@@ -43,14 +43,11 @@ export function statsPanelScaleAllowed(
   );
 }
 
+/** Weather is always on; the environment switch is for recovery and tests. */
 export function weatherEffectsAllowed(
-  settings: RuntimePatchSettings,
   environment: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return (
-    settings.weatherEffectsEnabled !== false &&
-    environment.BT_LAUNCHER_DISABLE_WEATHER !== "1"
-  );
+  return environment.BT_LAUNCHER_DISABLE_WEATHER !== "1";
 }
 
 export function monsterCorpsesAllowed(
@@ -69,7 +66,6 @@ export function characterSelectPatchAllowed(
 export interface RuntimePatchSettings {
   statsPanelScaleEnabled?: boolean;
   legacyIconsEnabled?: boolean;
-  weatherEffectsEnabled?: boolean;
   /** GM account: /weatherfx works in game. */
   weatherCommandsAllowed?: boolean;
 }
@@ -81,7 +77,7 @@ export function weatherCommandsAllowed(
 ): boolean {
   return (
     settings.weatherCommandsAllowed === true &&
-    weatherEffectsAllowed(settings, environment)
+    weatherEffectsAllowed(environment)
   );
 }
 
@@ -100,7 +96,7 @@ export function statsPanelStartExports(
     ...(settings.legacyIconsEnabled === true
       ? [LEGACY_ICONS_START_EXPORT]
       : []),
-    ...(weatherEffectsAllowed(settings, environment)
+    ...(weatherEffectsAllowed(environment)
       ? [WEATHER_START_EXPORT]
       : []),
     ...(weatherCommandsAllowed(settings, environment)

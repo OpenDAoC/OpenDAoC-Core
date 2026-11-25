@@ -392,45 +392,24 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
 
       <SettingsSectionLabel>Weather</SettingsSectionLabel>
       <SettingRow
-        title="Storm effects"
-        description="Heavy rain, snow and blizzards, storm haze that cuts visibility, lightning and thunder when the realm's storms pass over you. Applies the next time the game starts."
+        title="Low-cost storm effects"
+        description="For older graphics cards: simpler settled snow, wet ground and fog, and no sun shafts."
         control={
           <SettingToggle
-            checked={config.uiOptions.weatherEffectsEnabled ?? true}
-            ariaLabel="Storm effects"
+            checked={config.uiOptions.weatherEffectsLowCost ?? false}
+            ariaLabel="Low-cost storm effects"
             onChange={(next) =>
               onConfigChange({
                 ...config,
                 uiOptions: {
                   ...config.uiOptions,
-                  weatherEffectsEnabled: next,
+                  weatherEffectsLowCost: next,
                 },
               })
             }
           />
         }
       />
-      {(config.uiOptions.weatherEffectsEnabled ?? true) && (
-        <SettingRow
-          title="Low-cost storm effects"
-          description="For older graphics cards: simpler settled snow, wet ground and fog, and no sun shafts."
-          control={
-            <SettingToggle
-              checked={config.uiOptions.weatherEffectsLowCost ?? false}
-              ariaLabel="Low-cost storm effects"
-              onChange={(next) =>
-                onConfigChange({
-                  ...config,
-                  uiOptions: {
-                    ...config.uiOptions,
-                    weatherEffectsLowCost: next,
-                  },
-                })
-              }
-            />
-          }
-        />
-      )}
 
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
       <SettingRow
