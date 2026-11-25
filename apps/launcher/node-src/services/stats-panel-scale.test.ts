@@ -6,6 +6,7 @@ import {
   LEGACY_ICONS_START_EXPORT,
   MONSTER_CORPSES_START_EXPORT,
   STATS_PANEL_START_EXPORT,
+  WEATHER_COMMANDS_EXPORT,
   WEATHER_START_EXPORT,
 } from "../native/stats-panel-patch.ts";
 import {
@@ -218,5 +219,23 @@ test("monster corpses are always on, with a recovery switch", () => {
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
     ),
     [MONSTER_CORPSES_START_EXPORT],
+  );
+});
+
+test("/weatherfx is only turned on for GM accounts with weather on", () => {
+  const exports = (settings: Parameters<typeof statsPanelStartExports>[0]) =>
+    statsPanelStartExports(settings, {}).includes(WEATHER_COMMANDS_EXPORT);
+  assert.equal(exports({ weatherEffectsEnabled: true }), false);
+  assert.equal(
+    exports({ weatherEffectsEnabled: true, weatherCommandsAllowed: false }),
+    false,
+  );
+  assert.equal(
+    exports({ weatherEffectsEnabled: true, weatherCommandsAllowed: true }),
+    true,
+  );
+  assert.equal(
+    exports({ weatherEffectsEnabled: false, weatherCommandsAllowed: true }),
+    false,
   );
 });

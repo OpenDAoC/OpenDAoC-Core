@@ -79,6 +79,12 @@ const decodeAccessTokenClaims = (
   }
 };
 
+/** A GM (or higher) account: privilege level 2+, or the explicit GM flag. */
+export const isGmPrivilege = (
+  privilege: LauncherPrivilegeInfo | undefined,
+): boolean =>
+  privilege?.isGm === true || Number(privilege?.privLevel ?? 0) >= 2;
+
 export const readPrivilegeInfo = (
   payload: any,
 ): LauncherPrivilegeInfo | undefined => {
@@ -408,6 +414,9 @@ export function useLoginActions({
   const [accountPrivilege, setAccountPrivilege] = useState<
     LauncherPrivilegeInfo | undefined
   >(undefined);
+  // Read at launch time, so the launch callback never sees a stale value.
+  const accountPrivilegeRef = useRef(accountPrivilege);
+  accountPrivilegeRef.current = accountPrivilege;
 
   const { setToken } = useClientStore();
   const { refetch } = usePlayerInfo();
@@ -933,6 +942,8 @@ export function useLoginActions({
             disableRuntimePatches: memEdits.disableRuntimePatches,
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
+            // /weatherfx in game is for GM accounts only.
+            weatherCommandsAllowed: isGmPrivilege(accountPrivilegeRef.current),
           });
           setError("");
           // BTMenu is opened by SignalR only after ClientStateUpdated(4). The

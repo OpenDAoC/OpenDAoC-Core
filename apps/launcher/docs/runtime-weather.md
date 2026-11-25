@@ -14,6 +14,12 @@ queue records through.
 Code: `native/btui-ingame/include/btmod/weather.h`, `src/btmod/weather_win.cpp`,
 `src/btmod/weather_audio_win.cpp`; export `BtuiStartWeather` in `btui_stats_panel.dll`.
 
+`/weatherfx` is for GM accounts only. The launcher calls the extra export `BtuiAllowWeatherCommands`
+when the account that logged in has privilege level 2 or more (`weatherCommandsAllowed` on
+`run_command`; `BT_LAUNCHER_WEATHER_COMMANDS=1` for the Linux helper). Without it the client does
+not answer the command: the line goes to the server, which says there is no such command. Players
+set their weather with the launcher toggle.
+
 ## Where the numbers come from
 
 The server's 0x92 Weather packet (x, width, fog ramp, speed, intensity) is handled at 0x412b3f and
@@ -293,7 +299,7 @@ byte 14 the region's fog bank level (0..255), byte 15 the storm's lightning seed
   for both sky objects (a player logging in mid-blizzard). A client whose D3D worker never draws
   keeps the game's snow.
   Players: `/forecast`. GM: `/weather blizzard [now|skip]`.
-- Per player, only as an accessibility choice: the launcher toggle and `/weatherfx` strengths.
+- Per player, only as an accessibility choice: the launcher toggle (and `/weatherfx` strengths for GMs).
 
 ## Cost
 

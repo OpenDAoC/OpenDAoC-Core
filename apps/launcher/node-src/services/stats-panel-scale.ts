@@ -5,6 +5,7 @@ import {
   LEGACY_ICONS_START_EXPORT,
   MONSTER_CORPSES_START_EXPORT,
   STATS_PANEL_START_EXPORT,
+  WEATHER_COMMANDS_EXPORT,
   WEATHER_START_EXPORT,
 } from "../native/stats-panel-patch.ts";
 
@@ -21,7 +22,9 @@ import {
 // - Weather effects (heavy rain, snow, storm haze, lightning and thunder):
 //   the player's setting decides, on by default, with or without the
 //   resizable Stats panel (the DLL starts their D3D worker either way);
-//   BT_LAUNCHER_DISABLE_WEATHER=1 turns them off.
+//   BT_LAUNCHER_DISABLE_WEATHER=1 turns them off. Their /weatherfx chat
+//   command is for GM accounts only (weatherCommandsAllowed, from the
+//   account's privilege level at login).
 // - Monster corpses (a monster's body stays on the ground and answers a
 //   right-click; the server sends the body): always on;
 //   BT_LAUNCHER_DISABLE_MONSTER_CORPSES=1 turns it off.
@@ -67,6 +70,19 @@ export interface RuntimePatchSettings {
   statsPanelScaleEnabled?: boolean;
   legacyIconsEnabled?: boolean;
   weatherEffectsEnabled?: boolean;
+  /** GM account: /weatherfx works in game. */
+  weatherCommandsAllowed?: boolean;
+}
+
+/** /weatherfx in game: weather on and a GM account. */
+export function weatherCommandsAllowed(
+  settings: RuntimePatchSettings,
+  environment: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return (
+    settings.weatherCommandsAllowed === true &&
+    weatherEffectsAllowed(settings, environment)
+  );
 }
 
 /** The DLL's start exports for the runtime patches that are on. */
@@ -86,6 +102,9 @@ export function statsPanelStartExports(
       : []),
     ...(weatherEffectsAllowed(settings, environment)
       ? [WEATHER_START_EXPORT]
+      : []),
+    ...(weatherCommandsAllowed(settings, environment)
+      ? [WEATHER_COMMANDS_EXPORT]
       : []),
     ...(monsterCorpsesAllowed(environment)
       ? [MONSTER_CORPSES_START_EXPORT]

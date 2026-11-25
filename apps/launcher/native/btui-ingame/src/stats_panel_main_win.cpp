@@ -16,6 +16,8 @@
 //   shared startup below installs for either export: weather works with the
 //   resizable Stats panel off (it used to need it, and players who turned the
 //   panel off lost weather, trees and water without a word).
+// - BtuiAllowWeatherCommands: /weatherfx answers in chat; the launcher calls
+//   it for GM accounts only (others get the server's "No such command").
 // - BtuiStartMonsterCorpses: a monster's body stays on the ground and
 //   answers a right-click (btmod/monster_corpse_win.cpp).
 #include "character_select_win.h"
@@ -194,6 +196,13 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartLegacyIcons()
     static std::atomic_bool started{};
     if (started.exchange(true)) return;
     btui::legacy_icons::Install(&Log);
+}
+
+// GM accounts only: /weatherfx is handled in the client instead of being sent
+// to the server. Order against BtuiStartWeather does not matter.
+extern "C" __declspec(dllexport) void WINAPI BtuiAllowWeatherCommands()
+{
+    btmod::weather::AllowCommands();
 }
 
 // Called once by the launcher's entry hook, on the game's main thread before

@@ -1752,6 +1752,8 @@ async function registerServiceCommands(): Promise<void> {
         : await handlers.isCamelotExeRunning();
     const config = await handlers.getConfig();
     const disableRuntimePatches = args.disableRuntimePatches === true;
+    // GM accounts only (the renderer reads the login's privilege level).
+    const weatherCommandsAllowed = args.weatherCommandsAllowed === true;
     runtimePatchesAllowed = !disableRuntimePatches;
     const linuxPatchRequest = {
       charPatch: Array.isArray(args.charSelectCombos)
@@ -1958,7 +1960,10 @@ async function registerServiceCommands(): Promise<void> {
               config.uiOptions,
               cefRuntime,
             ),
-            statsPanelStartExports: statsPanelStartExports(config.uiOptions),
+            statsPanelStartExports: statsPanelStartExports({
+              ...config.uiOptions,
+              weatherCommandsAllowed,
+            }),
             allowManyInstances: launcherAutomation.allowOtherClients,
           }),
       );
@@ -2030,6 +2035,7 @@ async function registerServiceCommands(): Promise<void> {
         statsPanelScaleEnabled: config.uiOptions.statsPanelScaleEnabled,
         legacyIconsEnabled: config.uiOptions.legacyIconsEnabled,
         weatherEffectsEnabled: config.uiOptions.weatherEffectsEnabled,
+        weatherCommandsAllowed,
       }),
     );
     setManagedGameActivity(true);

@@ -4,6 +4,7 @@ import { resolveLinuxGameRunner } from "./platform-runtime.ts";
 import {
   characterSelectPatchAllowed,
   statsPanelScaleAllowed,
+  weatherCommandsAllowed,
   weatherEffectsAllowed,
 } from "./stats-panel-scale.ts";
 import { LinuxGamePatcher } from "./linux-game-patcher.ts";
@@ -35,6 +36,7 @@ export interface DaocLaunchRequest {
   statsPanelScaleEnabled?: boolean;
   legacyIconsEnabled?: boolean;
   weatherEffectsEnabled?: boolean;
+  weatherCommandsAllowed?: boolean;
   disableRuntimePatches?: boolean;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
@@ -210,6 +212,9 @@ export class GameLauncher {
             : "",
           BT_LAUNCHER_LEGACY_ICONS: request.legacyIconsEnabled ? "1" : "",
           BT_LAUNCHER_WEATHER: weatherEffectsAllowed(request) ? "1" : "",
+          BT_LAUNCHER_WEATHER_COMMANDS: weatherCommandsAllowed(request)
+            ? "1"
+            : "",
           BT_LAUNCHER_BUTTON_PATCHES: (request.buttonPatch ?? []).join(","),
         },
       };

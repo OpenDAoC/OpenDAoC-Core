@@ -15,7 +15,7 @@
 // It draws through btmod's D3D worker (d3d_queue): the game thread records a
 // tagged SetClipPlane where the world ends and the worker draws when it gets
 // there. Settings live in btmod-weather.txt beside game1127.dll; /weatherfx in
-// chat shows and changes them. See docs/runtime-weather.md.
+// chat shows and changes them (GM accounts only). See docs/runtime-weather.md.
 #pragma once
 
 #include "btmod/game.h"
@@ -25,6 +25,11 @@ namespace btmod::weather
 // Redirects the UI scene begin and claims /weatherfx. Game image mapped,
 // MinHook initialized. Needs d3d_queue's worker to draw.
 bool Install(LogFunction log);
+
+// /weatherfx is for staff: the launcher calls this (BtuiAllowWeatherCommands)
+// only for a GM account. Until then the line goes to the server like any
+// other command, which answers "No such command". Any thread, any time.
+void AllowCommands();
 
 // The wind now: storm strength (0 calm .. ~1.2 a full storm, eased), its
 // direction in the world's horizontal plane (radians from +x toward +y) and

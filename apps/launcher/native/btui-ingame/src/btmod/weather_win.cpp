@@ -234,6 +234,8 @@ double g_next_strike{-1.0};
 // (a frontier zone): settled snow melts in seconds, not minutes.
 // Every player in the region gets the same; nothing here is rolled locally.
 std::atomic<int> g_server_fog{};
+// /weatherfx is answered here only for GM accounts (AllowCommands).
+std::atomic<bool> g_commands_allowed{};
 std::atomic<int> g_server_lightning{};
 std::atomic<bool> g_server_snow{};
 std::int64_t g_last_strike_slot{-1};
@@ -4070,6 +4072,12 @@ void Status()
 
 void Command(const std::string& arguments)
 {
+    if (!g_commands_allowed.load())
+    {
+        // Not staff: the server gets the line, as for any command it may not know.
+        chat::Submit(arguments.empty() ? std::string("/weatherfx") : "/weatherfx " + arguments);
+        return;
+    }
     std::istringstream words(arguments);
     std::string first, second;
     words >> first >> second;
@@ -4182,7 +4190,7 @@ unsigned __cdecl SendTcpHook(const unsigned char* payload, unsigned opcode, unsi
             const std::size_t space = line.find(' ');
             std::string name = line.substr(1, space == std::string::npos ? std::string::npos : space - 1);
             for (char& c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            if (name == "weatherfx")
+            if (name == "weatherfx" && g_commands_allowed.load())
             {
                 Command(space == std::string::npos ? std::string() : line.substr(space + 1));
                 return length;
@@ -4192,6 +4200,11 @@ unsigned __cdecl SendTcpHook(const unsigned char* payload, unsigned opcode, unsi
     return g_send_tcp(payload, opcode, length, param);
 }
 }  // namespace
+
+void AllowCommands()
+{
+    g_commands_allowed.store(true);
+}
 
 void WindNow(float* storm, float* angle, float* rain, float* snow)
 {
