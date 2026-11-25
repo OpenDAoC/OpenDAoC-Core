@@ -5,7 +5,7 @@
 
 - **Wind.** Trees lean downwind from their base (more with height) as gust
   fronts roll across the land (a wave along the wind, about 3000 units long,
-  crossing at about 600 units a second), with a little sway of their own;
+  crossing at about 430 units a second), with a little sway of their own;
   branches bob and leaves flutter harder in the gusts. The strength follows the
   weather: `weather::WindNow()` gives the eased storm strength, wind direction,
   rain and snow, so trees bend much harder in a storm (about 5x the calm
@@ -14,7 +14,11 @@
   (`TreeWind`) moves every piece of a tree, so they stay together. The
   frequencies are fixed and only the amounts follow the storm: scaling time
   by the storm swept every phase whenever the storm eased, and the trees
-  thrashed. Leaf cards flutter per cluster, as whole cards.
+  thrashed. All tree motion runs on one time scale (`c14.z`, 0.7 since
+  2026-11-25, was 1: players found the trees moving too fast, most of all
+  in blizzards), so the slow sway takes about 10 s per cycle, the storm's
+  whip about 5.3 s, gust fronts about 6.9 s, branch bob about 6 s and leaf
+  flutter about 2.5 s. Leaf cards flutter per cluster, as whole cards.
 - **Grass.** The ground's grass batches (fixed-function, vertex colours, one
   uv, alpha tested and blended, an unrotated unscaled matrix, quads) sway
   from the blade tops (texture v near 0), with the same gust fronts, through

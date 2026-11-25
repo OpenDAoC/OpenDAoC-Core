@@ -815,12 +815,14 @@ struct Renderer
         storm = std::clamp(storm * s.storm, 0.0f, 1.5f);
         // A storm (blizzards included) bends trees hard: about 5x the calm
         // lean at full strength, with deep lulls and strong gusts. Only the
-        // amounts follow the storm; the speed is fixed (c14.z = 1).
+        // amounts follow the storm; the speed is fixed (c14.z, the time scale
+        // of every sway, gust front, branch bob and flutter in the shaders).
         // (Calm lean 0.012 -> 0.008, storm 6x -> 5x, branch bob 2.5 -> 1.8:
-        // players found the trees swaying too much.)
+        // players found the trees swaying too much. Speed 1 -> 0.7 on
+        // 2026-11-25: they moved too fast, most of all in blizzards.)
         const float hard = std::pow(std::min(storm, 1.5f), 1.2f);
         c14[1] = 0.008f * s.wind * (1.0f + 4.0f * hard);
-        c14[2] = 1.0f;
+        c14[2] = 0.7f;
         c14[3] = leaves ? 1.5f * s.flutter * (1.0f + 2.0f * storm) : 0.0f;
         c15[0] = std::cos(angle);
         c15[1] = std::sin(angle);
