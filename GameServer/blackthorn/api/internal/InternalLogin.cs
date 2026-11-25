@@ -65,21 +65,6 @@ namespace DOL.GS
                 });
                 return;
             }
-            List<char> invalidCharacters = new List<char>()
-            {
-                '@', '~', '%'
-            };
-            char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
-            if (invalidPasswordChar != default(char))
-            {
-                log.Info($"API Login Attempt - invalid character {invalidPasswordChar}");
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = $"Your password contains an invalid character '{invalidPasswordChar}'"
-                });
-                return;
-            } 
             var token = JwtBuilder.Create()
                  .WithAlgorithm(ApiHost.algorithm)
                  .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())

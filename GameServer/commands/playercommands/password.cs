@@ -28,6 +28,12 @@ namespace DOL.GS.Commands
 				string oldPassword = args[1];
 				string newPassword = args[2];
 
+				if (newPassword.Length > 20)
+				{
+					client.Out.SendMessage("Your password is too long for the game to handle!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					return;
+				}
+
 				if ((client.Account != null) && (LoginRequestHandler.CryptPassword(oldPassword) == client.Account.Password))
 				{
 					// TODO: Add confirmation dialog

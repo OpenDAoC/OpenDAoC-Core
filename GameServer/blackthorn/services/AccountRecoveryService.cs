@@ -404,14 +404,6 @@ LIMIT 1;",
             return false;
         }
 
-        char[] invalidCharacters = ['@', '~', '%'];
-        char invalidCharacter = password.FirstOrDefault(c => invalidCharacters.Contains(c));
-        if (invalidCharacter != default)
-        {
-            error = $"Your password contains an invalid character '{invalidCharacter}'";
-            return false;
-        }
-
         return true;
     }
 

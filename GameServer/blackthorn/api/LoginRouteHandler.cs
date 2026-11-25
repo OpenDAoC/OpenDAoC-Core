@@ -216,18 +216,6 @@ namespace DOL.GS.API.Routes
                 return false;
             }
 
-            List<char> invalidCharacters = new List<char>()
-            {
-                '@', '~', '%'
-            };
-
-            char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
-            if (invalidPasswordChar != default(char))
-            {
-                error = $"Your password contains an invalid character '{invalidPasswordChar}'";
-                return false;
-            }
-
             return true;
         }
 

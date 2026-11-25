@@ -89,13 +89,19 @@ namespace DOL.GS.Commands
                         // Only letters and numbers allowed in account name
                         if (Regex.IsMatch(accountname, @"^[a-z0-9]*$"))
                         {
-                            // Account name & password must each be 4 or more characters in length
-	                        if (accountname.Length < 4 || password.Length < 4)
+	                        // Account names must be at least 4 characters in length
+		                if (accountname.Length < 4)
 	                        {
-		                        // Message: "A new account could not be created! Either the account name or password is too short. These must both be a minimum of 4 characters in length."
+			                // Message: "A new account could not be created! Account names must be at least 4 characters long."
 		                        ChatUtil.SendErrorMessage(client, "AdminCommands.Account.Err.InvalidNamePass", null);
 	                            return;
 	                        }
+
+		                if (password.Length > 20)
+		                {
+		                    ChatUtil.SendErrorMessage(client, "AdminCommands.Account.Err.PasswordChars", null);
+		                    return;
+		                }
 	                        
 	                        // Check for existing accounts, throw error if one exists with same name
 	                        DbAccount account = GetAccount(accountname);
@@ -165,10 +171,9 @@ namespace DOL.GS.Commands
 							return;
 						}
 						
-						// If account password is shorter than 4 chars
-						if (newpass.Length < 4)
+						if (newpass.Length > 20)
 						{
-							// Message: "A new password could not be set! The expected value was too short. Enter a password at least 4 characters long for security purposes."
+							// Message: "A new password could not be set! Your password is too long for the game to handle!"
 							ChatUtil.SendErrorMessage(client, "AdminCommands.Account.Err.PasswordChars", accountname);
 							return;
 						}

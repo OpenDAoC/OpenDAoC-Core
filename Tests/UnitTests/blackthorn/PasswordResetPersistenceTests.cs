@@ -23,7 +23,7 @@ public sealed class PasswordResetPersistenceTests : IDisposable
     private const string Email = "reset@example.test";
     private const string Code = "123456";
     private const string OldPassword = "BeforeReset123";
-    private const string NewPassword = "AfterReset123!";
+    private const string NewPassword = "AfterReset@~%123!";
     private const string TestApiKey = "test-reset-key";
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"password-reset-{Guid.NewGuid():N}.sqlite");
     private readonly GameServer? _previousServer = GameServer.Instance;

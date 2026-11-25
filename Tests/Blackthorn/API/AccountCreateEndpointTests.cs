@@ -42,5 +42,34 @@ namespace DOL.GS.Blackthorn.API
             ClassicAssert.AreEqual("Account names can only contain letters and numbers.", (string)json["error"], responseBody);
             ClassicAssert.AreEqual(0, host.Database.GetObjectCount<DbAccount>());
         }
+
+        [Test]
+        public async Task CreateAccount_StillRejectsPasswordsOverGameLimit()
+        {
+            await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/account/create")
+            {
+                Content = new StringContent(
+                    $$"""
+                    {
+                      "username": "toolongpass",
+                      "password": "{{new string('a', 21)}}",
+                      "version": "9.9.9"
+                    }
+                    """,
+                    Encoding.UTF8,
+                    "application/json")
+            };
+
+            HttpResponseMessage response = await host.Client.SendAsync(request);
+            string responseBody = await response.Content.ReadAsStringAsync();
+            JObject json = JObject.Parse(responseBody);
+
+            ClassicAssert.AreEqual(HttpStatusCode.OK, response.StatusCode, responseBody);
+            ClassicAssert.AreEqual(false, (bool)json["success"], responseBody);
+            ClassicAssert.AreEqual("Your password is too long for the game to handle!", (string)json["error"], responseBody);
+            ClassicAssert.AreEqual(0, host.Database.GetObjectCount<DbAccount>());
+        }
     }
 }

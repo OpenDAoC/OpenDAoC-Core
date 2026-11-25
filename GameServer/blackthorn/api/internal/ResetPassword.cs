@@ -53,6 +53,16 @@ namespace DOL.GS
                 return;
             }
 
+            if (password.Length > 20)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Your password is too long for the game to handle!",
+                });
+                return;
+            }
+
             DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
             if (playerAccount == null)
             {

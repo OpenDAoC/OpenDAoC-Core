@@ -570,22 +570,6 @@ namespace DOL.GS
                 });
                 return;
             }
-            List<char> invalidCharacters = new List<char>()
-            {
-                '@', '~', '%'
-            };
-            char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
-            if (invalidPasswordChar != default(char))
-            {
-                log.Info($"API Login Attempt - invalid character {invalidPasswordChar}");
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = $"Your password contains an invalid character '{invalidPasswordChar}'"
-                });
-                return;
-            }
-
             log.Info($"Internal load testing called for {accountsCount} accounts");
             List<string> botUsernames = new();
             //Dictionary<string, string> botCharacterNamesByAccount = new(StringComparer.OrdinalIgnoreCase);
