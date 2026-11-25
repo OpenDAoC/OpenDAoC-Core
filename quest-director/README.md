@@ -119,18 +119,21 @@ Write `experience="auto"` and/or `money="auto"` on `<rewards>` to have the amoun
 (`QuestDirectorRewardCalculator`) instead of guessed. The calculator counts the quest's work in
 units, one unit being a kill of an even-level, non-named mob:
 
-- kill / encounter: `count` x level factor (1 + 0.12 per level the target is above or below
+- kill / encounter (a target named by `match="name"` is the spawn of that name closest to `minLevel`): `count` x level factor (1 + 0.12 per level the target is above or below
   `minLevel`, clamped 0.4-2.5) x 3 if named x its `healthMultiplier`, plus every add its own cues and
   events summon;
 - talk (interact) 0.5, a whispered answer 1, every foe the quest spawns as a kill, deliver 1, use or equip an item 0.5, each collected item 1,
   enter an area 2, a timer 1 per minute; an "any N of M" step counts its cheapest N objectives;
-- travel: each leg between steps (and back to the giver) 1 per 8,000 units, at most 4, or 3 for a
-  region change; a summoned encounter with no fixed spawn adds no leg;
-- x1.25 when any fight is 5+ levels above `minLevel` or has `healthMultiplier` 4 or more (group).
+- travel: each leg between steps (and back to the giver) is the quickest `/travel` route for the giver's realm
+  with every teleport unlocked (walking, teleporters, horse routes, dungeon doors), 1 unit per 45 seconds, at most 10
+  minutes a leg, or 3 units when no route exists; a summoned encounter with no fixed spawn adds no leg;
+- x1.25 when any fight the player does is 5+ levels above `minLevel` or has `healthMultiplier` 4 or more (group);
+  a fight in an "any N of M" step the player can skip does not count.
 
-Experience is units x the larger of (one mob's experience x 4) and (1% of the level), capped at 40%
-of the level (80% up to level 15, sliding to 40% by level 20: early levels are only 15-25 kills, and
-zone tasks there pay about twice grinding), where the level is the player's own when they finish, clamped to `minLevel`..`minLevel`+4
+Experience is units x the larger of (one mob's experience x 1.5) and (1.25% of the level), capped at 40%
+of the level (60% up to level 15, sliding to 40% by level 20: early levels are only 15-25 kills, and
+zone tasks there pay about twice grinding) and by how much of the quest is fighting (the whole cap at
+6+ units of kills and quest-spawned foes, half for a quest with none, so a talk-only quest never reaches what a fight-heavy one reaches), where the level is the player's own when they finish, clamped to `minLevel`..`minLevel`+4
 (each level needs about a third more experience than the last, so a single `minLevel` price was a
 sliver of a level for anyone a few levels over; generated zone tasks are always made at the player's
 level and offered up to 4 over). Money is

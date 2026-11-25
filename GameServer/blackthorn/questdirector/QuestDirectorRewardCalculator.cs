@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Numerics;
 using Blackthorn.GS.NpcDirector;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Bots;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -14,19 +16,20 @@ namespace Blackthorn.GS.QuestDirector;
 /// Work is counted in "units": kills of one even-level, non-named mob. Each objective adds units
 /// by what it costs to do (a kill weighs its level against the quest's, named and health-scaled
 /// targets weigh more, a boss counts the adds it summons; talking and handing in are cheap), the
-/// journey between steps adds travel units, and group-sized fights scale the total up. Units are
-/// then priced at the quest's minimum level:
+/// journey between steps adds travel units (the /travel planner's quickest route with every
+/// teleport unlocked, one unit per <see cref="TravelSecondsPerUnit"/> seconds), and group-sized
+/// fights scale the total up. Units are then priced at the quest's minimum level:
 ///
 ///   experience = units x the larger of (XP for one mob of minLevel x <see cref="ExperiencePerUnit"/>)
 ///                and (<see cref="MinLevelSharePerUnit"/> of minLevel's experience span),
 ///                capped at <see cref="MaxShareOfLevelAt"/> of that span (40%, more below level 20)
 ///   money      = units x one mob's coin drop at minLevel x <see cref="MoneyPerUnit"/>
 ///
-/// Generated zone tasks pay 3 mob-kills per unit of work; authored quests pay 4 for the story,
-/// travel and set pieces around the work. On this server's curve a mob is worth less of a level
-/// the higher it is (about 1.2% at 40, 0.4% at 48), so mob-priced units alone shrank from a third
-/// of a level at 40 to an eighth at 48; the per-unit level share keeps authored quests near the
-/// 20-35% of a level that docs/epic-quest-rewards.md budgets for epics.
+/// The rates are low enough that most quests from level 20 up stay under the cap, so the reward
+/// follows how many monsters the quest asks for and how long its journeys take (4 mobs a unit put
+/// nearly every quest below 35 on the cap, whatever it asked). On this server's curve a mob is
+/// worth less of a level the higher it is (about 1.2% at 40, 0.4% at 48), so the per-unit level
+/// share carries the higher levels, near the 20-35% of a level docs/epic-quest-rewards.md budgets.
 ///
 /// The units are kept on the rewards and experience is priced again for the player's level when
 /// they finish, from minLevel up to <see cref="AutoLevelWindow"/> levels above it: each level needs
@@ -35,8 +38,12 @@ namespace Blackthorn.GS.QuestDirector;
 /// made at the player's level). Past the window it stays at the top of the window's price.
 ///
 /// Below level 20 a level is only 15-25 kills, so a 40% cap paid a travel-heavy early quest no more
-/// than grinding while a zone task paid about twice that; the cap is 80% up to level 15 and slides
+/// than grinding while a zone task paid about twice that; the cap is 60% up to level 15 and slides
 /// back to 40% by level 20.
+///
+/// Most quests reach the cap, so the cap also follows how much of the quest is fighting: a quest
+/// with <see cref="FullCapFightUnits"/> or more units of kills and quest-spawned foes gets the whole
+/// cap, one with no fighting at all (talking, deliveries, travel) half of it.
 /// </summary>
 internal static class QuestDirectorRewardCalculator
 {
@@ -71,7 +78,7 @@ internal static class QuestDirectorRewardCalculator
             return 0;
 
         if (UsesAutoExperience(definition))
-            return PriceExperience(definition.Rewards.AutoUnits, AutoPriceLevel(definition.MinLevel, playerLevel), DefaultMobExperience, DefaultLevelSpan);
+            return PriceExperience(definition.Rewards.AutoUnits, definition.Rewards.AutoFightUnits, AutoPriceLevel(definition.MinLevel, playerLevel), DefaultMobExperience, DefaultLevelSpan);
 
         if (!UsesEpicExperience(definition))
             return definition.Rewards.Experience;
@@ -103,13 +110,17 @@ internal static class QuestDirectorRewardCalculator
         }
     }
 
-    public const double ExperiencePerUnit = 4;
+    public const double ExperiencePerUnit = 1.5;
     public const double MoneyPerUnit = 2;
     public const double MaxShareOfLevel = 0.40;
-    public const double LowLevelMaxShareOfLevel = 0.80;
+    public const double LowLevelMaxShareOfLevel = 0.60;
+    /// <summary>Units of fighting (kills, quest-spawned foes) a quest needs for the whole cap.</summary>
+    public const double FullCapFightUnits = 6;
+    /// <summary>Share of the cap a quest with no fighting gets.</summary>
+    public const double NoFightCapShare = 0.5;
     public const int LowLevelCapFullUntil = 15;
     public const int LowLevelCapEndsAt = 20;
-    public const double MinLevelSharePerUnit = 0.01;
+    public const double MinLevelSharePerUnit = 0.0125;
     public const double GroupMultiplier = 1.25;
     /// <summary>Levels above minLevel that auto experience still follows (ZoneTaskGen offers its tasks up to 4 over).</summary>
     public const int AutoLevelWindow = 4;
@@ -120,36 +131,49 @@ internal static class QuestDirectorRewardCalculator
     private const double NamedWeight = 3;
     private const int GroupLevelGap = 5;
     private const int GroupHealthMultiplier = 4;
-    private const double TravelUnitsPerDistance = 1.0 / 8000;
-    private const double MaxTravelUnitsPerLeg = 4;
-    private const double RegionChangeUnits = 3;
+    /// <summary>Seconds of travel worth one unit: about one kill with its downtime.</summary>
+    public const double TravelSecondsPerUnit = 45;
+    /// <summary>One leg counts at most this many units (10 minutes): a trip that long has a quicker way the planner missed.</summary>
+    private const double MaxTravelUnitsPerLeg = 600 / TravelSecondsPerUnit;
+    /// <summary>A leg the travel planner finds no way for (another region nothing leads to).</summary>
+    private const double UnreachableLegUnits = 3;
 
     /// <summary>What the calculator needs to know about an NPC or mob a quest names.</summary>
     public sealed record Target(string Name, int Level, bool Named, int HealthMultiplier, ushort RegionId, int X, int Y,
-        IReadOnlyList<(string DefinitionId, int Count)> Summons);
+        IReadOnlyList<(string DefinitionId, int Count)> Summons, int Realm = 0);
+
+    /// <summary>Seconds to travel between two places for a realm's player with every teleport unlocked; null when there is no way.</summary>
+    public delegate double? TravelTime(Target from, Target to, int realm);
 
     public sealed record Result(double WorkUnits, double TravelUnits, bool Group, long Experience, long Money, IReadOnlyList<string> Lines)
     {
         /// <summary>Work plus travel, with the group multiplier applied: what experience is priced from.</summary>
         public double Units { get; init; }
+
+        /// <summary>The part of the work that is fighting (kills and quest-spawned foes the player does).</summary>
+        public double FightUnits { get; init; }
     }
 
     /// <summary>Resolves an id (or a name when <c>byName</c>) to a target; null when unknown.</summary>
     public delegate Target Lookup(string idOrName, bool byName);
 
     public static Result Calculate(QuestDirectorDefinition quest, Lookup lookup = null, Func<int, long> mobExperience = null,
-        Func<int, long> levelSpan = null, double moneyDrop = -1)
+        Func<int, long> levelSpan = null, double moneyDrop = -1, TravelTime travelTime = null)
     {
-        lookup ??= WorldLookup;
+        int questLevel = Math.Clamp(quest.MinLevel, 1, 50);
+        lookup ??= (idOrName, byName) => WorldLookup(idOrName, byName, questLevel);
+        travelTime ??= WorldTravelTime;
         mobExperience ??= DefaultMobExperience;
         levelSpan ??= DefaultLevelSpan;
         if (moneyDrop < 0) moneyDrop = DOL.GS.ServerProperties.Properties.MONEY_DROP;
 
         int level = Math.Clamp(quest.MinLevel, 1, 50);
         List<string> lines = new();
-        double work = 0, travel = 0;
+        double work = 0, travel = 0, fight = 0, travelSeconds = 0;
         bool group = false;
         Target previous = SafeLookup(lookup, quest.StartNpcId, false);
+        Target giver = previous;
+        int realm = giver?.Realm ?? 0;
 
         // Anything the quest itself spawns and the player must fight (timed-hold waves, ambushes,
         // adds from a choice) is work too; a spawn that is also a kill target is already priced.
@@ -159,14 +183,21 @@ internal static class QuestDirectorRewardCalculator
 
         foreach (QuestDirectorStep step in quest.Steps)
         {
-            List<(double Units, Target Where, string Line)> objectives = step.Objectives
-                .Select(objective => Price(objective, level, lookup, ref group))
-                .OrderBy(priced => priced.Units)
+            List<(double Units, Target Where, string Line, bool Fight, bool Group)> objectives = step.Objectives
+                .Select(objective =>
+                {
+                    bool objectiveGroup = false;
+                    (double units, Target where, string line) = Price(objective, level, lookup, ref objectiveGroup);
+                    return (units, where, line, IsFight(objective), objectiveGroup);
+                })
+                .OrderBy(priced => priced.Item1)
                 .ToList();
             int required = Math.Clamp(step.RequiredObjectives, 0, objectives.Count);
-            // "Any N of M": the player does the cheapest N.
-            List<(double Units, Target Where, string Line)> done = required < objectives.Count ? objectives.Take(required).ToList() : objectives;
+            // "Any N of M": the player does the cheapest N, and only those can make it a group quest.
+            List<(double Units, Target Where, string Line, bool Fight, bool Group)> done = required < objectives.Count ? objectives.Take(required).ToList() : objectives;
             double stepUnits = done.Sum(priced => priced.Units);
+            fight += done.Where(priced => priced.Fight).Sum(priced => priced.Units);
+            group |= done.Any(priced => priced.Group);
             double spawnUnits = 0;
             foreach ((string definitionId, int count) in StepSpawns(step))
             {
@@ -176,12 +207,13 @@ internal static class QuestDirectorRewardCalculator
                 spawnUnits += count * KillWeight(SafeLookup(lookup, definitionId, false), level, lookup, ref group);
             }
             if (spawnUnits > 0)
-                done.Add((spawnUnits, null, $"spawned foes @{spawnUnits:0.##}"));
+                done.Add((spawnUnits, null, $"spawned foes @{spawnUnits:0.##}", true, false));
             stepUnits += spawnUnits;
+            fight += spawnUnits;
             work += stepUnits;
 
             Target where = done.Select(priced => priced.Where).FirstOrDefault(target => target != null && target.RegionId != 0);
-            double leg = Leg(previous, where);
+            double leg = Leg(previous, where, realm, travelTime, ref travelSeconds);
             travel += leg;
             if (where != null) previous = where;
 
@@ -189,7 +221,7 @@ internal static class QuestDirectorRewardCalculator
         }
 
         // The walk back to the giver when the last step is somewhere else.
-        double home = Leg(previous, SafeLookup(lookup, quest.StartNpcId, false));
+        double home = Leg(previous, giver, realm, travelTime, ref travelSeconds);
         if (home > 0)
         {
             travel += home;
@@ -198,16 +230,16 @@ internal static class QuestDirectorRewardCalculator
 
         double units = (work + travel) * (group ? GroupMultiplier : 1);
         long span = levelSpan(level);
-        long experience = PriceExperience(units, level, mobExperience, levelSpan);
+        long experience = PriceExperience(units, fight, level, mobExperience, levelSpan);
         long money = (long)(units * MobCoinDrop(level) * moneyDrop * MoneyPerUnit);
-        lines.Add($"total {work:0.##} work + {travel:0.##} travel{(group ? $", x{GroupMultiplier} group" : "")} = {units:0.##} units at level {level}: " +
+        lines.Add($"total {work:0.##} work ({fight:0.##} fighting, cap x{FightCapShare(fight):0.##}) + {travel:0.##} travel ({travelSeconds / 60:0.#} min){(group ? $", x{GroupMultiplier} group" : "")} = {units:0.##} units at level {level}: " +
             $"{experience.ToString("N0", CultureInfo.InvariantCulture)} xp ({(span > 0 ? 100.0 * experience / span : 0):0.#}% of the level), {money} copper");
         for (int playerLevel = level + 1; playerLevel <= Math.Min(50, level + AutoLevelWindow); playerLevel++)
         {
-            long atLevel = PriceExperience(units, playerLevel, mobExperience, levelSpan);
+            long atLevel = PriceExperience(units, fight, playerLevel, mobExperience, levelSpan);
             lines.Add($"  finished at level {playerLevel}: {atLevel.ToString("N0", CultureInfo.InvariantCulture)} xp ({100.0 * atLevel / Math.Max(1, levelSpan(playerLevel)):0.#}% of the level)");
         }
-        return new Result(work, travel, group, experience, money, lines) { Units = units };
+        return new Result(work, travel, group, experience, money, lines) { Units = units, FightUnits = fight };
     }
 
     /// <summary>The level auto experience is priced at for a player: their own, within minLevel..minLevel+window.</summary>
@@ -217,19 +249,23 @@ internal static class QuestDirectorRewardCalculator
         return Math.Clamp(playerLevel, low, Math.Min(50, low + AutoLevelWindow));
     }
 
-    /// <summary>Units of work priced at a level: the larger of the mob and level-share rates, capped.</summary>
-    public static long PriceExperience(double units, int level, Func<int, long> mobExperience, Func<int, long> levelSpan)
+    /// <summary>Share of the level cap a quest gets for how much of it is fighting: half with none, all at <see cref="FullCapFightUnits"/>.</summary>
+    public static double FightCapShare(double fightUnits) =>
+        NoFightCapShare + (1 - NoFightCapShare) * Math.Clamp(fightUnits / FullCapFightUnits, 0, 1);
+
+    /// <summary>Units of work priced at a level: the larger of the mob and level-share rates, capped by level and fighting.</summary>
+    public static long PriceExperience(double units, double fightUnits, int level, Func<int, long> mobExperience, Func<int, long> levelSpan)
     {
         if (units <= 0) return 0;
         level = Math.Clamp(level, 1, 50);
         long span = levelSpan(level);
         double perUnit = Math.Max(mobExperience(level) * ExperiencePerUnit, span * MinLevelSharePerUnit);
         long experience = (long)(units * perUnit);
-        long cap = (long)(span * MaxShareOfLevelAt(level));
+        long cap = (long)(span * MaxShareOfLevelAt(level) * FightCapShare(fightUnits));
         return cap > 0 ? Math.Min(experience, cap) : experience;
     }
 
-    /// <summary>The cap on auto experience as a share of the level: 80% to level 15, sliding to 40% at 20.</summary>
+    /// <summary>The cap on auto experience as a share of the level: 60% to level 15, sliding to 40% at 20.</summary>
     public static double MaxShareOfLevelAt(int level)
     {
         if (level <= LowLevelCapFullUntil) return LowLevelMaxShareOfLevel;
@@ -255,6 +291,7 @@ internal static class QuestDirectorRewardCalculator
         {
             Experience = rewards.AutoExperience ? result.Experience : rewards.Experience,
             AutoUnits = rewards.AutoExperience ? result.Units : 0,
+            AutoFightUnits = rewards.AutoExperience ? result.FightUnits : 0,
             Money = rewards.AutoMoney ? result.Money : rewards.Money,
         };
     }
@@ -313,6 +350,9 @@ internal static class QuestDirectorRewardCalculator
         return weight;
     }
 
+    private static bool IsFight(QuestDirectorObjective objective) =>
+        objective.Type.ToLowerInvariant() is "kill" or "encounter";
+
     private static bool IsPassiveDirectorNpc(string definitionId)
     {
         try
@@ -343,13 +383,32 @@ internal static class QuestDirectorRewardCalculator
     public static double LevelFactor(int targetLevel, int questLevel) =>
         Math.Clamp(1 + LevelFactorPerLevel * (targetLevel - questLevel), MinLevelFactor, MaxLevelFactor);
 
-    private static double Leg(Target from, Target to)
+    /// <summary>
+    /// One journey between steps, in units: the quickest /travel route (on foot, teleporters with
+    /// every location unlocked, horse routes, dungeon doors) at one unit per <see cref="TravelSecondsPerUnit"/>.
+    /// </summary>
+    private static double Leg(Target from, Target to, int realm, TravelTime travelTime, ref double totalSeconds)
     {
         // Region 0: no fixed place (a summoned encounter), so the journey is the previous leg's.
         if (from == null || to == null || from.RegionId == 0 || to.RegionId == 0) return 0;
-        if (from.RegionId != to.RegionId) return RegionChangeUnits;
-        double distance = Math.Sqrt(Math.Pow(from.X - to.X, 2) + Math.Pow(from.Y - to.Y, 2));
-        return Math.Min(MaxTravelUnitsPerLeg, distance * TravelUnitsPerDistance);
+        double? seconds;
+        try { seconds = travelTime(from, to, realm); }
+        catch { seconds = null; }
+        if (seconds is not double time) return UnreachableLegUnits;
+        totalSeconds += time;
+        return Math.Min(MaxTravelUnitsPerLeg, time / TravelSecondsPerUnit);
+    }
+
+    /// <summary>The /travel planner's time for a player of <paramref name="realm"/> with every teleport unlocked (any realm's network when unknown).</summary>
+    public static double? WorldTravelTime(Target from, Target to, int realm)
+    {
+        WorldPoint start = new(from.RegionId, new Vector3(from.X, from.Y, 0));
+        WorldPoint goal = new(to.RegionId, new Vector3(to.X, to.Y, 0));
+        List<TravelLink> links = realm is >= 1 and <= 3
+            ? BotTravelOptions.ForRealm((eRealm) realm)
+            : new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia }.SelectMany(BotTravelOptions.ForRealm).ToList();
+        List<TravelLeg> legs = BotTravelNetwork.Plan(start, goal, links);
+        return legs == null ? null : BotTravelNetwork.Total(legs, start) / BotTravelNetwork.WalkSpeed;
     }
 
     /// <summary>A mob's base coin drop at a level, as ZoneTaskGen prices a kill.</summary>
@@ -372,8 +431,13 @@ internal static class QuestDirectorRewardCalculator
         }
     }
 
-    /// <summary>NPC Director definitions first, then the mob table by Mob_ID or by name.</summary>
-    public static Target WorldLookup(string idOrName, bool byName)
+    /// <summary>
+    /// NPC Director definitions first, then the mob table by Mob_ID or by name. By name, of the
+    /// mobs sharing it the one closest to <paramref name="questLevel"/> (two different "Tric"s).
+    /// </summary>
+    public static Target WorldLookup(string idOrName, bool byName) => WorldLookup(idOrName, byName, 0);
+
+    public static Target WorldLookup(string idOrName, bool byName, int questLevel)
     {
         if (!byName && NpcDirectorRegistry.TryGetById(idOrName, out NpcDirectorDefinition director))
         {
@@ -383,14 +447,16 @@ internal static class QuestDirectorRewardCalculator
                 .Select(action => (action.Value, Math.Max(1, action.Number)))
                 .ToList();
             return new Target(director.Name, director.Level, false, Math.Max(1, director.HealthMultiplier),
-                director.Spawn?.RegionId ?? 0, director.Spawn?.X ?? 0, director.Spawn?.Y ?? 0, summons);
+                director.Spawn?.RegionId ?? 0, director.Spawn?.X ?? 0, director.Spawn?.Y ?? 0, summons, director.Realm);
         }
 
         DbMob mob = byName
-            ? DOLDB<DbMob>.SelectObject(DB.Column("Name").IsEqualTo(idOrName))
+            ? DOLDB<DbMob>.SelectObjects(DB.Column("Name").IsEqualTo(idOrName))
+                .OrderBy(candidate => questLevel > 0 ? Math.Abs(candidate.Level - questLevel) : 0)
+                .FirstOrDefault()
             : GameServer.Database.FindObjectByKey<DbMob>(idOrName);
         return mob == null
             ? null
-            : new Target(mob.Name, mob.Level, mob.IsNamed, 1, mob.Region, mob.X, mob.Y, Array.Empty<(string, int)>());
+            : new Target(mob.Name, mob.Level, mob.IsNamed, 1, mob.Region, mob.X, mob.Y, Array.Empty<(string, int)>(), mob.Realm);
     }
 }

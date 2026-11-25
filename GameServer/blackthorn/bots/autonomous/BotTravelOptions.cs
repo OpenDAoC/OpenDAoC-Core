@@ -49,6 +49,31 @@ namespace DOL.GS.Bots
             return links;
         }
 
+        private static readonly Dictionary<eRealm, (long At, List<TravelLink> Links)> _realmLinks = new();
+
+        /// <summary>
+        /// Every teleport (all unlocked), horse route and dungeon door of a realm, for planning
+        /// without a player (quest rewards). Cached like the horse routes.
+        /// </summary>
+        internal static List<TravelLink> ForRealm(eRealm realm)
+        {
+            long now = GameLoop.GameLoopTime;
+            lock (_realmLinks)
+            {
+                if (_realmLinks.TryGetValue(realm, out var cached) && now - cached.At < HorseRouteRefreshMilliseconds && cached.Links.Count > 0)
+                    return cached.Links;
+            }
+
+            List<GamePlayer> nobody = new();
+            List<TravelLink> links = new();
+            AddTeleports(nobody, realm, true, links);
+            AddHorseRoutes(nobody, realm, true, links);
+            links.AddRange(BotDungeons.Links(nobody, realm));
+            lock (_realmLinks)
+                _realmLinks[realm] = (now, links);
+            return links;
+        }
+
         private static void AddTeleports(List<GamePlayer> living, eRealm realm, bool unlimited, List<TravelLink> links)
         {
             List<WorldPoint> boards = UnlockTeleporter.GetRealmTeleporters(realm)

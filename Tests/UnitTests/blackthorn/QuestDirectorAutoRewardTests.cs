@@ -43,8 +43,10 @@ public sealed class QuestDirectorAutoRewardTests
 
         double units = result.WorkUnits + result.TravelUnits;
         Assert.True(units > 0);
-        // Per unit: the larger of 4 mobs (400) and 1% of the level (1,000); cap 80% of the level at level 5.
-        long expected = Math.Min((long)(units * (result.Group ? QuestDirectorRewardCalculator.GroupMultiplier : 1) * 1_000), 80_000);
+        // Per unit: the larger of 1.5 mobs (150) and 1.25% of the level (1,250); cap 60% of the level at level 5,
+        // scaled by how much of the quest is fighting.
+        long cap = (long)(LevelSpan * 0.60 * QuestDirectorRewardCalculator.FightCapShare(result.FightUnits));
+        long expected = Math.Min((long)(units * (result.Group ? QuestDirectorRewardCalculator.GroupMultiplier : 1) * 1_250), cap);
         Assert.Equal(expected, result.Experience);
         Assert.Equal(result.Experience, rewards.Experience);
         Assert.True(rewards.Money > 0);
@@ -73,6 +75,8 @@ public sealed class QuestDirectorAutoRewardTests
         Assert.True(QuestDirectorRewardCalculator.UsesAutoExperience(quest));
         Assert.False(QuestDirectorRewardCalculator.UsesEpicExperience(quest));
         Assert.Equal(result.Units, quest.Rewards.AutoUnits);
+        Assert.Equal(result.FightUnits, quest.Rewards.AutoFightUnits);
+        Assert.True(quest.Rewards.AutoFightUnits > 0);
 
         long atMin = QuestDirectorRewardCalculator.GetExperienceForLevel(quest, quest.MinLevel);
         long threeOver = QuestDirectorRewardCalculator.GetExperienceForLevel(quest, quest.MinLevel + 3);
@@ -86,21 +90,91 @@ public sealed class QuestDirectorAutoRewardTests
     [Fact]
     public void PricedExperienceIsCappedAtTheLevelShare()
     {
-        Assert.Equal(40_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 30, _ => MobExperience, _ => LevelSpan));
-        Assert.Equal(80_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 10, _ => MobExperience, _ => LevelSpan));
-        Assert.Equal(5_000, QuestDirectorRewardCalculator.PriceExperience(5, 30, _ => MobExperience, _ => LevelSpan));
-        Assert.Equal(0, QuestDirectorRewardCalculator.PriceExperience(0, 30, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(40_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 6, 30, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(60_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 6, 10, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(20_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 0, 30, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(30_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 3, 30, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(6_250, QuestDirectorRewardCalculator.PriceExperience(5, 0, 30, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(0, QuestDirectorRewardCalculator.PriceExperience(0, 6, 30, _ => MobExperience, _ => LevelSpan));
     }
 
     [Theory]
-    [InlineData(1, 0.80)]
-    [InlineData(15, 0.80)]
-    [InlineData(16, 0.72)]
-    [InlineData(18, 0.56)]
-    [InlineData(19, 0.48)]
+    [InlineData(0, 0.5)]
+    [InlineData(3, 0.75)]
+    [InlineData(6, 1.0)]
+    [InlineData(20, 1.0)]
+    public void FightingSetsTheShareOfTheCap(double fightUnits, double expected)
+    {
+        Assert.Equal(expected, QuestDirectorRewardCalculator.FightCapShare(fightUnits), 6);
+    }
+
+    [Fact]
+    public void TalkOnlyQuestGetsHalfTheCapAndAnOptionalFightIsNotAGroupFight()
+    {
+        // Sea Folk's Toll: talking and deliveries only, plus "pay the toll or kill the Castellan".
+        QuestDirectorDefinition quest = Load("lore-hib", "lore-hib-04-sea-folks-toll");
+        QuestDirectorRewardCalculator.Result result = QuestDirectorRewardCalculator.Calculate(
+            quest,
+            (idOrName, _) => new QuestDirectorRewardCalculator.Target(idOrName,
+                idOrName == "Koalinth Castellan" ? quest.MinLevel + 6 : quest.MinLevel,
+                idOrName == "Koalinth Castellan", 1, 0, 0, 0, Array.Empty<(string, int)>()),
+            _ => MobExperience,
+            _ => LevelSpan,
+            moneyDrop: 1);
+
+        Assert.Equal(0, result.FightUnits);
+        Assert.False(result.Group);
+        Assert.Equal(result.WorkUnits + result.TravelUnits, result.Units, 6);
+        Assert.Equal(Math.Min((long)(result.Units * 1_250), (long)(LevelSpan * 0.40 * 0.5)), result.Experience);
+        Assert.Equal((long)(LevelSpan * 0.40 * 0.5),
+            QuestDirectorRewardCalculator.PriceExperience(100, result.FightUnits, quest.MinLevel, _ => MobExperience, _ => LevelSpan));
+    }
+
+    [Fact]
+    public void TravelIsTheTravelPlannersTimeBetweenSteps()
+    {
+        QuestDirectorDefinition quest = Load("tales/hib", "tale-hib-05-drakes-over-caille");
+        int legs = 0;
+        QuestDirectorRewardCalculator.Result result = QuestDirectorRewardCalculator.Calculate(
+            quest,
+            (idOrName, _) => new QuestDirectorRewardCalculator.Target(idOrName, quest.MinLevel, false, 1, 201, 1000, 1000,
+                Array.Empty<(string, int)>(), 3),
+            _ => MobExperience,
+            _ => LevelSpan,
+            moneyDrop: 1,
+            travelTime: (from, to, realm) =>
+            {
+                Assert.Equal(3, realm);
+                legs++;
+                return 90; // two units a leg
+            });
+
+        Assert.True(legs > 0);
+        Assert.Equal(legs * 90 / QuestDirectorRewardCalculator.TravelSecondsPerUnit, result.TravelUnits, 6);
+    }
+
+    [Fact]
+    public void ALegWithNoRouteCountsThreeUnitsAndALongOneIsCapped()
+    {
+        QuestDirectorDefinition quest = Load("tales/hib", "tale-hib-05-drakes-over-caille");
+        QuestDirectorRewardCalculator.Target Place(string id, bool _) => new(id, quest.MinLevel, false, 1, 201, 1000, 1000, Array.Empty<(string, int)>(), 3);
+        QuestDirectorRewardCalculator.Result none = QuestDirectorRewardCalculator.Calculate(quest, Place, _ => MobExperience, _ => LevelSpan, 1, (_, _, _) => null);
+        QuestDirectorRewardCalculator.Result far = QuestDirectorRewardCalculator.Calculate(quest, Place, _ => MobExperience, _ => LevelSpan, 1, (_, _, _) => 3_600);
+
+        Assert.Equal(0, none.TravelUnits % 3, 6);
+        Assert.True(none.TravelUnits > 0);
+        Assert.Equal(far.TravelUnits / (600 / QuestDirectorRewardCalculator.TravelSecondsPerUnit), none.TravelUnits / 3, 6);
+    }
+
+    [Theory]
+    [InlineData(1, 0.60)]
+    [InlineData(15, 0.60)]
+    [InlineData(16, 0.56)]
+    [InlineData(18, 0.48)]
+    [InlineData(19, 0.44)]
     [InlineData(20, 0.40)]
     [InlineData(45, 0.40)]
-    public void LowLevelCapSlidesFromEightyToFortyPercent(int level, double expected)
+    public void LowLevelCapSlidesFromSixtyToFortyPercent(int level, double expected)
     {
         Assert.Equal(expected, QuestDirectorRewardCalculator.MaxShareOfLevelAt(level), 6);
     }

@@ -100,19 +100,7 @@ namespace DOL.GS.Commands
             return lines;
         }
 
-        private static float Total(List<TravelLeg> legs, WorldPoint from)
-        {
-            float total = 0;
-            WorldPoint at = from;
-            foreach (TravelLeg leg in legs)
-            {
-                if (leg.Kind is TravelLegKind.Teleport or TravelLegKind.Horse or TravelLegKind.ZonePoint)
-                    total += BotTravelNetwork.WalkCost(at, leg.Board);
-                total += leg.Kind == TravelLegKind.Walk ? BotTravelNetwork.WalkCost(at, leg.Landing) : leg.Cost;
-                at = leg.Landing;
-            }
-            return total;
-        }
+        private static float Total(List<TravelLeg> legs, WorldPoint from) => BotTravelNetwork.Total(legs, from);
 
         /// <summary>An NPC by name: exact, then by guild title (teleporters are named by place), then partial, then the closest spelling.</summary>
         private static GameNPC FindNpc(GamePlayer player, string wanted, out bool guessed)

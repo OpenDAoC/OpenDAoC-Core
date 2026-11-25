@@ -51,6 +51,21 @@ namespace DOL.GS.Bots
 
         public static float WalkCost(WorldPoint from, WorldPoint to) => from.DistanceTo(to) * WalkDetour;
 
+        /// <summary>A planned route's whole cost from <paramref name="from"/>, walks to each board included.</summary>
+        public static float Total(IReadOnlyList<TravelLeg> legs, WorldPoint from)
+        {
+            float total = 0;
+            WorldPoint at = from;
+            foreach (TravelLeg leg in legs)
+            {
+                if (leg.Kind is TravelLegKind.Teleport or TravelLegKind.Horse or TravelLegKind.ZonePoint)
+                    total += WalkCost(at, leg.Board);
+                total += leg.Kind == TravelLegKind.Walk ? WalkCost(at, leg.Landing) : leg.Cost;
+                at = leg.Landing;
+            }
+            return total;
+        }
+
         /// <summary>
         /// The legs to take, ending with a walk to <paramref name="to"/>, or null when there is no way
         /// at all (another region nothing leads to). A plain walk is a single Walk leg.
