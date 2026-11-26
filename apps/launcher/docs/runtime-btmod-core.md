@@ -20,13 +20,13 @@ a launcher that supports the setting, including its bundled helper on Wine.
 
 ## Pieces
 
-| Piece | What it does |
-| --- | --- |
-| `tools/game1127/symbols.tsv` | Every game address a feature uses: functions, call sites, patched code ranges, globals. One row each, with a note on what it is. |
+| Piece                           | What it does                                                                                                                                                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools/game1127/symbols.tsv`    | Every game address a feature uses: functions, call sites, patched code ranges, globals. One row each, with a note on what it is.                                                                                                                              |
 | `tools/game1127/gen_symbols.py` | Turns the TSV into `include/btmod/game1127_symbols.generated.h`. Copies each symbol's bytes out of a real game1127.dll, decodes call targets, checks `fn` rows against the REA/Ghidra function list, and emits a C++ function type for rows with a signature. |
-| `btmod/game.h` | Live addresses (`game::Address(va)`), the client build check, and reads that survive bad pointers (`Read`, `ReadOr`, `Follow`). |
-| `btmod/patch.h` | `Patcher`: one per feature. Queue hooks and byte patches, then `Commit()` checks every byte range against the recorded client and applies all of them or none. |
-| `btmod/patch_registry.h` | A per-process table of claimed byte ranges in shared memory, so separate DLLs (stats panel, character select, future mods) cannot patch the same instruction. A collision names the owner in `btmod.log`. |
+| `btmod/game.h`                  | Live addresses (`game::Address(va)`), the client build check, and reads that survive bad pointers (`Read`, `ReadOr`, `Follow`).                                                                                                                               |
+| `btmod/patch.h`                 | `Patcher`: one per feature. Queue hooks and byte patches, then `Commit()` checks every byte range against the recorded client and applies all of them or none.                                                                                                |
+| `btmod/patch_registry.h`        | A per-process table of claimed byte ranges in shared memory, so separate DLLs (stats panel, character select, future mods) cannot patch the same instruction. A collision names the owner in `btmod.log`.                                                     |
 
 ## Adding a symbol
 

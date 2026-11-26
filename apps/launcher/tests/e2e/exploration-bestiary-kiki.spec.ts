@@ -66,8 +66,13 @@ test("live Kiki named discovery and Tome bestiary", async ({ page }) => {
     .getByRole("button", { name: /Exploration/ })
     .click({ timeout: 60000 });
   await expect(page.getByText(/Undiscovered nameds/)).toBeVisible();
-  const unavailable = page.getByText("Undiscovered quests").locator("..").locator("strong");
-  await expect.poll(async () => Number(await unavailable.textContent())).toBeGreaterThan(0);
+  const unavailable = page
+    .getByText("Undiscovered quests")
+    .locator("..")
+    .locator("strong");
+  await expect
+    .poll(async () => Number(await unavailable.textContent()))
+    .toBeGreaterThan(0);
   const visibleQuestPins = await page.getByAltText("Quest available").count();
   action("Record a named kill");
   const killed = await read();
@@ -86,12 +91,14 @@ test("live Kiki named discovery and Tome bestiary", async ({ page }) => {
   await page.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),
   );
-  await expect.poll(() => page.getByAltText("Quest available").count()).toBeGreaterThan(visibleQuestPins);
-  await expect.poll(() => page.getByAltText("Named monster").count()).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.getByAltText("Quest available").count())
+    .toBeGreaterThan(visibleQuestPins);
+  await expect
+    .poll(() => page.getByAltText("Named monster").count())
+    .toBeGreaterThan(0);
   await page.getByLabel("Creature").selectOption(mob.name);
-  await expect(page.locator('[data-fog-bank]')).toHaveCount(
-    mob.habitats.length,
-  );
+  await expect(page.locator("[data-bestiary-heatmap]")).toBeVisible();
   await page.getByRole("button", { name: mob.drops[0], exact: true }).click();
   await expect(page.getByRole("heading", { name: /Dropped by/ })).toBeVisible();
 });

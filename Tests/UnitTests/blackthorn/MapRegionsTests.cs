@@ -1,0 +1,160 @@
+using System.Linq;
+using DOL.GS.MapFog;
+using Xunit;
+
+namespace Blackthorn.UnitTests;
+
+public sealed class MapRegionsTests
+{
+    [Fact]
+    public void EveryOverworldZoneHas25To30Regions()
+    {
+        ushort[] zones = MapRegions.ZoneIds.ToArray();
+        Assert.True(zones.Length >= 40, $"only {zones.Length} zones loaded");
+        Assert.Contains((ushort)100, zones);
+        foreach (ushort zoneId in zones)
+        {
+            int count = MapRegions.Get(zoneId).Regions.Length;
+            Assert.InRange(count, 25, 30);
+        }
+    }
+
+    [Fact]
+    public void EveryPointOfAZoneIsInARegion()
+    {
+        foreach (ushort zoneId in MapRegions.ZoneIds)
+        {
+            var regions = MapRegions.Get(zoneId);
+            var ids = regions.Regions.Select(r => r.Id).ToHashSet();
+            for (int y = 256; y < 65536; y += 1024)
+            {
+                for (int x = 256; x < 65536; x += 1024)
+                {
+                    Assert.Contains(MapRegions.RegionAt(zoneId, x, y), ids);
+                }
+            }
+
+            // Each region shows up in the lookup (none is lost between neighbours).
+            var seen = Enumerable.Range(0, MapRegions.LookupSize * MapRegions.LookupSize)
+                .Select(i => MapRegions.RegionAt(zoneId, (i % MapRegions.LookupSize) * 512 + 256, (i / MapRegions.LookupSize) * 512 + 256))
+                .ToHashSet();
+            Assert.True(ids.SetEquals(seen), $"zone {zoneId}: lookup misses {string.Join(",", ids.Except(seen))}");
+        }
+    }
+
+    [Fact]
+    public void TownsAreWholeRegions()
+    {
+        // Mularn (Vale of Mularn) sits at 804091, 724155 in region 240; the zone starts at 92 x 82 sectors.
+        int x = 804091 - 92 * 8192, y = 724155 - 82 * 8192;
+        int centre = MapRegions.RegionAt(100, x, y);
+        var region = MapRegions.Get(100).Regions.Single(r => r.Id == centre);
+        Assert.Equal("town", region.Kind);
+        Assert.Equal("Mularn", region.Name);
+        for (int dx = -2500; dx <= 2500; dx += 500)
+        {
+            for (int dy = -2500; dy <= 2500; dy += 500)
+            {
+                if (dx * dx + dy * dy <= 2500 * 2500)
+                {
+                    Assert.Equal(centre, MapRegions.RegionAt(100, x + dx, y + dy));
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void EnteringARegionRevealsItOnce()
+    {
+        var fog = new PlayerMapFog("test");
+        int region = fog.OnMove(100, 10000, 10000, 65536, 65536);
+        Assert.NotEqual(0, region);
+        Assert.Equal(region, MapRegions.RegionAt(100, 10000, 10000));
+        Assert.Equal(0, fog.OnMove(100, 10100, 10000, 65536, 65536));
+        Assert.Equal(MapRegions.Bit(region), fog.GetRevealed(100));
+
+        var dirty = fog.TakeDirty();
+        Assert.Single(dirty);
+        Assert.Null(fog.TakeDirty());
+
+        fog.ClearZone(100);
+        Assert.Equal(0UL, fog.GetRevealed(100));
+        Assert.Equal(region, fog.OnMove(100, 10000, 10000, 65536, 65536));
+    }
+
+    [Fact]
+    public void LoadedRowsMergeWithEarlierReveals()
+    {
+        var fog = new PlayerMapFog("test");
+        Assert.True(fog.Reveal(100, 3));
+        fog.TakeDirty();
+        fog.Load(new[] { new DOL.Database.DBCharacterMapRegions { ZoneID = 100, Revealed = 1 } });
+        Assert.Equal(MapRegions.Bit(1) | MapRegions.Bit(3), fog.GetRevealed(100));
+        Assert.NotNull(fog.TakeDirty());
+    }
+
+    [Fact]
+    public void OnlyAResetReplacesTheStoredMask()
+    {
+        var fog = new PlayerMapFog("test");
+        Assert.True(fog.Reveal(100, 2));
+        Assert.False(fog.TakeDirty().Single().Replace); // merged into the row, so a failed load loses nothing
+
+        fog.ClearZone(100);
+        Assert.True(fog.TakeDirty().Single().Replace);
+        Assert.True(fog.Reveal(100, 4));
+        Assert.False(fog.TakeDirty().Single().Replace);
+    }
+
+    [Fact]
+    public void DungeonsAndCitiesHaveNoRegions()
+    {
+        Assert.Null(MapRegions.Get(26)); // City of Camelot
+        Assert.Null(MapRegions.Get(129)); // Nisse's Lair
+        Assert.Equal(0, MapRegions.RegionAt(26, 1000, 1000));
+    }
+
+    [Fact]
+    public void CompletionIsClaimedOnceAndSurvivesAReset()
+    {
+        var fog = new PlayerMapFog("test");
+        var regions = MapRegions.Get(100).Regions;
+        foreach (var region in regions.Skip(1)) fog.Reveal(100, region.Id);
+        Assert.False(fog.TryClaimCompletion(100)); // one region still hidden
+        fog.Reveal(100, regions[0].Id);
+        Assert.True(fog.TryClaimCompletion(100));
+        Assert.False(fog.TryClaimCompletion(100));
+
+        var saved = fog.TakeDirty().Single(d => d.ZoneId == 100);
+        Assert.True(saved.CompletionRewarded);
+
+        fog.ClearZone(100);
+        fog.RevealAll(100);
+        Assert.False(fog.TryClaimCompletion(100)); // a GM reset does not pay again
+
+        var reloaded = new PlayerMapFog("test");
+        reloaded.Load(new[] { new DOL.Database.DBCharacterMapRegions { ZoneID = 100, Revealed = unchecked((long)MapRegions.Get(100).AllMask), CompletionRewarded = true } });
+        Assert.False(reloaded.TryClaimCompletion(100));
+    }
+
+    [Fact]
+    public void CompletionBonusIsAFullQuestCapPricedAtTheZone()
+    {
+        // A level 10 in a level 8 zone: priced at 10, 60% of the level.
+        var low = MapFogRewards.Price(10, 8, 1);
+        Assert.Equal(10, low.Level);
+        long span10 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(10) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(9);
+        Assert.Equal((long)(span10 * 0.6), low.Experience);
+
+        // A level 50 charting a level 8 zone is paid like level 11, not like 50.
+        var farmer = MapFogRewards.Price(50, 8, 1);
+        Assert.Equal(11, farmer.Level);
+        Assert.True(farmer.Money < MapFogRewards.Price(50, 50, 1).Money / 50);
+
+        // 40% of the level from 20 up.
+        var mid = MapFogRewards.Price(30, 35, 1);
+        long span30 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(30) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(29);
+        Assert.Equal((long)(span30 * 0.4), mid.Experience);
+        Assert.True(mid.Money > 0);
+    }
+}

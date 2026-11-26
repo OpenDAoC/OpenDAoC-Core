@@ -1,5 +1,8 @@
-import { useContext } from "react";
+import { useContext, useSyncExternalStore } from "react";
 import { AtlasContext } from "./zoneAtlas";
+import { getShownFog, subscribeShownFog } from "./mapFog";
+import zoneData from "../../data/zone_data.json";
+import ExplorationSummary, { overallExploration } from "./ExplorationSummary";
 import Tooltip from "rc-tooltip";
 import { Fragment, useEffect, useState } from "react";
 import { useLocalStorage } from "@uidotdev/usehooks";
@@ -268,7 +271,43 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   const isNamedTomeReady = namedTomeProgress.status === "ready";
   const [drop, setDrop] = useState("");
   const atlas = useContext(AtlasContext);
+  const fog = useSyncExternalStore(subscribeShownFog, getShownFog);
   const isQuestsTab = activeTab === "quests";
+  // With territories, places and nameds come from them: exact and for the zone
+  // shown. (The player's exploreZones total counts places and nameds together.)
+  const territorySums = fog?.territories.size
+    ? [...fog.territories.values()].reduce(
+        (sum, t) => ({
+          places: {
+            current: sum.places.current + t.places[0],
+            max: sum.places.max + t.places[1],
+          },
+          nameds: {
+            current: sum.nameds.current + t.nameds[0],
+            max: sum.nameds.max + t.nameds[1],
+          },
+        }),
+        { places: { current: 0, max: 0 }, nameds: { current: 0, max: 0 } },
+      )
+    : null;
+  const namedsProgress =
+    territorySums?.nameds ??
+    (hasNamedTome
+      ? { current: namedTomeProgress.current, max: namedTomeProgress.max }
+      : null);
+  const placesProgress = territorySums?.places ?? zoneExploreProgress;
+  // The shown zone's realm colours the Territories card; shared frontier
+  // zones (realm 0) take the character's own realm.
+  const shownZoneId = fog?.zoneId ?? playerInfo?.zoneId;
+  const explorationRealm =
+    (zoneData as { ZoneID: number; Realm?: number }[]).find(
+      (zone) => zone.ZoneID === shownZoneId,
+    )?.Realm || playerInfo?.realm;
+  const explorationPercent = overallExploration(
+    fog,
+    placesProgress,
+    namedsProgress,
+  );
   const namedTomeValue = namedTomeProgress.loading
     ? "..."
     : hasNamedTome
@@ -384,7 +423,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           getTooltipContainer={() => document.body}
           overlay={
             <div className="px-2 py-1 bg-black text-white">
-              Show missing exploration
+              Territories, places and nameds in this zone
             </div>
           }
         >
@@ -394,7 +433,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             className={`${TAB_BASE} ${activeTab === "exploration" ? TAB_ACTIVE : TAB_INACTIVE}`}
           >
             <span className={isQuestsTab ? TAB_LABEL : TAB_LABEL_ACTIVE}>
-              Exploration {zoneExploreProgress.percent}
+              Exploration {explorationPercent}%
             </span>
           </button>
         </Tooltip>
@@ -438,58 +477,17 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
 
       {/* Exploration tab: progress on top, then everything still undiscovered */}
       {activeTab === "exploration" && (
-        <div className="flex h-[578px] flex-col">
-          <div className="relative h-[28px] shrink-0 overflow-hidden border-b border-neutral-800 bg-black">
-            <div
-              style={{
-                width: zoneExploreProgress.percent,
-                background:
-                  zoneExploreProgress.percent === "100%"
-                    ? "rgba(88,28,135,0.7)"
-                    : "linear-gradient(to right, rgba(88,28,135,0.7) 0%, rgba(88,28,135,0.7) 65%, rgba(88,28,135,0.0) 100%)",
-              }}
-              className="absolute inset-y-0 left-0"
-            />
-            <div className="relative flex h-full items-center justify-between gap-2 pl-[9px] pr-2">
-              <span className="min-w-0 truncate text-sm text-neutral-400">
-                Explore{" "}
-                {missingExploration.zoneName ?? playerInfo?.zoneName ?? ""}
-              </span>
-              <span className="shrink-0 text-sm leading-none text-neutral-400">
-                {zoneExploreProgress.percent} ({zoneExploreProgress.current}/
-                {zoneExploreProgress.max})
-              </span>
-            </div>
-          </div>
-          <div className="custom-scrollbar flex-1 overflow-y-auto bg-neutral-950/90">
-            <div className="space-y-2 p-3 text-sm text-neutral-300">
-              {atlas.loaded ? (
-                <>
-                  <div className="flex justify-between border-b border-neutral-800 pb-2">
-                    <span>Undiscovered quests</span>
-                    <strong className="text-btgold">{atlas.questCount}</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Undiscovered nameds</span>
-                    <strong className="text-btgold">{atlas.namedCount}</strong>
-                  </div>
-                </>
-              ) : (
-                "Loading exploration…"
-              )}
-            </div>
-            {missingExploration.items
-              .filter((item) => item.type !== "Named")
-              .map((item) => (
-                <div
-                  key={item.type + item.name + item.area}
-                  className="border-t border-neutral-800 px-3 py-2 text-sm text-neutral-400"
-                >
-                  {item.name}
-                </div>
-              ))}
-          </div>
-        </div>
+        <ExplorationSummary
+          zoneName={missingExploration.zoneName ?? playerInfo?.zoneName ?? ""}
+          realm={explorationRealm}
+          fog={fog}
+          places={placesProgress}
+          nameds={namedsProgress}
+          namedsHighlighted={namedTomeProgress.highlighted}
+          onToggleNameds={onToggleNamedTomeHighlight}
+          hiddenQuests={atlas.questCount}
+          loaded={atlas.loaded}
+        />
       )}
 
       {activeTab === "bestiary" && (

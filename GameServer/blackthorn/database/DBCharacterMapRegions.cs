@@ -7,10 +7,10 @@ namespace DOL.Database
 {
     /// <summary>
     /// BT Map fog of war for one character in one zone. ObjectId is "{characterId}:{zoneId}".
-    /// Cells is the packed 128 x 128 reveal grid (see MapFogGrid.Pack).
+    /// Revealed is a bit mask of the static map regions entered (bit n-1 = region id n, see MapFog.MapRegions).
     /// </summary>
-    [DataTable(TableName = "character_map_fog")]
-    public class DBCharacterMapFog : DataObject
+    [DataTable(TableName = "character_map_regions")]
+    public class DBCharacterMapRegions : DataObject
     {
         [DataElement(AllowDbNull = false, Varchar = 64, Index = true)]
         public string CharacterID { get; set; }
@@ -19,7 +19,11 @@ namespace DOL.Database
         public ushort ZoneID { get; set; }
 
         [DataElement(AllowDbNull = false)]
-        public string Cells { get; set; }
+        public long Revealed { get; set; }
+
+        /// <summary>True once the zone completion bonus was paid (it survives a GM reset of the fog).</summary>
+        [DataElement(AllowDbNull = false)]
+        public bool CompletionRewarded { get; set; }
 
         [DataElement(AllowDbNull = false)]
         public DateTime Updated { get; set; }
@@ -29,7 +33,7 @@ namespace DOL.Database
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
-            GameServer.Database.RegisterDataObject(typeof(DBCharacterMapFog));
+            GameServer.Database.RegisterDataObject(typeof(DBCharacterMapRegions));
         }
     }
 }

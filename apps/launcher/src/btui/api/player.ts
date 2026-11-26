@@ -505,22 +505,55 @@ export const getExplorationPolygons = async (
   return await httpPost(`map/exploration-polygons`, { zoneId });
 };
 
+/** One static BT Map fog region (zone units, see GameServer/blackthorn/mapfog/MapRegions.cs). */
+export interface MapFogRegion {
+  id: number;
+  name: string;
+  kind: "town" | "camp" | "settlement" | "water" | "wild" | string;
+  x: number;
+  y: number;
+  /** Outer ring first, then holes; each point is [x, y]. */
+  rings: [number, number][][];
+}
+
+/** [found, total] pairs and the monsters by con colour (grey .. purple). */
+export interface MapFogTerritoryInfo {
+  id: number;
+  places: [number, number];
+  nameds: [number, number];
+  threat: [number, number, number, number, number, number, number];
+}
+
 export interface MapFogResponse {
   success: boolean;
   error?: string;
   zoneId?: number;
-  dungeon?: boolean;
-  gridSize?: number;
-  zoneWidth?: number;
-  zoneHeight?: number;
-  revealRadius?: number;
-  /** Base64 of the 128 x 128 reveal bits, layout in btui/map/mapFog.ts. */
-  cells?: string;
+  /** False for zones without fog (dungeons, cities) and for bots. */
   enabled?: boolean;
+  regionCount?: number;
+  /** Ids of the regions this character has entered. */
+  revealed?: number[];
+  /** Only when asked for: the zone's regions never change. */
+  regions?: MapFogRegion[];
+  /** Hover info per territory for this character. */
+  territories?: MapFogTerritoryInfo[];
+  /** True once this character was paid for charting the whole zone. */
+  completionRewarded?: boolean;
+  /** What charting the whole zone pays this character (experience 0 at level 50). */
+  bonus?: {
+    experience: number;
+    /** The experience as a percent of the player's current level. */
+    experiencePercent: number;
+    money: number;
+    moneyText: string;
+  };
 }
 
-export const getMapFog = async (zoneId: number): Promise<MapFogResponse> => {
-  return await httpPost(`map/fog`, { zoneId });
+export const getMapFog = async (
+  zoneId: number,
+  regions: boolean,
+): Promise<MapFogResponse> => {
+  return await httpPost(`map/fog`, { zoneId, regions });
 };
 
 export const discoverArea = async (

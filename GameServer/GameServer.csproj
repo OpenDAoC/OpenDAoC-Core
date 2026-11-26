@@ -78,6 +78,7 @@
         <ProjectReference Include="..\CoreDatabase\CoreDatabase.csproj" Name="CoreDatabase" />
         <ProjectReference Include="..\Pathing\Detour.Managed\Detour.Managed.csproj" Name="Detour.Managed" />
         <EmbeddedResource Include=".\config\*" />
+        <EmbeddedResource Include=".\blackthorn\mapfog\map_regions.json" LogicalName="map_regions.json" />
         <TranslationFiles Include=".\language\**\*.txt" />
         <APIDocs Include=".\API\docs\*" />
         <GameServerQuestFiles Include=".\quests\**\*.json" />

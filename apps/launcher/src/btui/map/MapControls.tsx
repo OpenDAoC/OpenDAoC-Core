@@ -1,5 +1,3 @@
-import { useContext } from "react";
-import { AtlasContext } from "./zoneAtlas";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
@@ -179,7 +177,6 @@ const MapControls: React.FC<MapControlsProps> = ({
     );
   };
 
-  const atlas = useContext(AtlasContext);
   return (
     <>
       <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
@@ -207,25 +204,6 @@ const MapControls: React.FC<MapControlsProps> = ({
           )}
         </div>
         <div className="flex items-center gap-1.5 pr-[15px]">
-          <button
-            title="Discovery fog"
-            aria-label="Discovery fog"
-            aria-pressed={atlas.fog}
-            onClick={atlas.toggle}
-            className={`rounded-md border px-2 py-1 ${atlas.fog ? "border-violet-400/60 bg-violet-950 text-violet-200" : "border-neutral-700 text-neutral-400"}`}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            >
-              <path d="M5 13a4 4 0 0 1 .8-7.9 6 6 0 0 1 11.4 1.2A3.5 3.5 0 0 1 19 13M3 16h14m-10 4h14" />
-            </svg>
-          </button>
           <BTTooltip
             tooltip={showQuestsPanel ? "Hide Quest Panel" : "Show Quest Panel"}
           >

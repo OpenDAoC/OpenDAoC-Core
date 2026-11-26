@@ -675,6 +675,7 @@ namespace DOL.GS
             if (base.MoveTo(regionID, x, y, z, heading))
             {
                 OnDoAction(EPlayerAction.ChangeRegion, new MoveToEventArgs(regionID, x, y, z, heading));
+                RevealMapFogHere(); // a teleport lands without a movement update
 
                 // Check realm switching timer after successful move
                 CheckRealmSwitchingTimer();
@@ -2433,6 +2434,7 @@ namespace DOL.GS
 
             // Logout and linkdeath save here; retry any discoveries still queued for the background writer.
             ExplorationStorageService.RequestFlush();
+            DOL.GS.MapFog.MapFogStorage.Save(MapFogState);
 
             if (this.Settings != null)
             {
@@ -2524,6 +2526,9 @@ namespace DOL.GS
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
                 ResetDailyMobTypeTasksIfNeeded();
+                RevealMapFogHere(); // logging in or zoning reveals where you stand, before the first step
+                // A zone completed some other way (the first-load migration) is paid when you enter it.
+                DOL.GS.MapFog.MapFogRewards.TryGrant(this, CurrentZone);
 
                 if (!HomelandProtection.CheckAccess(this, CurrentZone))
                     return true;
@@ -3340,6 +3345,46 @@ namespace DOL.GS
         private LoginRow<List<DBCharacterXSequenceBinding>> _loginSequenceBindings;
         private LoginRow<List<DBMacro>> _loginMacros;
         private LoginRow<HashSet<string>> _loginExplored;
+        private LoginRow<List<DBCharacterMapRegions>> _loginMapFog;
+
+        /// <summary>BT Map fog of war (static map regions entered). Null for fake players and bots, which never reveal anything.</summary>
+        public DOL.GS.MapFog.PlayerMapFog MapFogState { get; private set; }
+
+        public override void OnPlayerMove()
+        {
+            base.OnPlayerMove();
+            RevealMapFogHere();
+        }
+
+        private void RevealMapFogHere()
+        {
+            DOL.GS.MapFog.PlayerMapFog fog = MapFogState;
+            if (fog != null && fog.OnMove(CurrentZone, X, Y) != 0)
+            {
+                // Rare (a few dozen times per zone, ever): an open BT Map refetches and shows the region.
+                WebSocket?.SendRefetchExplorationPolygons(CurrentZone.ID);
+                DOL.GS.MapFog.MapFogRewards.TryGrant(this, CurrentZone);
+            }
+        }
+
+        private void LoadMapFog()
+        {
+            var fog = new DOL.GS.MapFog.PlayerMapFog(ObjectId);
+            // Null means the read failed (the prefetch, then this retry): saves OR into the stored rows, so
+            // nothing the database holds is lost, and the migration below only adds regions.
+            List<DBCharacterMapRegions> rows = TakeLoginRow(ref _loginMapFog)?.Value
+                ?? DOL.GS.MapFog.MapFogStorage.LoadRows(ObjectId);
+            fog.Load(rows);
+
+            // First load with region fog: everywhere the character discovered an exploration area stays revealed.
+            if (rows == null || rows.Count == 0)
+            {
+                DOL.GS.MapFog.MapFogMigration.RevealDiscoveredAreas(fog, ExploreList);
+            }
+
+            MapFogState = fog;
+        }
+
         protected override void AddLoadPrefetchTasks(List<Task> tasks)
         {
             base.AddLoadPrefetchTasks(tasks);
@@ -3363,6 +3408,7 @@ namespace DOL.GS
                         ExplorationStorageService.LoadForPlayer(this, explored);
                         return explored;
                     });
+                    _loginMapFog = ReadLoginRow(() => DOL.GS.MapFog.MapFogStorage.LoadRows(characterId));
                 }
             }));
         }
@@ -3430,6 +3476,7 @@ namespace DOL.GS
                 }
 
                 ExploreList = explored;
+                LoadMapFog();
 
                 Dictionary<ushort, ExploreZoneProgress> areaProgressByZone =
                     ExplorationAreaControllerNPC.BuildAreaProgressByZone(ExploreList);
