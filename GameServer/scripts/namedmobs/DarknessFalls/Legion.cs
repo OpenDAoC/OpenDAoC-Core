@@ -473,8 +473,8 @@ namespace DOL.AI.Brain
         {
             if (Body.IsAlive && HasAggro)
             {
-                // Ignore the first 5 entities only when the aggro list contains more than 5 targets.
-                var randomlyPickedPlayers = GetOrderedAggroList(GetAggroListDebug().Count > 5 ? 5 : 0).OfType<GamePlayer>().Where(x =>
+                // Groups of 8 or fewer can all be selected; larger groups protect the 5 highest-aggro targets.
+                var randomlyPickedPlayers = GetOrderedAggroList(GetAggroListDebug().Count > 8 ? 5 : 0).OfType<GamePlayer>().Where(x =>
                 {
                     return x.Client.Account.PrivLevel == 1 && x.IsWithinRadius(Body, 2500);
                 }).OrderBy(static x => Util.Random(int.MaxValue - 1)).Take(Util.Random(8, 16));
