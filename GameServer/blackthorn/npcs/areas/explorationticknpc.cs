@@ -435,6 +435,7 @@ public class ExplorationAreaControllerNPC : NPCArea
         base.OnEnterArea(player);
 
         if (!CountsAsExplorationPoint) return;
+        DOL.GS.Mentorship.MentorshipService.RecordAreaEntered(player, InternalID);
 
         // Discovery is what lifts the map fog, so it is granted at every level: a level 1
         // character in its starting zone otherwise walks around under permanent fog.

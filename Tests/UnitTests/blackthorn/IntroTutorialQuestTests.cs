@@ -94,6 +94,42 @@ public sealed class IntroTutorialQuestTests
         Assert.False(string.IsNullOrWhiteSpace(definition.CompletedReply));
     }
 
+    [Theory]
+    [InlineData("intro-mentorship-albion", "veteran-edric-alb")]
+    [InlineData("intro-mentorship-midgard", "veteran-sigrun-mid")]
+    [InlineData("intro-mentorship-hibernia", "veteran-cathal-hib")]
+    public void MentorshipTutorialWaitsForTwoHundredMentorshipGoldAndPaysFiveHundred(string questId, string giverId)
+    {
+        QuestDirectorDefinition definition = Load(questId);
+
+        Assert.Equal(giverId, definition.StartNpcId);
+        Assert.Equal(40, definition.MinLevel);
+        Assert.Equal(new[] { "why", "measure", "pupil", "fight", "travel", "earn", "report" }, definition.Steps.Select(step => step.Id).ToArray());
+        // MentorshipService raises these: a fitting pupil, the first paid minute, a new area while earning, whole gold per payout.
+        Assert.Contains(definition.Steps.Single(step => step.Id == "pupil").Objectives, o => o.Type == "use-command" && o.Target == DOL.GS.Mentorship.MentorshipService.PupilSignal);
+        Assert.Contains(definition.Steps.Single(step => step.Id == "fight").Objectives, o => o.Type == "use-command" && o.Target == DOL.GS.Mentorship.MentorshipService.StartSignal);
+        Assert.Contains(definition.Steps.Single(step => step.Id == "travel").Objectives, o => o.Type == "use-command" && o.Target == DOL.GS.Mentorship.MentorshipService.TravelSignal);
+        Assert.All(definition.Steps.Where(step => step.Id is "why" or "measure" or "report"),
+            step => Assert.Contains(step.Objectives, o => o.Type == "whisper-npc" && o.Target == giverId));
+        QuestDirectorObjective earn = Assert.Single(definition.Steps.Single(step => step.Id == "earn").Objectives);
+        Assert.Equal(DOL.GS.Mentorship.MentorshipService.GoldSignal, earn.Target);
+        Assert.Equal(200, earn.Count);
+        Assert.Equal(500L * 100 * 100, definition.Rewards.Money);
+        Assert.False(definition.Rewards.EpicExperience);
+        Assert.Equal(0L, definition.Rewards.Experience);
+    }
+
+    [Fact]
+    public void MentorshipQuestSignalsDoNotCountAsTakingPart()
+    {
+        Assert.True(DOL.GS.Mentorship.MentorshipService.IsOwnSignal(new QuestDirectorObjectiveSignal("use-command", "mentorship gold", Amount: 40)));
+        Assert.True(DOL.GS.Mentorship.MentorshipService.IsOwnSignal(new QuestDirectorObjectiveSignal("use-command", "mentorship start")));
+        Assert.True(DOL.GS.Mentorship.MentorshipService.IsOwnSignal(new QuestDirectorObjectiveSignal("use-command", "mentorship pupil")));
+        Assert.True(DOL.GS.Mentorship.MentorshipService.IsOwnSignal(new QuestDirectorObjectiveSignal("use-command", "mentorship travel")));
+        Assert.False(DOL.GS.Mentorship.MentorshipService.IsOwnSignal(new QuestDirectorObjectiveSignal("use-command", "enhance item")));
+        Assert.False(DOL.GS.Mentorship.MentorshipService.IsOwnSignal(new QuestDirectorObjectiveSignal("kill", "mentorship gold")));
+    }
+
     private static QuestDirectorDefinition Load(string questId)
     {
         string relative = Path.Combine("GameServer", "blackthorn", "director", "quest", "tutorials", questId + ".quest.xml");

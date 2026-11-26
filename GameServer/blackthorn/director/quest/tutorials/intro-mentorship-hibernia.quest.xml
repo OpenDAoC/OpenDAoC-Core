@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="intro-mentorship-hibernia"
+       version="2"
+       name="Intro to Mentorship: The Old Debt"
+       category="Journal"
+       startNpcId="veteran-cathal-hib"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Cathal of the Nine Scars by the merchant stalls teaches mentorship: what it pays, taking on a pupil at least 10 levels younger, syncing down, fighting and exploring together, and earning 200 gold in mentorship rewards.</summary>
+    <story>Cathal of the Nine Scars taught you the Old Custom: laying down your strength at will. The rest of the Custom is the debt that comes with it. The strong owe their company to the young, and the realm pays those who repay it.</story>
+    <eligibility>
+        <realm value="Hibernia" />
+    </eligibility>
+    <giver-replies>
+        <too-low>You still have a lot to learn yourself. Come back at level {level} and I'll teach you to bring the young ones up.</too-low>
+        <completed>You know the debt. Group with someone at least ten levels below you and sync down to them. Fight monsters that con blue or harder to them, together, or explore new places and do quest steps with them. You're paid every five minutes, up to four hours a day. A wider gap pays more, and your realm rank and standing add to it.</completed>
+    </giver-replies>
+    <on-accept>
+        <message>Cathal of the Nine Scars looks you over. "Strong enough to carry someone now. Good."</message>
+    </on-accept>
+    <steps>
+        <step id="why">
+            <title>The Old Debt</title>
+            <description>Whisper to Cathal of the Nine Scars to hear what the strong owe the young.</description>
+            <objectives>
+                <whisper-npc npcId="veteran-cathal-hib" phrase="debt" prompt="You learned to lay your strength down. Now learn why we do it. Whisper me [debt]." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You learned to lay your strength down. Now learn why we do it. Whisper me [debt].</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="veteran-cathal-hib">Somebody carried you once, friend. Now you carry someone. Fight beside a younger player at their level and the realm pays you gold for every minute of it. We call it mentoring. But not every pairing pays the same. Whisper me [measure].</say>
+            </on-complete>
+        </step>
+        <step id="measure">
+            <title>The Measure of It</title>
+            <description>Whisper to Cathal of the Nine Scars to learn what mentoring pays.</description>
+            <objectives>
+                <whisper-npc npcId="veteran-cathal-hib" phrase="measure" prompt="Before you go looking for a pupil, learn what it pays. Whisper me [measure]." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Before you go looking for a pupil, learn what it pays. Whisper me [measure].</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="veteran-cathal-hib">Your pupil must be at least ten levels below you. Ten levels pays about 250 gold an hour, rising to a platinum an hour at forty levels. Your realm rank adds up to 40% more and your standing up to 60% more, so a veteran can earn two platinum an hour. Several mentors in one group each earn a little less, though the group earns more in all.</say>
+                <say npcId="veteran-cathal-hib">Now go find a pupil. Group with them, and whoever leads types /downlevel sync on. You'll drop to within a couple of levels of them. They must be gaining experience, and they must stand near you.</say>
+            </on-complete>
+        </step>
+        <step id="pupil">
+            <title>Take on a Pupil</title>
+            <description>Group with a player at least 10 levels below you who is gaining experience. The group leader types /downlevel sync on so you drop to their level. Stay near them.</description>
+            <objectives>
+                <use-command command="mentorship pupil" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Find someone at least ten levels younger and group with them. The leader types /downlevel sync on. If they've turned off experience, mentoring won't pay.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <message>You have a pupil. Now fight beside them: monsters that con blue or harder to your pupil count, grey ones don't.</message>
+            </on-complete>
+        </step>
+        <step id="fight">
+            <title>Fight Beside Them</title>
+            <description>Fight monsters that con blue or harder to your pupil, together, until "Mentorship active" appears in your system window.</description>
+            <objectives>
+                <use-command command="mentorship start" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Both of you have to fight. Pick a monster that cons blue or harder to your pupil; grey ones teach nobody anything.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <message>Mentoring has started. Your gold is paid every five minutes. If you both stand idle, fight only grey monsters, or one of you is away for five minutes, the pay stops and "Mentorship paused" tells you why.</message>
+                <message>Fighting isn't the only thing that counts. Explore somewhere new with your pupil.</message>
+            </on-complete>
+        </step>
+        <step id="travel">
+            <title>Show Them the Road</title>
+            <description>While mentoring, enter an exploration area together that you haven't visited in the last half hour.</description>
+            <objectives>
+                <use-command command="mentorship travel" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The road teaches as much as the fight. Take your pupil somewhere new. Travel between fights counts for a while, but going back and forth over the same ground doesn't.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <message>Travel counts. Exploring new places or doing quest steps together keeps mentoring going between fights, but only for so long without a fight.</message>
+            </on-complete>
+        </step>
+        <step id="earn">
+            <title>Pay the Debt</title>
+            <description>Earn 200 gold in mentorship rewards. Keep fighting, exploring and questing with your pupil.</description>
+            <objectives>
+                <use-command command="mentorship gold" count="200" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Keep at it. The wider the gap between you and your pupil, the better it pays. Stand idle and the pay stops.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="report">
+            <title>Debt Repaid</title>
+            <description>Return to Cathal of the Nine Scars and whisper that you've mentored.</description>
+            <objectives>
+                <whisper-npc npcId="veteran-cathal-hib" phrase="mentored" prompt="Back already? Whisper me [mentored] and tell me how your pupil did." />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="veteran-cathal-hib">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Back already? Whisper me [mentored] and tell me how your pupil did.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <say npcId="veteran-cathal-hib">That's the whole Custom. The realm pays you for up to four hours of it a day. Mentor the same pupil too long in one week and it pays less, then nothing, so bring up a few. Here's something for your first one.</say>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="0" money="5000000" realmPoints="0" bountyPoints="0" />
+</quest>

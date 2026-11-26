@@ -3659,6 +3659,87 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "downlevel_camp_xp_penalty_max", "Maximum XP penalty percent applied to downleveled killers on a fully depleted camp. 0 disables the penalty.", 50)]
         public static int DOWNLEVEL_CAMP_XP_PENALTY_MAX;
 
+        [ServerProperty("mentorship", "mentorship_enabled", "Pay downleveled players gold for helping genuinely lower level group members.", true)]
+        public static bool MENTORSHIP_ENABLED;
+
+        [ServerProperty("mentorship", "mentorship_gap_min_gold_per_hour", "Gold per hour at the minimum level gap, before realm rank and standing.", 250.0)]
+        public static double MENTORSHIP_GAP_MIN_GOLD_PER_HOUR;
+
+        [ServerProperty("mentorship", "mentorship_gap_max_gold_per_hour", "Gold per hour at the full level gap, before realm rank and standing.", 1000.0)]
+        public static double MENTORSHIP_GAP_MAX_GOLD_PER_HOUR;
+
+        [ServerProperty("mentorship", "mentorship_min_gap", "Smallest gap between the mentor's real level and their downlevel that pays.", 10)]
+        public static int MENTORSHIP_MIN_GAP;
+
+        [ServerProperty("mentorship", "mentorship_full_gap", "Level gap that earns the full gap rate.", 40)]
+        public static int MENTORSHIP_FULL_GAP;
+
+        [ServerProperty("mentorship", "mentorship_gap_curve", "Shape of the gap rate between the minimum and full gap: 1 is a straight line, 2 starts slower.", 1.0)]
+        public static double MENTORSHIP_GAP_CURVE;
+
+        [ServerProperty("mentorship", "mentorship_rr_bonus_percent", "Most a mentor's realm rank adds to the gap rate, in percent.", 40.0)]
+        public static double MENTORSHIP_RR_BONUS_PERCENT;
+
+        [ServerProperty("mentorship", "mentorship_rr_span", "Realm ranks above RR1 needed for the full realm rank bonus.", 10)]
+        public static int MENTORSHIP_RR_SPAN;
+
+        [ServerProperty("mentorship", "mentorship_standing_bonus_percent", "Most a mentor's realm standing (rank 1 to 8) adds to the gap rate, in percent.", 60.0)]
+        public static double MENTORSHIP_STANDING_BONUS_PERCENT;
+
+        [ServerProperty("mentorship", "mentorship_group_exponent", "Group sharing: each of n mentors gets 1/n^k. 0 = no cut, 0.5 = square root, 1 = they split one mentor's pay.", 0.5)]
+        public static double MENTORSHIP_GROUP_EXPONENT;
+
+        [ServerProperty("mentorship", "mentorship_mentee_level_tolerance", "How far a mentee's level may be from the mentor's downlevel.", 2)]
+        public static int MENTORSHIP_MENTEE_LEVEL_TOLERANCE;
+
+        [ServerProperty("mentorship", "mentorship_require_activity", "Mentor and mentee must be fighting a blue or higher monster, travelling to new areas or doing quest steps to earn. Off: being grouped, present and synced is enough.", true)]
+        public static bool MENTORSHIP_REQUIRE_ACTIVITY;
+
+        [ServerProperty("mentorship", "mentorship_activity_grace_minutes", "Minutes a fight or quest step keeps a player engaged.", 8)]
+        public static int MENTORSHIP_ACTIVITY_GRACE_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_idle_grace_minutes", "Minutes with no input at all before a player counts as away.", 5)]
+        public static int MENTORSHIP_IDLE_GRACE_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_travel_credit_minutes", "Minutes of travel credit for entering an area not visited recently.", 3)]
+        public static int MENTORSHIP_TRAVEL_CREDIT_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_travel_cap_minutes", "Travel alone pays at most this many minutes after the last fight or quest step.", 15)]
+        public static int MENTORSHIP_TRAVEL_CAP_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_area_revisit_minutes", "An area entered again within this many minutes gives no travel credit.", 30)]
+        public static int MENTORSHIP_AREA_REVISIT_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_payout_minutes", "Minutes between mentorship gold payouts.", 5)]
+        public static int MENTORSHIP_PAYOUT_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_pause_notice_minutes", "Bad minutes in a row before the mentor is told mentorship paused.", 2)]
+        public static int MENTORSHIP_PAUSE_NOTICE_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_daily_cap_minutes", "Paid mentorship minutes per account per UTC day. 0 = no cap.", 240)]
+        public static int MENTORSHIP_DAILY_CAP_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_pair_taper_start_minutes", "Minutes in 7 days with the same mentee account before pay tapers.", 600)]
+        public static int MENTORSHIP_PAIR_TAPER_START_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_pair_taper_end_minutes", "Minutes in 7 days with the same mentee account after which that pair earns nothing.", 1200)]
+        public static int MENTORSHIP_PAIR_TAPER_END_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_pair_taper_percent", "Percent of pay while a pair is tapered.", 50.0)]
+        public static double MENTORSHIP_PAIR_TAPER_PERCENT;
+
+        [ServerProperty("mentorship", "mentorship_block_shared_ip", "No pay when mentor and mentee connect from the same IP address.", true)]
+        public static bool MENTORSHIP_BLOCK_SHARED_IP;
+
+        [ServerProperty("mentorship", "mentorship_block_shared_device", "No pay when mentor and mentee accounts last played from the same launcher device.", true)]
+        public static bool MENTORSHIP_BLOCK_SHARED_DEVICE;
+
+        [ServerProperty("mentorship", "mentorship_macro_pause_minutes", "Minutes without mentorship pay after a one-key macro burst is flagged. 0 = off.", 60)]
+        public static int MENTORSHIP_MACRO_PAUSE_MINUTES;
+
+        [ServerProperty("mentorship", "mentorship_excluded_regions", "Comma separated region ids where mentorship never pays (frontier zones never pay either).", "238")]
+        public static string MENTORSHIP_EXCLUDED_REGIONS;
+
         [ServerProperty("blackthorn", "xp_charges_enabled", "Enable shared XP charges for healthy static monster camps (currently forced off in XpChargeService).", false)]
         public static bool XP_CHARGES_ENABLED;
 
