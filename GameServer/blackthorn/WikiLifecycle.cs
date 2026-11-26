@@ -26,8 +26,14 @@ namespace DOL.GS
                 {
                     try
                     {
+                        int lastPages = -1;
+                        string lastError = null;
                         await WikiService.RunAsync(token, (pages, error) =>
                         {
+                            // The worker reports every loop; only log when the outcome changes.
+                            if (pages == lastPages && error == lastError) return;
+                            lastPages = pages;
+                            lastError = error;
                             if (error == null) Log.Info($"Wiki cache ready: {pages} pages loaded and indexed.");
                             else Log.Warn($"Wiki cache has {pages} readable pages. {error}");
                         });

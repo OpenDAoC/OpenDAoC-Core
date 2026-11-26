@@ -24,6 +24,8 @@ namespace Blackthorn.GS
     public static class ZoneTaskGen
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod()?.DeclaringType);
+        // Per-zone timing is only worth a log line when a zone is slow.
+        private const long SlowZoneLogMs = 100;
 
         private const string CreatorName = "ZoneTaskGen";
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
@@ -172,7 +174,8 @@ namespace Blackthorn.GS
                     finally
                     {
                         zoneSw.Stop();
-                        log.Debug($"ZoneTaskGen zone {zone.Description} ({zone.ID}) processed in {zoneSw.ElapsedMilliseconds}ms");
+                        if (zoneSw.ElapsedMilliseconds >= SlowZoneLogMs)
+                            log.Debug($"ZoneTaskGen zone {zone.Description} ({zone.ID}) processed in {zoneSw.ElapsedMilliseconds}ms");
                         _zoneGenerationInFlight.TryRemove(zone.ID, out _);
                     }
 
