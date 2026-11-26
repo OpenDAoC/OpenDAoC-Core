@@ -453,6 +453,20 @@ namespace DOL.Database
             get;
             set;
         }
+        /// <summary>
+        /// ZoneTaskGen tasks priced like Quest Director auto quests: the task's work units
+        /// (kills plus /travel time) and how many of them are fighting. 0 on older tasks.
+        /// </summary>
+        public double AutoUnits
+        {
+            get;
+            set;
+        }
+        public double AutoFightUnits
+        {
+            get;
+            set;
+        }
     }
     public enum eQuestFinishType
     {

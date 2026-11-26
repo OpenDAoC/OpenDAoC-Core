@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-04"
-       version="7"
+       version="10"
        name="The Pendragon Oath IV: What the Lake Gave"
        category="Journal"
        storyline="Realm Chronicles"
@@ -13,7 +13,7 @@
        nextQuestId="lore-alb-05">
     <summary>The water of Llyn Barfog has turned black, and drowned things walk its shore. Keep a vigil at the water's edge until the lake that gave Excalibur, and took it back, is able to answer you.</summary>
     <story>Arthur's sword came out of a lake, held up by a hand in white samite, and at the end, after Camlann, Sir Bedivere threw it back and the same hand caught it. Gift and return: the plainest oath in Albion's story, sworn between a crown and the water. Brother Gildas has written to Heledd ferch Gwyn, who keeps the little shrine on the shore of Llyn Barfog, to learn whether that oath, too, has been read backward.</story>
-    <notes>Chapter 4 of the Albion Realm Chronicle. Vigil: timed hold (3 minutes) at the shore against spawned waves of lore-alb-drowned-unsworn while the lake answers. The waves spawn around the player at step start; the step starts when the player hands the vial to the Voice of the Lake, so the player is at the shore. Giver: Heledd ferch Gwyn (lore-alb-heledd, new; keeper of the lake shrine, Gildas's correspondent). Existing NPCs: Thomas ap Seyton, Olvryn Wynford, Gwartheg Yllyn. Hostile: cwn annwn.</notes>
+    <notes>Chapter 4 of the Albion Realm Chronicle. Vigil: timed hold (3 minutes) at the shore against spawned waves of lore-alb-drowned-unsworn while the lake answers. The waves spawn around the player at step start; the step starts when the player hands the vial to the Voice of the Lake, so the player is at the shore. Giver: Heledd ferch Gwyn (lore-alb-heledd, new; keeper of the lake shrine, Gildas's correspondent). Existing NPCs: Thomas ap Seyton, Olvryn Wynford, Gwartheg Yllyn. Hostiles: cwn annwn, cythraul.</notes>
     <items>
         <item id="lore_alb_black_water"
               name="Vial of Black Water"
@@ -148,14 +148,15 @@
         </step>
         <step id="draw-the-water">
             <title>Draw the Water</title>
-            <description>When the water closed, the way to Annwn under it opened. The hounds of Annwn that run the hills of Llyn Barfog come up out of the lake with the black water still in their coats. Defeat three and wring out a vial of it.</description>
-            <goal>Defeat 3 cwn annwn in Llyn Barfog.</goal>
+            <description>When the water closed, the way to Annwn under it opened. The hounds of Annwn that run the hills of Llyn Barfog come up out of the lake with the black water still in their coats, and the cythraul, the demons of Annwn, have climbed out after them. Thin out the hounds and their masters, and wring out a vial of the black water.</description>
+            <goal>Defeat 6 cwn annwn and 6 cythraul in Llyn Barfog.</goal>
             <objectives>
-                <kill target="cwn annwn" match="name" count="3" />
+                <kill target="cwn annwn" match="name" count="6" />
+                <kill target="cythraul" match="name" count="6" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_alb_black_water" count="1" />
-                <message>You wring the last hound's coat into a vial. The water is cold enough to ache and black as ink.</message>
+                <message>You wring a hound's coat into a vial. The water is cold enough to ache and black as ink.</message>
             </on-complete>
         </step>
         <step id="the-veiled-lady">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-08"
-       version="9"
+       version="12"
        name="The Pendragon Oath VIII: Camlann Remembered"
        category="Journal"
        storyline="Realm Chronicles"
@@ -13,7 +13,7 @@
        nextQuestId="lore-alb-09">
     <summary>Morwen is waking the dead of Camlann to bear witness that the Pendragon Oath failed on that field. Find the shade of Sir Bedivere, watch the last battle play out again, and hold the field around him while the host of Mordred rises.</summary>
     <story>Camlann was the last battle. A parley between Arthur and Mordred, a knight's sword drawn against an adder in the heather, and two hosts that took the flash of steel for treachery. By evening the Round Table was dead, Mordred lay on Arthur's spear, and only Sir Bedivere was left to carry the dying king to the water and throw Excalibur back. Cornwall remembers it on the high moor of the west, above the River Camel, where the old land once ran on into Lyonesse before the sea took it, and the dead of it do not lie quiet. Morwen of the Unmade Word has gone there to call them as witnesses.</story>
-    <notes>Chapter 8 of the Albion Realm Chronicle: Morwen shows her face. Memory: Bedivere's shade replays Camlann in delayed dialogue, then the player holds the field (timer + kills of spawned lore-alb-camlann-wraith) and Morwen's reflection (lore-alb-morwen-reflection, peace flag, not targetable for combat) appears and speaks. Place: west Cornwall (zone 6, PvE), the moor north of Yarley's Farm, on the Cornish tradition that Camlann was fought by the River Camel. Moved out of Forest Sauvage / Pennine Mountains 2026-11-13 (no quest content in RvR zones). Giver: Sir Elidyr (lore-alb-elidyr, new; keeper of the roll of Camlann's dead, now at Cornwall Station, descended from a knight who fell there). Existing NPCs at Cornwall Station: Edern (Weapon Merchant), Minstrel of Albion (Hastener), Jack Landrey (Armor Merchant). Hostile: greater boogey (Cornwall only, L35-41). Bedivere's shade stands among the giant skeletons on the moor north of Yarley's Farm.</notes>
+    <notes>Chapter 8 of the Albion Realm Chronicle: Morwen shows her face. Memory: Bedivere's shade replays Camlann in delayed dialogue, then the player holds the field (timer + kills of spawned lore-alb-camlann-wraith) and Morwen's reflection (lore-alb-morwen-reflection, peace flag, not targetable for combat) appears and speaks. Place: west Cornwall (zone 6, PvE), the moor north of Yarley's Farm, on the Cornish tradition that Camlann was fought by the River Camel. Moved out of Forest Sauvage / Pennine Mountains 2026-11-13 (no quest content in RvR zones). Giver: Sir Elidyr (lore-alb-elidyr, new; keeper of the roll of Camlann's dead, now at Cornwall Station, descended from a knight who fell there). Existing NPCs at Cornwall Station: Edern (Weapon Merchant), Minstrel of Albion (Hastener), Jack Landrey (Armor Merchant). Hostiles: greater boogey (Cornwall only, L35-41), cornish giant (L40), cornwall drake (L40-44), all west Cornwall. Bedivere's shade stands among the giant skeletons on the moor north of Yarley's Farm.</notes>
     <items>
         <item id="lore_alb_08_reward_acu"
               name="Torc of the Last Counsel"
@@ -117,13 +117,25 @@
         </step>
         <step id="the-restless-field">
             <title>The Restless Field</title>
-            <description>Something has stirred the land around the old field of Camlann, on the moor north of Yarley's Farm in west Cornwall. Clear the greater boogeys gathering there.</description>
-            <goal>Defeat 4 greater boogeys on the moor north of Yarley's Farm, west Cornwall.</goal>
+            <description>Something has stirred the land around the old field of Camlann, on the moor north of Yarley's Farm in west Cornwall. Clear the greater boogeys gathering there, and the cornish giants who have come down to the field behind them.</description>
+            <goal>Defeat 16 greater boogeys and 16 cornish giants on the moor north of Yarley's Farm.</goal>
             <objectives>
-                <kill target="greater boogey" match="name" count="4" />
+                <kill target="greater boogey" match="name" count="16" />
+                <kill target="cornish giant" match="name" count="16" />
             </objectives>
             <on-complete>
                 <message>In the quiet after the fighting you hear, very faintly, horns: two calls, from two directions, answering each other.</message>
+            </on-complete>
+        </step>
+        <step id="the-adders-kin">
+            <title>The Adder's Kin</title>
+            <description>Camlann began with an adder in the heather. Now the adder's great kin, the cornwall drakes of the western moor, have come up to coil among the bones of the old field, as if they had been called to watch it again. Clear them before you look for the knight who stands guard there.</description>
+            <goal>Defeat 14 cornwall drakes on the moor north of Yarley's Farm, west Cornwall.</goal>
+            <objectives>
+                <kill target="cornwall drake" match="name" count="14" />
+            </objectives>
+            <on-complete>
+                <message>The last drake dies hissing. Among the bones where it lay coiled, a grey shape in old armour stands watching you, as still as a stone.</message>
             </on-complete>
         </step>
         <step id="the-shade-of-bedivere">

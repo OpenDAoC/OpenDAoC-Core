@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-09"
-       version="8"
+       version="10"
        name="The Gnawing at the Root IX: Troll-Law"
        category="Journal"
        storyline="Realm Chronicles"
@@ -102,15 +102,15 @@
         </step>
         <step id="the-fallen">
             <title>Trolls Who Died Far From Home</title>
-            <description>Svartalf infiltrators in north-eastern Malmohus have robbed the cairns of trolls who died far from home and carry their heart-stones. Take four back from them.</description>
-            <goal>Kill 4 svartalf infiltrators in north-eastern Malmohus.</goal>
+            <description>Svartalf infiltrators in north-eastern Malmohus have robbed the cairns of trolls who died far from home and carry their heart-stones. Hunt the thieves until you have taken four back.</description>
+            <goal>Kill 12 svartalf infiltrators in north-eastern Malmohus.</goal>
             <objectives>
                 <kill target="svartalf infiltrator"
                       match="name"
-                      count="4" />
+                      count="12" />
             </objectives>
             <on-progress>
-                <message>The svartalf falls, and from his purse rolls a grey stone the size of a fist, far heavier than it looks. Somewhere a dead troll can sit down at last.</message>
+                <message>The svartalf falls. Most of them carry only stolen trinkets, but now and then a grey stone the size of a fist rolls from a purse, far heavier than it looks. Somewhere a dead troll can sit down at last.</message>
             </on-progress>
             <on-complete>
                 <give-item itemId="lore_mid_heart_stones"
@@ -170,11 +170,11 @@
         <step id="the-thing-stones">
             <title>The Ring That Was Bled On</title>
             <description>The drakulv sacrificers have been killing on the old troll Thing-stones at the Runic Stone Formation in Malmohus. Drive them off so the Thing can gather.</description>
-            <goal>Kill 6 drakulv sacrificers at the Runic Stone Formation, Malmohus.</goal>
+            <goal>Kill 12 drakulv sacrificers at the Runic Stone Formation, Malmohus.</goal>
             <objectives>
                 <kill target="drakulv sacrificer"
                       match="name"
-                      count="6" />
+                      count="12" />
             </objectives>
             <on-complete>
                 <message>The sacrificers' blood-bowls lie overturned among the stones, and every one is rimed with frost. Hrimgerd paid for these sacrifices too. The ring is clear. Return to Hurg at Huginfel.</message>

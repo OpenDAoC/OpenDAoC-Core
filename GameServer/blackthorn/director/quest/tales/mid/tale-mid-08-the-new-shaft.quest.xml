@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-08"
-       version="2"
+       version="4"
        name="The New Shaft"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Averrius has kept the door of Spindelhalla for thirty years and he can hear digging under his feet. The svartalfar inside are cutting a new shaft toward the surface. Stop the work and seal the shaft with the stone he gives you.</summary>
     <story>Spindelhalla opens out of the ground in north-western Myrkwood, and the folk who keep its door, Averrius and his neighbour Yric Tiu, are there so that what lives inside stays inside. For three nights Averrius has heard picks below his hut, closer every night. Inside the halls the svartalfar drive their workers in shifts, and their foreman has found a seam that runs up under the forest. If it breaks through, Spindelhalla will have a second door, and nobody keeping it.</story>
-    <notes>Local Tales, Midgard 8 (L38). Myrkwood Forest, the Spindelhalla entrance (Averrius, Yric Tiu), and the Spindelhalla dungeon (region 125). Kind of play: a dungeon sabotage ending with a use-item. Averrius and Yric Tiu are existing NPCs at the entrance. Kill targets inside Spindelhalla only: svartalf arbetare (L37) and svartalf foreman (L39, single spawn). The sealing stone is used anywhere (no area condition), the description asks for it in the halls.</notes>
+    <notes>Local Tales, Midgard 8 (L38). Myrkwood Forest, the Spindelhalla entrance (Averrius, Yric Tiu), and the Spindelhalla dungeon (region 125). Kind of play: a dungeon sabotage ending with a use-item. Averrius and Yric Tiu are existing NPCs at the entrance. Kill targets inside Spindelhalla only: svartalf arbetare (L37, 16 spawns), terra crab (L38-40, 47 spawns), stinger (L37-39, 14 spawns), hallaratta (L36-38, 16 spawns), svartalf foreman (L39, single spawn) and ekyps scavenger (L42, 30 spawns). The sealing stone is used anywhere (no area condition), the description asks for it in the halls.</notes>
     <items>
         <item id="tale_mid_08_sealing_stone"
               name="Averrius's Sealing Stone"
@@ -119,12 +119,31 @@
         <step id="the-workers">
             <title>The Night Shift</title>
             <description>The svartalf arbetare are cutting the new shaft in the halls of Spindelhalla. Stop them.</description>
-            <goal>Kill 6 svartalf arbetare in Spindelhalla, Myrkwood Forest.</goal>
+            <goal>Kill 8 svartalf arbetare in Spindelhalla, Myrkwood Forest.</goal>
             <objectives>
                 <kill target="svartalf arbetare"
                       match="name"
-                      count="6" />
+                      count="8" />
             </objectives>
+        </step>
+        <step id="the-warren">
+            <title>Into the Warren</title>
+            <description>The new shaft has broken into a warren under Spindelhalla, and terra crabs, stingers and hallaratta are boiling out into the diggings. Clear them from around the new face.</description>
+            <goal>Kill 20 terra crabs, 10 stingers and 10 hallaratta in Spindelhalla.</goal>
+            <objectives>
+                <kill target="terra crab"
+                      match="name"
+                      count="20" />
+                <kill target="stinger"
+                      match="name"
+                      count="10" />
+                <kill target="hallaratta"
+                      match="name"
+                      count="10" />
+            </objectives>
+            <on-complete>
+                <message>The broken rock goes quiet. Past it you can hear one voice still shouting orders, and see a lantern swinging over the new face.</message>
+            </on-complete>
         </step>
         <step id="the-foreman">
             <title>The Man with the Lantern</title>
@@ -137,6 +156,16 @@
             <on-complete>
                 <message>The foreman's lantern rolls across the floor and lights the new face: a narrow shaft angled upward, roots showing in its roof. It is very close to the surface.</message>
             </on-complete>
+        </step>
+        <step id="the-scavengers">
+            <title>Picking Over the Dead</title>
+            <description>Ekyps scavengers have smelled the dead in the diggings and come down the halls of Spindelhalla to feed. Drive them off before you seal the shaft.</description>
+            <goal>Kill 8 ekyps scavengers in Spindelhalla, Myrkwood Forest.</goal>
+            <objectives>
+                <kill target="ekyps scavenger"
+                      match="name"
+                      count="8" />
+            </objectives>
         </step>
         <step id="seal-it">
             <title>Bind-Rune</title>

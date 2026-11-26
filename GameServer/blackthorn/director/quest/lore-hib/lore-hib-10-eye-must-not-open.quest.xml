@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-10"
-       version="5"
+       version="8"
        name="The Four Treasures X: The Eye That Must Not Open"
        category="Journal"
        storyline="Realm Chronicles"
@@ -153,18 +153,34 @@
         </step>
         <step id="the-fomorian-camp">
             <title>The Fomorian Camp</title>
-            <description>Travel to the western Cursed Forest, east of the Valley of Bri Leith. North of the Sacrificial Circle, poachers paid in sea-silver watch the road, and the levian-al have gone savage. Defeat two forest poachers and three levian-al.</description>
-            <goal>Defeat 2 forest poachers and 3 levian-al north of the Sacrificial Circle, Cursed Forest.</goal>
+            <description>Travel to the western Cursed Forest, east of the Valley of Bri Leith. North of the Sacrificial Circle, poachers paid in sea-silver watch the road, and the levian-al have gone savage. Defeat twelve forest poachers and twelve levian-al.</description>
+            <goal>Defeat 12 forest poachers and 12 levian-al north of the Sacrificial Circle, Cursed Forest.</goal>
             <objectives>
                 <kill target="forest poacher"
                       match="name"
-                      count="2" />
+                      count="12" />
                 <kill target="levian-al"
                       match="name"
-                      count="3" />
+                      count="12" />
             </objectives>
             <on-complete>
                 <message>The road is clear. From somewhere east of you, a young man's voice is singing the lay of the four cities. The words are right. The order is backward.</message>
+            </on-complete>
+        </step>
+        <step id="the-souring-forest">
+            <title>The Souring Forest</title>
+            <description>The backward lay is souring the western Cursed Forest. East of the Sacrificial Circle, the pooka and the savage fishing bears of the streams have gone mad with it. Defeat twelve pooka and ten savage fishing bears before you go back west to Fili Aodhan.</description>
+            <goal>Defeat 12 pooka and 10 savage fishing bears near the Sacrificial Circle, Cursed Forest.</goal>
+            <objectives>
+                <kill target="pooka"
+                      match="name"
+                      count="12" />
+                <kill target="savage fishing bear"
+                      match="name"
+                      count="10" />
+            </objectives>
+            <on-complete>
+                <message>The forest goes quiet except for the singing. A man's voice, older and steadier, has begun to sing against it from just west of the Sacrificial Circle.</message>
             </on-complete>
         </step>
         <step id="the-ollamh-waits">

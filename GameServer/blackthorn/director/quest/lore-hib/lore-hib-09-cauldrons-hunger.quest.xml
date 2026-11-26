@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-09"
-       version="7"
+       version="10"
        name="The Four Treasures IX: The Cauldron's Hunger"
        category="Journal"
        storyline="Realm Chronicles"
@@ -167,12 +167,15 @@
         </step>
         <step id="the-outer-ring">
             <title>The Outer Ring</title>
-            <description>Glimmer wards stand in a ring around the Ward Ruins in western Sheeroe Hills. Break the ring: defeat five glimmer wards.</description>
-            <goal>Defeat 5 glimmer wards at the Ward Ruins, Sheeroe Hills.</goal>
+            <description>Glimmer wards stand in a ring around the Ward Ruins in western Sheeroe Hills, and glimmer ardents swarm around them thick as midges. Break the ring: defeat twelve glimmer wards and twelve glimmer ardents.</description>
+            <goal>Defeat 12 glimmer wards and 12 glimmer ardents at the Ward Ruins, Sheeroe Hills.</goal>
             <objectives>
                 <kill target="glimmer ward"
                       match="name"
-                      count="5" />
+                      count="12" />
+                <kill target="glimmer ardent"
+                      match="name"
+                      count="12" />
             </objectives>
             <on-complete>
                 <message>The ring of wards is broken. Through the gap you can see grey figures sitting around something small and black, and they have all turned to look at you.</message>
@@ -248,7 +251,20 @@
                 <kill mobId="lore-hib-fiachra" />
             </objectives>
             <on-complete>
-                <message>Fiachra falls to his knees. "She promised us the mounds," he says, almost puzzled, and then nothing more.</message>
+                <message>Fiachra falls to his knees. "She promised us the mounds," he says, almost puzzled, and then nothing more. With him gone, the hunger he fed into the cauldron spills out of the ruins like smoke, and to the north-east something blue and bright turns toward the pot in your pack.</message>
+            </on-complete>
+        </step>
+        <step id="the-spilled-hunger">
+            <title>The Spilled Hunger</title>
+            <description>The hunger Fiachra fed into the cauldron has spilled out of the Ward Ruins, and the azure cleansers north-east of the ruins have drunk it. They want the Cauldron's echo in your pack. Defeat ten azure cleansers before you carry it out of the Sheeroe Hills.</description>
+            <goal>Defeat 10 azure cleansers south-east of the Ward Ruins, Sheeroe Hills.</goal>
+            <objectives>
+                <kill target="azure cleanser"
+                      match="name"
+                      count="10" />
+            </objectives>
+            <on-complete>
+                <message>The last cleanser gutters out like a lamp. The little black cauldron in your pack is quiet, and for the first time all week, it is not hungry.</message>
             </on-complete>
         </step>
         <step id="the-fourth-verse">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-05"
-       version="8"
+       version="10"
        name="The Gnawing at the Root V: Under the Skin"
        category="Journal"
        storyline="Realm Chronicles"
@@ -134,12 +134,12 @@
         </step>
         <step id="a-skin-that-passes">
             <title>A Skin That Passes</title>
-            <description>Aredith needs a fresh pelt to make a disguise. Kill werewolf skulkers in Skona Ravine and bring one pelt back.</description>
-            <goal>Kill 5 werewolf skulkers in Skona Ravine.</goal>
+            <description>Aredith needs a fresh pelt to make a disguise, and most skulker pelts are too torn or mangy to pass. Kill werewolf skulkers in Skona Ravine until you have one clean pelt to bring back.</description>
+            <goal>Kill 6 werewolf skulkers in Skona Ravine.</goal>
             <objectives>
                 <kill target="werewolf skulker"
                       match="name"
-                      count="5" />
+                      count="6" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_mid_raw_pelt"

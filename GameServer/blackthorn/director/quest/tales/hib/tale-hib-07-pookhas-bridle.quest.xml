@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-07"
-       version="2"
+       version="5"
        name="The Pookha's Bridle"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Rionach breeds horses at her paddock just east of Basar in Connacht. Three nights ago her grey mare Ceo was taken out of a locked field, and the hoofprints that led away from the gate turned into the prints of a goat halfway up the hill. That is pookha work.</summary>
     <story>The pookha of the Connacht hills take the shape of black horses with eyes like coals. They will carry off anything that can be ridden and run it across the country all night, and what they return in the morning is never quite what they took. Every horse-breeder east of Basar knows the old remedy: whoever holds a pookha's bridle holds the pookha. Rionach also knows the other old saying, the one about what happens to a pookha's bridle when it is broken on a riding stone.</story>
-    <notes>Local Tales, Hibernia 7 (L33). Basar, Connacht. Kills: pookha (L33-35) on the hills east of Basar. Existing NPC: Tara (arrow merchant, Basar). New NPC: tale-hib-rionach (giver) at her paddock ~1200 east of Basar. Choice with branch: give the bridle to Rionach (her mare comes home) or break it on the riding stone tale-hib-07-riding-stone (every stolen horse comes home); transitions on has-item like lore-hib-04. Both branches meet at a final word with Tara.</notes>
+    <notes>Local Tales, Hibernia 7 (L33). Basar, Connacht. Kills: merucha (L30-33, 20 at the lough ~13k north-west of Basar), amadan touched (L29-34, ~30 in the fields ~19k north-east of Basar), pookha (L33-35) on the hills east of Basar. Existing NPC: Tara (arrow merchant, Basar). New NPC: tale-hib-rionach (giver) at her paddock ~1200 east of Basar. Choice with branch: give the bridle to Rionach (her mare comes home) or break it on the riding stone tale-hib-07-riding-stone (every stolen horse comes home); transitions on has-item like lore-hib-04. Both branches meet at a final word with Tara.</notes>
     <items>
         <item id="tale_hib_07_bridle"
               name="Pookha's Silver Bridle"
@@ -97,14 +97,40 @@
                              prompt="Tara heard the mare taken. Ask her about [the hoofbeats]." />
             </objectives>
         </step>
+        <step id="the-lough-shore">
+            <title>Screaming at the Water</title>
+            <description>The night the black horse ran through Basar, the merucha came up out of the lough north-west of town screaming after it, and they have not gone back down. Nobody can water a horse there now. Drive eight of them back into the lough.</description>
+            <goal>Defeat 8 merucha at the lough north-west of Basar, Connacht.</goal>
+            <objectives>
+                <kill target="merucha"
+                      match="name"
+                      count="8" />
+            </objectives>
+            <on-complete>
+                <message>The merucha slide back under the water. On the shore, pressed deep into the mud, is a line of unshod hoofprints far too large for any pony, heading east.</message>
+            </on-complete>
+        </step>
+        <step id="the-touched">
+            <title>Fairy-Struck</title>
+            <description>Where the pookha passes at night it leaves madness behind it. The amadan touched in the old fields north-east of Basar have been wild since that night, and they set on anyone who walks the paths. Put down eight of them.</description>
+            <goal>Defeat 8 amadan touched in the fields north-east of Basar, Connacht.</goal>
+            <objectives>
+                <kill target="amadan touched"
+                      match="name"
+                      count="8" />
+            </objectives>
+            <on-complete>
+                <message>Past the fields the great hoofprints turn south and climb into the hills east of Basar, and beside them run the shod prints of a grey mare.</message>
+            </on-complete>
+        </step>
         <step id="the-hill-pookha">
             <title>Black Horses on the Hill</title>
-            <description>Go up into the hills east of Basar and defeat the pookha there. One of them will be wearing a bridle.</description>
-            <goal>Defeat 5 pookha in the hills east of Basar, Connacht.</goal>
+            <description>Go up into the hills east of Basar and defeat fifteen of the pookha there. One of them will be wearing a bridle.</description>
+            <goal>Defeat 15 pookha in the hills east of Basar, Connacht.</goal>
             <objectives>
                 <kill target="pookha"
                       match="name"
-                      count="5" />
+                      count="15" />
             </objectives>
             <on-complete>
                 <give-item itemId="tale_hib_07_bridle"

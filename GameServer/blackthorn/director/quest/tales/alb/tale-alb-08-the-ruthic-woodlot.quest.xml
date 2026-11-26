@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-08"
-       version="2"
+       version="6"
        name="The Ruthic Woodlot"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>The beeches of the Ruthic family woodlot south of Cornwall Station have begun to walk. Thule Ruthic says he does not know why. His wife Adaliae says he does.</summary>
     <story>Thule and Adaliae Ruthic keep a merchant's stall at Cornwall Station and a woodlot on the slopes to the south, planted by Thule's grandfather in the year he married. The eldest beech in it was the marriage tree, and every Ruthic bride and groom has carved their initials in its bark. This winter the stall did badly. Thule felled the eldest beech and sold the timber to pay his debts. Since then the old beeches around it have torn up their roots and gone grieving down the hillside.</story>
-    <notes>Local Tales, Albion 8. Cornwall Station merchants, Ruthic woodlot on the slopes south of the station (Cornwall). Existing NPCs: Thule Ruthic (giver), Adaliae Ruthic. Kill: aged beech (L38, beech slopes south of Cornwall Station). Object: tale-alb-08-woodcutters-cart (used twice).</notes>
+    <notes>Local Tales, Albion 8. Cornwall Station merchants, Ruthic woodlot on the slopes south of the station (Cornwall). Existing NPCs: Thule Ruthic (giver), Adaliae Ruthic. Kills: aged beech (L38, beech slopes south of Cornwall Station), greater boogey (L37-41) on the slopes further south, ruthless brigand (L39-44), granite giant (L36-40) and granite giant herdsman (L39-43) over the border in northern Dartmoor. Object: tale-alb-08-woodcutters-cart (used twice).</notes>
     <items>
         <item id="tale_alb_08_beech_twig"
               name="Living Beech Twig"
@@ -63,13 +63,13 @@
     </eligibility>
     <giver-replies>
         <too-low>The trees in my woodlot have knocked down grown woodcutters. Come back at level {level}.</too-low>
-        <completed>We walked up to the woodlot together yesterday, Adaliae and I. The twigs have taken. Four green shoots in the old stump. We carved our initials on the cart rail, since there is no bark yet. There will be.</completed>
+        <completed>We walked up to the woodlot together yesterday, Adaliae and I. The twigs have taken. Ten green shoots in the old stump. We carved our initials on the cart rail, since there is no bark yet. There will be.</completed>
     </giver-replies>
     <on-accept>
         <message>Thule Ruthic looks at his feet. "Talk to my wife first. She will tell it better than I would."</message>
     </on-accept>
     <on-abandon>
-        <remove-item itemId="tale_alb_08_beech_twig" count="4" />
+        <remove-item itemId="tale_alb_08_beech_twig" count="10" />
     </on-abandon>
     <steps>
         <step id="adaliae">
@@ -117,25 +117,43 @@
         <step id="grieving-beeches">
             <title>Grieving Beeches</title>
             <description>The aged beeches walking the slope are the eldest beech's kin. Stop them, and take a living twig from each, so the woodlot can begin again.</description>
-            <goal>Defeat 4 aged beeches on the slopes south of Cornwall Station, Cornwall.</goal>
+            <goal>Defeat 10 aged beeches on the slopes south of Cornwall Station, Cornwall.</goal>
             <objectives>
-                <kill target="aged beech" match="name" count="4" />
+                <kill target="aged beech" match="name" count="10" />
             </objectives>
             <on-progress>
                 <give-item itemId="tale_alb_08_beech_twig" count="1" />
                 <message>As the beech settles into the earth for good, one green twig still holds a living bud. You cut it free.</message>
             </on-progress>
         </step>
+        <step id="timber-thieves">
+            <title>Timber Thieves</title>
+            <description>With the beeches walking, no Ruthic has dared go near the woodlot, and brigands have come up from their camps over the Dartmoor border to cut it for firewood, with greater boogeys following them in the dark. Drive the boogeys off the slopes below the woodlot, and the brigands back into northern Dartmoor.</description>
+            <goal>Defeat 8 ruthless brigands in northern Dartmoor and 7 greater boogeys south of the woodlot.</goal>
+            <objectives>
+                <kill target="ruthless brigand" match="name" count="8" />
+                <kill target="greater boogey" match="name" count="7" />
+            </objectives>
+        </step>
+        <step id="the-high-slope">
+            <title>The High Slope</title>
+            <description>The creaking of the grieving beeches carried up the hill, and the granite giants and their herdsmen have come down from the high slope over the Dartmoor border to see what walks there, trampling the young trees as they go. Turn them back.</description>
+            <goal>Defeat 10 granite giants and 6 granite giant herdsmen on the high slope of northern Dartmoor.</goal>
+            <objectives>
+                <kill target="granite giant" match="name" count="10" />
+                <kill target="granite giant herdsman" match="name" count="6" />
+            </objectives>
+        </step>
         <step id="plant-the-twigs">
             <title>Planting</title>
-            <description>Set the four living twigs into the stump of the marriage tree beside the woodcutters' cart.</description>
+            <description>Set the ten living twigs into the stump of the marriage tree beside the woodcutters' cart.</description>
             <goal>Plant the twigs at the woodcutters' cart in the Ruthic woodlot, Cornwall.</goal>
             <objectives>
                 <interact-object target="tale-alb-08-woodcutters-cart" />
             </objectives>
             <on-complete>
-                <remove-item itemId="tale_alb_08_beech_twig" count="4" />
-                <message>You press the four twigs into the soft wood at the edges of the stump. Nothing happens. Then the wind drops, and the creaking on the slope stops, and the beeches that are still standing are only trees again.</message>
+                <remove-item itemId="tale_alb_08_beech_twig" count="10" />
+                <message>You press the ten twigs into the soft wood at the edges of the stump. Nothing happens. Then the wind drops, and the creaking on the slope stops, and the beeches that are still standing are only trees again.</message>
             </on-complete>
         </step>
         <step id="tell-thule">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-10"
-       version="2"
+       version="4"
        name="The Last Pour at Wheal Treloar"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Hedra Treloar's tin works on the north moor of Dartmoor was overrun by the stonecrush giants the spring her husband died. Unless the works pours tin once more before midsummer, the Treloar claim passes to the Crown.</summary>
     <story>Jory Treloar streamed tin on the north moor of Dartmoor for thirty years and built a blowing house there with his own hands, a stone furnace where the black tin was smelted into white. The stonecrush giants came down from the west the spring he died, and his men fled. By old stannary law a claim that pours no tin for a year and a day falls to the Crown. Hedra has kept the deed in the vault at Cornwall Station and the last of Jory's black tin in a sack by her bed. She does not want the works for herself. She wants Jory's name on one more ingot.</story>
-    <notes>Local Tales, Albion 10. Cornwall Station (Hedra Treloar, new NPC Director NPC just south of the station; Kalea Eldwig, Vault Keeper, existing), then the Treloar blowing house on the north moor of Dartmoor. Kills: stonecrush excavator (L45-49, north-west Dartmoor), Old Splitstone (summoned NPC Director foe tale-alb-splitstone, L51). Object: tale-alb-10-blowing-house (Forge model, used twice).</notes>
+    <notes>Local Tales, Albion 10. Cornwall Station (Hedra Treloar, new NPC Director NPC just south of the station; Kalea Eldwig, Vault Keeper, existing), then the Treloar blowing house on the north moor of Dartmoor. Kills: stonecrush excavator (L45-49) and stonecrush rockgrinder (L48-52), north-west Dartmoor; granite giant stonecaller (L45-49) and stoneshaper (L48-52) east of the diggings; Old Splitstone (summoned NPC Director foe tale-alb-splitstone, L51). Object: tale-alb-10-blowing-house (Forge model, used twice).</notes>
     <items>
         <item id="tale_alb_10_black_tin"
               name="Sack of Black Tin"
@@ -122,10 +122,20 @@
         </step>
         <step id="the-diggers">
             <title>The Diggers</title>
-            <description>The stonecrush excavators are working in toward the furnace. Drive them back so you can light it.</description>
-            <goal>Defeat 5 stonecrush excavators on the north moor of Dartmoor.</goal>
+            <description>The stonecrush excavators and rockgrinders are working in toward the furnace. Drive them back so you can light it.</description>
+            <goal>Defeat 18 stonecrush excavators and 14 rockgrinders on the north moor of Dartmoor.</goal>
             <objectives>
-                <kill target="stonecrush excavator" match="name" count="5" />
+                <kill target="stonecrush excavator" match="name" count="18" />
+                <kill target="stonecrush rockgrinder" match="name" count="14" />
+            </objectives>
+        </step>
+        <step id="the-granite-giants">
+            <title>The Granite Giants</title>
+            <description>The granite giants on the moor east of the diggings have watched the furnace since the Treloars left. A lit furnace will bring them down on you. Thin them out first.</description>
+            <goal>Defeat 10 stonecallers and 6 stoneshapers of the granite giants, Dartmoor.</goal>
+            <objectives>
+                <kill target="granite giant stonecaller" match="name" count="10" />
+                <kill target="granite giant stoneshaper" match="name" count="6" />
             </objectives>
         </step>
         <step id="light-the-furnace">

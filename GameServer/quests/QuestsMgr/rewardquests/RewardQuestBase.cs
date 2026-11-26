@@ -1963,6 +1963,14 @@ namespace DOL.GS.Quests
 
         public virtual long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel)
         {
+            // ZoneTaskGen tasks priced like Quest Director auto quests (kills + travel, auto cap).
+            QuestMetadata metadata = DBDataQuest?.Metadata;
+            if (metadata != null && metadata.AutoUnits > 0)
+            {
+                return global::Blackthorn.GS.QuestDirector.QuestDirectorRewardCalculator.TaskExperience(
+                    metadata.AutoUnits, metadata.AutoFightUnits, GetRewardForLevel(), playerLevel);
+            }
+
             long baseRewardXp = GetRewardXPForRewardLevel(playerLevel);
             if (!capRewardToPlayerLevel)
             {

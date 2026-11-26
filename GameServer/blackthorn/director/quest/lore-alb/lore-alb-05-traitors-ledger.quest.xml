@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-05"
-       version="6"
+       version="8"
        name="The Pendragon Oath V: The Traitor's Ledger"
        category="Journal"
        storyline="Realm Chronicles"
@@ -13,7 +13,7 @@
        nextQuestId="lore-alb-06">
     <summary>The heirs of the men who swore to Mordred kept a ledger of their oaths, waiting for his cause to rise again. Follow a chain of informants across Cornwall to the mouth of the Catacombs of Cardova, and take the ledger from the grey woman's agent before she can call those oaths in.</summary>
     <story>Mordred, Arthur's son by Morgause, held Camelot as regent while the king fought Lancelot across the sea, and seized the crown with forged news of Arthur's death. At Camlann father and son killed each other and the Round Table died with them. But Mordred's sworn men did not all die. Some fled west into Cornwall, and their oaths, sworn to a usurper, were never released. A ledger of those oaths, the story goes, passed from father to son. Brother Gildas is certain the woman in grey wants it, and Father Petroc, who has ministered to those families all his life, fears he is right.</story>
-    <notes>Chapter 5 of the Albion Realm Chronicle, the turn: the villain is first named here (Morwen of the Unmade Word). Moved from chapter 7 in the first bible draft because Lyonesse mobs are level 30-40 while Cornwall fits level 25. Pursuit: chain of three informants in Cornwall, then the hunt for her agent, Cadwy the Ledger-Keeper (lore-alb-ledger-keeper, spawned at fixed coordinates at the mouth of the Catacombs of Cardova when the step starts). Giver: Father Petroc (lore-alb-petroc, new; priest of the wayside chapel north-west of Cornwall Station). Existing NPCs: Commander Hayward, Brice Yarley, Aserod Ilonus. Hostile: moor boogey (Cornwall).</notes>
+    <notes>Chapter 5 of the Albion Realm Chronicle, the turn: the villain is first named here (Morwen of the Unmade Word). Moved from chapter 7 in the first bible draft because Lyonesse mobs are level 30-40 while Cornwall fits level 25. Pursuit: chain of three informants in Cornwall, then the hunt for her agent, Cadwy the Ledger-Keeper (lore-alb-ledger-keeper, spawned at fixed coordinates at the mouth of the Catacombs of Cardova when the step starts). Giver: Father Petroc (lore-alb-petroc, new; priest of the wayside chapel north-west of Cornwall Station). Existing NPCs: Commander Hayward, Brice Yarley, Aserod Ilonus. Hostiles: moor boogey, giant skeleton (Cornwall).</notes>
     <items>
         <item id="lore_alb_traitors_ledger"
               name="The Traitor's Ledger"
@@ -148,10 +148,11 @@
         </step>
         <step id="down-into-cardova">
             <title>Across the Moor</title>
-            <description>Cadwy's trail crosses the moor south-west of Cornwall Station toward the Catacombs of Cardova. The moor boogeys there have been stirred up by his passing; cut a way through them.</description>
-            <goal>Defeat 4 moor boogeys on the moor of Cornwall.</goal>
+            <description>Cadwy's trail crosses the moor south-west of Cornwall Station toward the Catacombs of Cardova. The moor boogeys there have been stirred up by his passing, and the giant skeletons that walk the moor before Cardova have risen behind him; cut a way through them.</description>
+            <goal>Defeat 14 moor boogeys and 10 giant skeletons on the moor of Cornwall.</goal>
             <objectives>
-                <kill target="moor boogey" match="name" count="4" />
+                <kill target="moor boogey" match="name" count="14" />
+                <kill target="giant skeleton" match="name" count="10" />
             </objectives>
             <on-complete>
                 <message>Lamp oil, fresh, has been spilled along the path south-west. At the mouth of the Catacombs of Cardova, faintly, someone is reading aloud.</message>

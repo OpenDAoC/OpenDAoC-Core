@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-10"
-       version="8"
+       version="10"
        name="The Gnawing at the Root X: Before the Gate of the Gods"
        category="Journal"
        storyline="Realm Chronicles"
@@ -142,12 +142,15 @@
         </step>
         <step id="the-winter-dead">
             <title>The Wolves of the Long Winter</title>
-            <description>Savage winterwolves crowd the high ground in Raumarik, drawn by the cold of Hrimgerd's runes. Cut a way through them.</description>
-            <goal>Kill 5 savage winterwolves on the high ground west of the red daggers, Raumarik.</goal>
+            <description>Savage winterwolves crowd the high ground in Raumarik, drawn by the cold of Hrimgerd's runes, and the fenrir mystics walk among them singing the pack on. Cut a way through them all.</description>
+            <goal>Kill 15 savage winterwolves and 6 fenrir mystics in Raumarik.</goal>
             <objectives>
                 <kill target="savage winterwolf"
                       match="name"
-                      count="5" />
+                      count="15" />
+                <kill target="fenrir mystic"
+                      match="name"
+                      count="6" />
             </objectives>
         </step>
         <step id="three-runes">

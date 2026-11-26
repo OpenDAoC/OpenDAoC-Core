@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-07"
-       version="6"
+       version="10"
        name="The Pendragon Oath VII: The Drowned Court"
        category="Journal"
        storyline="Realm Chronicles"
@@ -13,7 +13,7 @@
        nextQuestId="lore-alb-08">
     <summary>Lyonesse went under the sea in a single night, and its drowned court still keeps its ceremonies. Morwen has gone there to offer the drowned their freedom. Take a courtier's signet, wear it, and walk among the dead long enough to answer their seneschal's questions and learn what she asked of them.</summary>
     <story>Between Cornwall and the western isles there was once a country of a hundred and forty churches and a city called the City of Lions. In one night the sea came over it. One rider escaped, Trevilian on a white horse, and the rest of Lyonesse went down with its bells still ringing. The drowned court keeps its old forms: it receives guests, it questions them, and it remembers every guest who came. Morwen of the Unmade Word was received there before you.</story>
-    <notes>Chapter 7 of the Albion Realm Chronicle (moved from chapter 5 in the first bible draft: Lyonesse mobs are level 30-40). Disguise: take and equip the Drowned Court Signet (equip-item), then answer the seneschal's two questions correctly by whisper. Lyonesse has no friendly NPCs, so the living witnesses are the Yarley family on the Cornish border above it. Existing NPCs: Byron Yarley (giver, fields east of the farm; head of the family, Gildas's correspondent), Patrick Yarley, John Yarley, Addard Yarley. Hostile: danaoin clerk (the drowned folk of Lyonesse).</notes>
+    <notes>Chapter 7 of the Albion Realm Chronicle (moved from chapter 5 in the first bible draft: Lyonesse mobs are level 30-40). Disguise: take and equip the Drowned Court Signet (equip-item), then answer the seneschal's two questions correctly by whisper. Lyonesse has no friendly NPCs, so the living witnesses are the Yarley family on the Cornish border above it. Existing NPCs: Byron Yarley (giver, fields east of the farm; head of the family, Gildas's correspondent), Patrick Yarley, John Yarley, Addard Yarley. Hostiles: danaoin clerk (the drowned folk of Lyonesse), peallaidh (Lyonesse water spirits).</notes>
     <items>
         <item id="lore_alb_drowned_signet"
               name="Drowned Court Signet"
@@ -109,14 +109,15 @@
         </step>
         <step id="a-courtiers-signet">
             <title>A Courtier's Signet</title>
-            <description>The drowned court knows its own by their signets. Take one from the danaoin clerks, the drowned court's clerks, who wander the ruins of north-east Lyonesse.</description>
-            <goal>Defeat 4 danaoin clerks in Lyonesse.</goal>
+            <description>The drowned court knows its own by their signets. Take one from the danaoin clerks, the drowned court's clerks, who wander the ruins of north-east Lyonesse. The peallaidh, the water spirits that haunt the same ruins, rise against anyone who troubles the court; put them down as well.</description>
+            <goal>Defeat 12 danaoin clerks and 8 peallaidh in Lyonesse.</goal>
             <objectives>
-                <kill target="danaoin clerk" match="name" count="4" />
+                <kill target="danaoin clerk" match="name" count="12" />
+                <kill target="peallaidh" match="name" count="8" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_alb_drowned_signet" count="1" />
-                <message>Around the last one's neck hangs a silver chain and a sea-green seal: a lion over waves. A courtier's signet of Lyonesse.</message>
+                <message>Around one clerk's neck hangs a silver chain and a sea-green seal: a lion over waves. A courtier's signet of Lyonesse.</message>
             </on-complete>
         </step>
         <step id="wear-the-signet">

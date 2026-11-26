@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-10"
-       version="2"
+       version="5"
        name="A Pelt for Olgara"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Olgara of Huginfel's grandson Eyvind rode into Raumarik to bring back a frost-bound bear's pelt for her eightieth winter, and has not come back. Find his trail from the Raumarik encampment and bring him home.</summary>
     <story>Olgara has been cold since her husband died, cold in a way no fire in Huginfel fixes, and her grandson Eyvind decided at nineteen that what she needed was the pelt of a frost-bound bear from Raumarik, the warmest fur in Midgard. He told nobody but the merchants at the Raumarik encampment, bought arrows, and rode west into the snow. That was twelve days ago. Olgara has stopped pretending she is not frightened.</story>
-    <notes>Local Tales, Midgard 10 (L48). West Svealand (Huginfel: Olgara; the Raumarik encampment on the zone's western edge: Thir, Gerd) and Raumarik west of it. Kind of play: tracking a living man through high-level country and bringing him home (no escort: he walks back on his own after the rescue). All talk targets are existing NPCs (Thir and Gerd are merchants; interacting also opens their windows). Kill targets: frost bound bear (L47-50, Raumarik only, about 631700, 774800) and Servant of Kelic (L48-52, Raumarik only, about 621500, 745900). Enhorning and undead soldier were avoided: they also spawn in Jamtland and Odin's Gate.</notes>
+    <notes>Local Tales, Midgard 10 (L48). West Svealand (Huginfel: Olgara; the Raumarik encampment on the zone's western edge: Thir, Gerd) and Raumarik west of it. Kind of play: tracking a living man through high-level country and bringing him home (no escort: he walks back on his own after the rescue). All talk targets are existing NPCs (Thir and Gerd are merchants; interacting also opens their windows). Kill targets: frost bound bear (L47-50, 69 spawns, Raumarik only, about 631700, 774800), chillsome wight (L51-52, 55 spawns in Raumarik, 626000-646000, 762000-797000; it also spawns in Jamtland, so the step text names Raumarik's valleys) and Servant of Kelic (L48-52, 8 spawns, Raumarik only, about 621500, 745900). Enhorning and undead soldier were avoided: they also spawn in Jamtland and Odin's Gate.</notes>
     <items>
         <item id="tale_mid_10_bear_pelt"
               name="Frost-Bound Bear Pelt"
@@ -113,12 +113,15 @@
         </step>
         <step id="the-bears">
             <title>Where the Bears Den</title>
-            <description>The frost-bound bears den in the cold valleys of Raumarik, west of the encampment. Follow Eyvind's trail through them.</description>
-            <goal>Kill 5 frost bound bears in the cold valleys of Raumarik.</goal>
+            <description>The frost-bound bears den in the cold valleys of Raumarik, west of the encampment, and chillsome wights walk the same valleys. Follow Eyvind's trail through them.</description>
+            <goal>Kill 18 frost bound bears and 8 chillsome wights in the cold valleys of Raumarik.</goal>
             <objectives>
                 <kill target="frost bound bear"
                       match="name"
-                      count="5" />
+                      count="18" />
+                <kill target="chillsome wight"
+                      match="name"
+                      count="8" />
             </objectives>
             <on-complete>
                 <give-item itemId="tale_mid_10_bear_pelt"
@@ -129,11 +132,11 @@
         <step id="the-servants">
             <title>The High Cold Ground</title>
             <description>Eyvind's trail leads west to the high cold ground where the Servants of Kelic keep watch. Break through to him.</description>
-            <goal>Kill 2 Servants of Kelic on the high cold ground of western Raumarik.</goal>
+            <goal>Kill 4 Servants of Kelic on the high cold ground of western Raumarik.</goal>
             <objectives>
                 <kill target="Servant of Kelic"
                       match="name"
-                      count="2" />
+                      count="4" />
             </objectives>
             <on-complete>
                 <dialogue>In a cleft in the rocks behind the Servants' ground you find Eyvind, thin, frostbitten and furious with himself, with a leg he splinted with his own broken spear-shaft. He has been there nine days, eating snow and arrows' worth of birds, and the Servants have walked past his cleft every night. He sees the pelt in your pack and starts to laugh, and then he cannot stop. You get him on his feet. He swears he can walk to the encampment on his own, and, slowly, he does.</dialogue>

@@ -4,6 +4,7 @@ using DOL.GS;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
+using Blackthorn.GS.QuestDirector;
 using log4net;
 using Newtonsoft.Json;
 using System;
@@ -44,6 +45,9 @@ namespace Blackthorn.GS
         // actually farm. Level alone used to set the count, which asked small camps for more kills
         // than existed and turned the task into a respawn-timer grind. Cap at this many clears.
         private const int MaxKillsPerSpawn = 2;
+
+        // Design rule: no task step asks for more than this many kills of one mob.
+        private const int MaxKillsPerStep = 20;
 
         // Extra stages are drawn from mobs within this many levels of the anchor objective so a
         // chain never spikes past the level band the quest is gated to.
@@ -640,6 +644,7 @@ namespace Blackthorn.GS
             }
 
             ZoneQuestObjective anchor = plan.Anchor;
+            RaiseKillsToMinimumUnits(plan, null, ResolveQuestRealm(zone, anchor.Target), isAreaQuest: true);
 
             /*
             InvisibleQuestStarterNPC areaStarter = CreateInvisibleAreaStarter(objective.Target);
@@ -702,6 +707,9 @@ namespace Blackthorn.GS
                 return false;
             }
 
+            // Before the narrative, so its step text names the final counts.
+            RaiseKillsToMinimumUnits(plan, giver, ResolveQuestRealm(zone, anchor.Target), isAreaQuest: false);
+
             //log.Info($"ZoneTaskGen - TryGenerateNpcQuest building narrative in {zone.Description} - {anchor.Target?.Name}");
             ZoneQuestNarrative narrative = await BuildNarrative(
                 plan: plan,
@@ -748,7 +756,7 @@ namespace Blackthorn.GS
                     }
 
                     int killCount = GetKillCountForTarget(target, isNamed: false, camp.Count());
-                    return new ZoneQuestObjective(target, camp.Key, killCount, isNamed: false);
+                    return new ZoneQuestObjective(target, camp.Key, killCount, isNamed: false, camp.Count());
                 })
                 .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
                 .ToList();
@@ -873,7 +881,7 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                var objective = new ZoneQuestObjective(target, camp.Key, GetKillCountForTarget(target, isNamed: false, camp.Count()), isNamed: false);
+                var objective = new ZoneQuestObjective(target, camp.Key, GetKillCountForTarget(target, isNamed: false, camp.Count()), isNamed: false, camp.Count());
                 if (WithinBand(objective.RecommendedLevel))
                 {
                     camps.Add(objective);
@@ -946,7 +954,7 @@ namespace Blackthorn.GS
             // behind respawns. Cap so the player never has to clear the camp more than
             // MaxKillsPerSpawn times over.
             int populationCap = Math.Max(1, spawnCount) * MaxKillsPerSpawn;
-            return Math.Max(1, Math.Min(killCount, populationCap));
+            return Math.Max(1, Math.Min(Math.Min(killCount, populationCap), MaxKillsPerStep));
         }
 
         /*
@@ -1631,12 +1639,11 @@ namespace Blackthorn.GS
             int targetLevel = anchor.Target.LevelToUse > 0 ? anchor.Target.LevelToUse : anchor.Target.Level;
             int recommendedLevel = Math.Max(1, targetLevel);
 
-            // Rewards scale with the whole chain, not just the anchor stage.
-            double rewardForLevelXp = 0;
+            // Money scales with the whole chain, not just the anchor stage; experience is priced
+            // below like Quest Director auto quests, from the kills and the travel between them.
             long rewardMoney = 0;
             foreach (ZoneQuestObjective objective in stages)
             {
-                rewardForLevelXp += CalculateRewardForLevelXp(objective.KillCount, objective.IsNamed, isAreaQuest);
                 if (!isAreaQuest)
                 {
                     int stageLevel = objective.Target.LevelToUse > 0 ? objective.Target.LevelToUse : objective.Target.Level;
@@ -1661,6 +1668,8 @@ namespace Blackthorn.GS
                 return false;
             }
 
+            QuestDirectorRewardCalculator.TaskPrice price = PriceTaskWork(questGiver, stages, recommendedLevel, questRealm, isAreaQuest);
+
             string startObjectJson = $"{{\"InternalID\": \"{questGiver.InternalID}\"}}";
             QuestMetadata metadata = new QuestMetadata
             {
@@ -1670,6 +1679,8 @@ namespace Blackthorn.GS
                 GiverZone = questGiver.CurrentZone?.Description ?? questZone?.Description ?? zone.Description,
                 MobType = anchor.DisplayName,
                 Tier = recommendedLevel,
+                AutoUnits = Math.Round(price.Units, 2),
+                AutoFightUnits = Math.Round(price.FightUnits, 2),
             };
 
             DateTime createdAt = DateTime.UtcNow;
@@ -1691,7 +1702,8 @@ namespace Blackthorn.GS
                 Realm = (byte)questRealm,
                 RewardMoney = rewardMoney,
                 RewardXP = 0,
-                RewardForLevelXP = rewardForLevelXp,
+                // Mob kills' worth, for anything that still reads it; payouts use Metadata.AutoUnits.
+                RewardForLevelXP = Math.Round(price.Units * QuestDirectorRewardCalculator.ExperiencePerUnit, 2),
                 FinishType = (int)eQuestFinishType.Button,
                 Type = (int)EQuestType.DynamicTimed,
                 RewardQuestType = "task",
@@ -1792,7 +1804,9 @@ namespace Blackthorn.GS
             }
 
             log.Info($"ZoneTaskGen persisted '{dbQuest.Name}' ({stages.Count} stage{(stages.Count == 1 ? "" : "s")}, recLevel {recommendedLevel}) in zone {questZoneId}: " +
-                $"{string.Join(" -> ", stages.Select(s => s.IsNamed ? s.DisplayName : $"{s.KillCount}x {s.DisplayName}"))}");
+                $"{string.Join(" -> ", stages.Select(s => s.IsNamed ? s.DisplayName : $"{s.KillCount}x {s.DisplayName}"))}; " +
+                $"{price.FightUnits:0.##} fighting + {price.TravelUnits:0.##} travel ({price.TravelSeconds / 60:0.#} min){(price.Group ? ", group" : "")} = {price.Units:0.##} units, " +
+                $"{QuestDirectorRewardCalculator.TaskExperience(price.Units, price.FightUnits, recommendedLevel, recommendedLevel):N0} xp at level {recommendedLevel}");
 
             RewardQuestTemplate loadedQuest = GameObject.DataQuestCache
 				.FirstOrDefault(quest => quest != null && quest.ID == dbQuest.ID)
@@ -1860,12 +1874,77 @@ namespace Blackthorn.GS
             };
         }
 
-        private static double CalculateRewardForLevelXp(int killCount, bool isNamed, bool isAreaQuest)
+        /// <summary>
+        /// Moves camp kill counts until the task is worth <see cref="QuestDirectorRewardCalculator.MinUnitsPerLevel"/>
+        /// to <see cref="QuestDirectorRewardCalculator.MaxUnitsPerLevel"/> units per level of its recommended
+        /// level: up one kill at a time to the camp asked for the fewest (never past <see cref="MaxKillsPerSpawn"/>
+        /// clears of a camp or <see cref="MaxKillsPerStep"/> kills in one step), or down one at a time from the
+        /// camp asked for the most (never below 1). Named targets stay one kill. A task whose camps are too
+        /// small to get there keeps the most they allow.
+        /// </summary>
+        private static void RaiseKillsToMinimumUnits(ZoneQuestPlan plan, GameNPC giver, eRealm realm, bool isAreaQuest)
         {
-            double countMultiplier = Math.Max(1.0, killCount);
-            double namedMultiplier = isNamed ? 3 : 1.0;
-            double areaMultiplier = isAreaQuest ? 2: 3;
-            return countMultiplier * namedMultiplier * areaMultiplier;
+            if (plan?.Anchor?.Target == null || plan.StageCount == 0) return;
+            int level = plan.Anchor.RecommendedLevel;
+            double needed = QuestDirectorRewardCalculator.MinUnitsPerLevel * Math.Clamp(level, 1, 50);
+            double most = QuestDirectorRewardCalculator.MaxUnitsPerLevel * Math.Clamp(level, 1, 50);
+            QuestDirectorRewardCalculator.TaskPrice price = PriceTaskWork(giver, plan.Stages, level, realm, isAreaQuest);
+            double units = price.Units;
+            double multiplier = price.Group ? QuestDirectorRewardCalculator.GroupMultiplier : 1;
+            List<ZoneQuestObjective> camps = plan.Stages.Where(stage => !stage.IsNamed && stage.Target != null).ToList();
+            while (units < needed)
+            {
+                ZoneQuestObjective next = camps
+                    .Where(camp => camp.KillCount < Math.Min(camp.SpawnCount * MaxKillsPerSpawn, MaxKillsPerStep))
+                    .OrderBy(camp => camp.KillCount)
+                    .FirstOrDefault();
+                if (next == null) break;
+                next.KillCount++;
+                units += KillUnits(next.Target, level) * multiplier;
+            }
+            while (units > most)
+            {
+                ZoneQuestObjective next = camps
+                    .Where(camp => camp.KillCount > 1)
+                    .OrderByDescending(camp => camp.KillCount)
+                    .FirstOrDefault();
+                if (next == null) break;
+                next.KillCount--;
+                units -= KillUnits(next.Target, level) * multiplier;
+            }
+        }
+
+        private static double KillUnits(GameNPC target, int level)
+        {
+            int targetLevel = target.LevelToUse > 0 ? target.LevelToUse : target.Level;
+            return QuestDirectorRewardCalculator.LevelFactor(targetLevel, level);
+        }
+
+        /// <summary>
+        /// The task's work as Quest Director auto quests count it: each stage's kills against the
+        /// task's level, and the /travel time from the giver to the first camp and between camps
+        /// (area tasks start at their first camp; tasks finish anywhere, so no walk back).
+        /// </summary>
+        private static QuestDirectorRewardCalculator.TaskPrice PriceTaskWork(GameNPC giver, List<ZoneQuestObjective> stages,
+            int level, eRealm realm, bool isAreaQuest)
+        {
+            static QuestDirectorRewardCalculator.Target ToTarget(GameNPC npc, bool named) => new(npc.Name,
+                npc.LevelToUse > 0 ? npc.LevelToUse : npc.Level, named, 1, npc.CurrentRegionID, npc.X, npc.Y,
+                Array.Empty<(string, int)>(), (int) npc.Realm);
+
+            List<(QuestDirectorRewardCalculator.Target, int)> priced = stages
+                .Select(stage => (ToTarget(stage.Target, stage.IsNamed), stage.KillCount))
+                .ToList();
+            try
+            {
+                return QuestDirectorRewardCalculator.PriceTask(level, isAreaQuest ? null : ToTarget(giver, false), priced, (int) realm);
+            }
+            catch (Exception ex)
+            {
+                // Travel planning reads the world; never lose a task over it. Price kills only.
+                log.Warn($"ZoneTaskGen could not plan task travel: {ex.Message}");
+                return QuestDirectorRewardCalculator.PriceTask(level, null, priced, (int) realm, (_, _, _) => 0);
+            }
         }
 
         private static long CalculateRewardMoney(int targetLevel, int killCount, bool isNamed)
@@ -1953,20 +2032,23 @@ namespace Blackthorn.GS
 
         private sealed class ZoneQuestObjective
         {
-            public ZoneQuestObjective(GameNPC target, string displayName, int killCount, bool isNamed)
+            public ZoneQuestObjective(GameNPC target, string displayName, int killCount, bool isNamed, int spawnCount = 1)
             {
                 Target = target;
                 DisplayName = displayName;
                 KillCount = Math.Max(1, killCount);
                 IsNamed = isNamed;
+                SpawnCount = Math.Max(1, spawnCount);
                 int targetLevel = target?.LevelToUse > 0 ? target.LevelToUse : target?.Level ?? 1;
                 RecommendedLevel = Math.Max(1, targetLevel);
             }
 
             public GameNPC Target { get; }
             public string DisplayName { get; }
-            public int KillCount { get; }
+            public int KillCount { get; set; }
             public bool IsNamed { get; }
+            /// <summary>Spawns in the camp: kill counts never ask for more than <see cref="MaxKillsPerSpawn"/> clears of it.</summary>
+            public int SpawnCount { get; }
             public int RecommendedLevel { get; }
         }
 

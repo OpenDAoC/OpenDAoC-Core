@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-05"
-       version="2"
+       version="4"
        name="Keening at Swanton"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Every night the howling maidens keen on the slopes east of Swanton Keep, and every night young Timmo stands on the wall listening for one voice among them.</summary>
     <story>Elinor was a cook's daughter at Swanton Keep, promised to Timmo at the spring fair. She died of a winter fever before the wedding and was buried under a cairn on the hillside east of the keep, wearing the ring he gave her. Since then the howling maidens have gathered on that slope. Timmo has stopped sleeping. Brother Daniel thinks the dead cannot rest while the living hold on so hard, and that the maidens come where grief is loudest.</story>
-    <notes>Local Tales, Albion 5. Swanton Keep, Black Mtns. North. Existing NPCs: Timmo (giver), Brother Daniel (Friar Trainer). Kills: howling maiden (L24-26, slopes east of Swanton Keep). Object: tale-alb-05-elinors-cairn. Play: timed vigil (timer + kills) at the cairn.</notes>
+    <notes>Local Tales, Albion 5. Swanton Keep, Black Mtns. North. Existing NPCs: Timmo (giver), Brother Daniel (Friar Trainer). Kills: howling maiden (L24-26, slopes east of Swanton Keep), wicked cythraul (L26-27, just below Elinor's cairn). Object: tale-alb-05-elinors-cairn. Play: timed vigil (timer + kills) at the cairn.</notes>
     <items>
         <item id="tale_alb_05_betrothal_ring"
               name="Elinor's Betrothal Ring"
@@ -105,10 +105,11 @@
         </step>
         <step id="thin-the-maidens">
             <title>The East Slope</title>
-            <description>Howling maidens crowd the slope east of Swanton Keep. Thin them out so you can reach Elinor's cairn.</description>
-            <goal>Defeat 4 howling maidens on the slope east of Swanton Keep, Black Mtns. North.</goal>
+            <description>Howling maidens crowd the slope east of Swanton Keep, and the keening has drawn worse: wicked cythraul prowl just below Elinor's cairn, feeding on the grief there. Thin them all out so you can reach her.</description>
+            <goal>Defeat 12 howling maidens and 11 wicked cythraul east of Swanton Keep, Black Mtns. North.</goal>
             <objectives>
-                <kill target="howling maiden" match="name" count="4" />
+                <kill target="howling maiden" match="name" count="12" />
+                <kill target="wicked cythraul" match="name" count="11" />
             </objectives>
         </step>
         <step id="at-the-cairn">

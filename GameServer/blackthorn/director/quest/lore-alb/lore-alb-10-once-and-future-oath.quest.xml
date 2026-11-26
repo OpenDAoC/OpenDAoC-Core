@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-10"
-       version="7"
+       version="9"
        name="The Pendragon Oath X: The Once and Future Oath"
        category="Journal"
        storyline="Realm Chronicles"
@@ -12,7 +12,7 @@
        repeatLimit="1">
     <summary>Morwen of the Unmade Word has gone to the Giants' Dance on Salisbury Plain to unsay the Pendragon Oath itself. Stop her at the stones with Golestandt's testimony, then carry the oath to Camelot and swear it again before the lords of the realm.</summary>
     <story>Merlin raised the Giants' Dance on Salisbury Plain, carrying the stones out of Ireland by his art as a memorial to the Britons slain by Hengist's treachery, and there Aurelius and Uther Pendragon were laid. Kings were made there before ever Camelot had a stone. Morwen of the Unmade Word has gathered her witnesses and gone to the Dance to speak the Pendragon Oath backward over the bones of Uther, so that the land may choose again. Brother Gildas has a chronicle of everything she has unsaid, and has sent his fair copy of the oath to Sister Wenna of Amesbury, whose house has kept vigil by the stones since Queen Guinevere took the veil there. You have a dragon's scale that no lie can be spoken over, and a sword.</story>
-    <notes>Chapter 10 (finale) of the Albion Realm Chronicle. Confront Morwen at the stones (lore-alb-morwen spawned at fixed coordinates when the scale is used), then re-swear the Pendragon Oath clause by clause before three lords of Camelot City. Reward: choice of four keepsake cloaks, Grail/Sword/Lance/Table (model 3800, Albion Realm Cloak). Giver: Sister Wenna of Amesbury (lore-alb-wenna, new; keeps vigil west of the stones and carries Gildas's fair copy of the oath). Existing NPCs: Ron (Salisbury Plains), Sir Kenley, Sir Amren, Lord Christopher (City of Camelot). Hostiles: pendragon ardent x2 and the Shade of Uther Pendragon (Stonehenge Barrows, beneath the stones). All four share Con 30 + 4% spirit and heat; the second stat is Acuity, Strength, Dexterity or Quickness so every class has one.</notes>
+    <notes>Chapter 10 (finale) of the Albion Realm Chronicle. Confront Morwen at the stones (lore-alb-morwen spawned at fixed coordinates when the scale is used), then re-swear the Pendragon Oath clause by clause before three lords of Camelot City. Reward: choice of four keepsake cloaks, Grail/Sword/Lance/Table (model 3800, Albion Realm Cloak). Giver: Sister Wenna of Amesbury (lore-alb-wenna, new; keeps vigil west of the stones and carries Gildas's fair copy of the oath). Existing NPCs: Ron (Salisbury Plains), Sir Kenley, Sir Amren, Lord Christopher (City of Camelot). Hostiles: Celtic lich x10 and Celtic sepulchre warrior x12 (the-sepulchre-wakes), pendragon ardent x2, spiritual advisor x10, stone sentinel x6 and the Shade of Uther Pendragon (Stonehenge Barrows, region 20, beneath the stones). All four share Con 30 + 4% spirit and heat; the second stat is Acuity, Strength, Dexterity or Quickness so every class has one.</notes>
     <items>
         <item id="lore_alb_pendragon_oath_scroll"
               name="The Pendragon Oath"
@@ -110,12 +110,26 @@
                              prompt="Ron sees where you are going. Ask about the [Giants' Dance]." />
             </objectives>
         </step>
+        <step id="the-sepulchre-wakes">
+            <title>The Sepulchre Wakes</title>
+            <description>Morwen's reading has not only woken Uther. Deep in the Stonehenge Barrows, beneath the Giants' Dance, the Celtic liches and the warriors of the old sepulchre have risen at her call to stand guard over the oldest crowning-place of the Britons. Go down and break that guard before you seek the Pendragon's own tomb.</description>
+            <goal>Defeat 10 Celtic liches and 12 Celtic sepulchre warriors in the Stonehenge Barrows.</goal>
+            <objectives>
+                <kill target="Celtic lich" match="name" count="10" />
+                <kill target="Celtic sepulchre warrior" match="name" count="12" />
+            </objectives>
+            <on-complete>
+                <message>The sepulchre falls quiet. From further along the barrows, where the Pendragon was laid, the humming of the ground grows louder.</message>
+            </on-complete>
+        </step>
         <step id="the-ring-of-guards">
             <title>Uther's Barrow</title>
-            <description>Beneath the Giants' Dance lie the Stonehenge Barrows, where Uther Pendragon was laid. Morwen has woken his shade to be her last witness, with the pendragon ardents of his tomb as its guard. Go down into the barrows and lay them to rest before she can make the first Pendragon testify against his own son.</description>
-            <goal>Defeat 2 pendragon ardents and the Shade of Uther Pendragon in the Stonehenge Barrows.</goal>
+            <description>Beneath the Giants' Dance lie the Stonehenge Barrows, where Uther Pendragon was laid. Morwen has woken his shade to be her last witness, with the pendragon ardents, the spiritual advisors and the stone sentinels of his tomb as its guard. Go down into the barrows and lay them to rest before she can make the first Pendragon testify against his own son.</description>
+            <goal>Defeat Uther's guard (2 ardents, 10 advisors, 6 sentinels) and the Shade of Uther Pendragon.</goal>
             <objectives>
                 <kill target="pendragon ardent" match="name" count="2" />
+                <kill target="spiritual advisor" match="name" count="10" />
+                <kill target="stone sentinel" match="name" count="6" />
                 <kill target="Shade of Uther Pendragon" match="name" />
             </objectives>
             <on-complete>

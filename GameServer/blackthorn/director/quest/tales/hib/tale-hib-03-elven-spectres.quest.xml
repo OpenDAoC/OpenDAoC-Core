@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-03"
-       version="2"
+       version="4"
        name="Arrowheads for the Encampment"
        category="Journal"
        storyline="Local Tales"

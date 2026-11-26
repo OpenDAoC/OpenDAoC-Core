@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-05"
-       version="2"
+       version="5"
        name="Drakes Over Caille"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Olane keeps goats on the slopes above Caille in the Valley of Bri Leith. This year the faerie drakes have come down off the high ground and a young pair has nested almost at the edge of the village. She has lost six kids. She does not want the drakes wiped out; she wants them back where they belong.</summary>
     <story>Caille sits low in the valley and the faerie drakes have always kept to the heights north-east of it, where the old bull drake Tric holds the best ledges and drives the young ones off. This spring Tric drove them further than usual, and a young pair has built a nest below the slope, a short walk from Olane's pens. Empar, who knows the hill paths, says that if the eggs went back up the mountain the parents would follow them.</story>
-    <notes>Local Tales, Hibernia 5 (L23). Caille, Valley of Bri Leith. Kills: faerie drake (L20-22) on the slopes north-east of Caille, Tric (L25 named drake, same model) further up. Existing NPCs: Olane (giver), Empar (both Caille). Object: tale-hib-05-drake-nest ~4.5k north-east of the village. Drakes con blue-to-yellow at 23; Tric is the orange anchor.</notes>
+    <notes>Local Tales, Hibernia 5 (L23). Caille, Valley of Bri Leith. Kills: faerie drake (L20-22) on the slopes north-east of Caille, empyrean keeper (L23-25, 30+ spawns 6-9k from Tric), Tric (L25 named drake, same model) further up. Existing NPCs: Olane (giver), Empar (both Caille). Object: tale-hib-05-drake-nest ~4.5k north-east of the village. Drakes con blue-to-yellow at 23; Tric is the orange anchor.</notes>
     <items>
         <item id="tale_hib_05_drake_egg"
               name="Faerie Drake Egg"
@@ -75,15 +75,28 @@
     <steps>
         <step id="thin-the-drakes">
             <title>Green Shapes on the Slope</title>
-            <description>Climb the slopes north-east of Caille and drive off five of the faerie drakes that have been raiding Olane's pens.</description>
-            <goal>Defeat 5 faerie drakes on the slopes north-east of Caille, Valley of Bri Leith.</goal>
+            <description>Climb the slopes north-east of Caille and drive off ten of the faerie drakes that have been raiding Olane's pens.</description>
+            <goal>Defeat 10 faerie drakes on the slopes north-east of Caille, Valley of Bri Leith.</goal>
             <objectives>
                 <kill target="faerie drake"
                       match="name"
-                      count="5" />
+                      count="10" />
             </objectives>
             <on-complete>
                 <message>Higher up the slope a much larger drake watches you from a ledge, unhurried. That will be Tric, the old bull who drove the young ones down.</message>
+            </on-complete>
+        </step>
+        <step id="the-keepers">
+            <title>Keepers of the Heights</title>
+            <description>The empyrean keepers who walk the heights beyond the drake ledges have been stirred up by all the shrieking, and they have come down to the ledges where Tric waits. Defeat nine of them.</description>
+            <goal>Defeat 9 empyrean keepers on the heights north-east of Caille, Valley of Bri Leith.</goal>
+            <objectives>
+                <kill target="empyrean keeper"
+                      match="name"
+                      count="9" />
+            </objectives>
+            <on-complete>
+                <message>The way up to the high ledges is clear. Tric has not moved. He is still watching you.</message>
             </on-complete>
         </step>
         <step id="tric">

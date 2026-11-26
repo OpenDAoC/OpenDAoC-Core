@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-06"
-       version="2"
+       version="5"
        name="The Patrol in Tepok's Mine"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Commander Jusen sent a sergeant and three men into Tepok's Mine to count the goblins. One came back. The other three are owed their names on the outpost wall, and their families are owed the truth.</summary>
     <story>The outpost on the north road of the Black Mountains watches the mouth of Tepok's Mine, where the goblins and their beastmasters have dug in deeper every year. Commander Jusen ordered Sergeant Morcant and three men inside to count them. Only one guard walked out, and he has not been able to say much since. Jusen will not carve a man's name on the outpost wall without proof he is dead, and he will not leave three families waiting.</story>
-    <notes>Local Tales, Albion 6. Commander Jusen's outpost at the mouth of Tepok's Mine (Black Mtns. South, north road), then Tepok's Mine (region 24). Existing NPCs: Commander Jusen (giver), Veteran Guard 8e9ef2a4-3359-44db-a35c-f556559742bb. Kills: cave lion (L28-30), apprentice beastmaster (L31), both only in Tepok's Mine. Play: dungeon delve, collect drops, use-item, deliver.</notes>
+    <notes>Local Tales, Albion 6. Commander Jusen's outpost at the mouth of Tepok's Mine (Black Mtns. South, north road), then Tepok's Mine (region 24). Existing NPCs: Commander Jusen (giver), Veteran Guard 8e9ef2a4-3359-44db-a35c-f556559742bb. Kills: cave lion (L28-30), cave bear (L30), goblin apprentice (L24-27, 4 spawns) and angler (L28, 5 spawns), both mine-only (plain "goblin" also matches L8-10 goblins outside), apprentice beastmaster (L31), all in Tepok's Mine. Play: dungeon delve, collect drops, use-item, deliver.</notes>
     <items>
         <item id="tale_alb_06_patrol_badge"
               name="Outpost Patrol Badge"
@@ -103,10 +103,20 @@
         </step>
         <step id="the-lion-galleries">
             <title>The Lion Galleries</title>
-            <description>The cave lions of Tepok's Mine fill the first galleries, between the mouth and the beastmasters' pens. Fight through them.</description>
-            <goal>Defeat 4 cave lions in the galleries of Tepok's Mine.</goal>
+            <description>The cave lions of Tepok's Mine fill the first galleries, between the mouth and the beastmasters' pens, and the goblins keep cave bears chained among them. Fight through them.</description>
+            <goal>Defeat 8 cave lions and 8 cave bears in the galleries of Tepok's Mine.</goal>
             <objectives>
-                <kill target="cave lion" match="name" count="4" />
+                <kill target="cave lion" match="name" count="8" />
+                <kill target="cave bear" match="name" count="8" />
+            </objectives>
+        </step>
+        <step id="the-warrens">
+            <title>The Goblin Warrens</title>
+            <description>Beyond the galleries the goblin apprentices have dug in deep, and the anglers lurk in the flooded shafts beside them. The patrol came this way. Clear a road through to the pens.</description>
+            <goal>Defeat 4 goblin apprentices and 5 anglers in the warrens of Tepok's Mine.</goal>
+            <objectives>
+                <kill target="goblin apprentice" match="name" count="4" />
+                <kill target="angler" match="name" count="5" />
             </objectives>
         </step>
         <step id="the-beastmasters">

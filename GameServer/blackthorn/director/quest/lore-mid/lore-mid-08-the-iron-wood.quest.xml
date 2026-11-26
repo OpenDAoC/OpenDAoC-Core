@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-08"
-       version="8"
+       version="10"
        name="The Gnawing at the Root VIII: The Iron Wood"
        category="Journal"
        storyline="Realm Chronicles"
@@ -156,21 +156,21 @@
         <step id="the-trackers">
             <title>The Giants on the Path</title>
             <description>Clay jotuns, giant-kin of Hrimgerd's mother's blood, guard the road into the Iron Wood at their camp deep in Vanern Swamp, north-west of the encampment. Cut through them.</description>
-            <goal>Kill 5 clay jotuns at their camp north-west of the Vanern Swamp Encampment.</goal>
+            <goal>Kill 10 clay jotuns at their camp north-west of the Vanern Swamp Encampment.</goal>
             <objectives>
                 <kill target="clay jotun"
                       match="name"
-                      count="5" />
+                      count="10" />
             </objectives>
         </step>
         <step id="the-prophets">
             <title>Those Who Have Walked in Iron</title>
             <description>The dark seithkona initiates have sat at the old one's feet in the Iron Wood. They gather just north of the Vanern Swamp Encampment. Kill them and take one of their iron-leaf talismans.</description>
-            <goal>Kill 3 dark seithkona initiates just north of the Vanern Swamp Encampment.</goal>
+            <goal>Kill 7 dark seithkona initiates just north of the Vanern Swamp Encampment.</goal>
             <objectives>
                 <kill target="dark seithkona initiate"
                       match="name"
-                      count="3" />
+                      count="7" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_mid_iron_talisman"

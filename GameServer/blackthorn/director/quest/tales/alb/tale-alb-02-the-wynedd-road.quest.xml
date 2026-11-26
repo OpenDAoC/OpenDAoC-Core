@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-02"
-       version="2"
+       version="4"
        name="The Wynedd Road"
        category="Journal"
        storyline="Local Tales"

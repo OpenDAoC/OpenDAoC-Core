@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-06"
-       version="6"
+       version="9"
        name="The Four Treasures VI: Night of the Siabra"
        category="Journal"
        storyline="Realm Chronicles"
@@ -105,7 +105,7 @@
                     </on-interact>
                     <on-whisper phrase="Siabra raids">
                         <actions>
-                            <say-to-player target="event-player">I lost two riders and four horses on that road this autumn. They come in the hour after dusk, never before. Seekers first, to scout, then the blades. They do not shout and they do not run; they walk, and they fight like it costs them nothing. Their glamour will make a stone look like a man and a man look like a stone. Watch for the seekers in the north of the Bog this week. There are more than there should be. Kill the scouts before nightfall and the blades come in blind. And get rowan from Blyanche. Iron cuts them, but rowan stops their tricks.</say-to-player>
+                            <say-to-player target="event-player">I lost two riders and four horses on that road this autumn. They come in the hour after dusk, never before. Seekers first, to scout, then the blades. They do not shout and they do not run; they walk, and they fight like it costs them nothing. Their glamour will make a stone look like a man and a man look like a stone. Watch for the seekers in the north of the Bog this week. There are more than there should be, and they walk in under the fog wraiths, so thin the fog while you are at it. Kill the scouts before nightfall and the blades come in blind. And get rowan from Blyanche. Iron cuts them, but rowan stops their tricks.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -137,15 +137,31 @@
         </step>
         <step id="blind-the-scouts">
             <title>Blind the Scouts</title>
-            <description>Siabra seekers are scouting the north of the Bog of Cullen, east of the Abandoned Tent. Defeat three of them before dusk.</description>
-            <goal>Defeat 3 siabra seekers in the northern Bog of Cullen.</goal>
+            <description>Siabra seekers are scouting the north of the Bog of Cullen, east of the Abandoned Tent, hidden in the fog the wraiths drag over the water. Defeat four siabra seekers and seven fog wraiths before dusk.</description>
+            <goal>Defeat 4 siabra seekers and 7 fog wraiths in the northern Bog of Cullen.</goal>
             <objectives>
                 <kill target="siabra seeker"
                       match="name"
-                      count="3" />
+                      count="4" />
+                <kill target="fog wraith"
+                      match="name"
+                      count="7" />
             </objectives>
             <on-complete>
-                <message>The third seeker dies with a silver whistle at his lips that he never got to blow. Dusk is coming. Return to the ring.</message>
+                <message>The last seeker dies with a silver whistle at his lips that he never got to blow. On his belt hangs a pouch of tiny flint arrowheads: elf-shot. Whoever those found is not in their right mind any more.</message>
+            </on-complete>
+        </step>
+        <step id="the-elfshot">
+            <title>The Elf-Shot</title>
+            <description>The seekers have been shooting the bog folk with elf-shot, and the maddened wander the edge of the Sheeroe Hills just north of the Abandoned Tent. The Siabra mean to drive them against the rowan line tonight. Defeat eight elfshot madmen before dusk.</description>
+            <goal>Defeat 8 elfshot madmen in the Sheeroe Hills, north of the Abandoned Tent.</goal>
+            <objectives>
+                <kill target="elfshot madman"
+                      match="name"
+                      count="8" />
+            </objectives>
+            <on-complete>
+                <message>The last of the elf-shot falls still in the reeds. Whatever comes tonight will have to come on its own feet. Dusk is coming. Return to the ring.</message>
             </on-complete>
         </step>
         <step id="drive-the-stakes">

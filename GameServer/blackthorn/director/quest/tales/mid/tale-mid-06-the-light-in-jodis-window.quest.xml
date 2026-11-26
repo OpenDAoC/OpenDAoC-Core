@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-06"
-       version="2"
+       version="5"
        name="The Light in Jodis's Window"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>For eight winters Jodis Rindasdottir has kept a light burning for her husband Ulfgeir, who rode into eastern Skona Ravine and never came back. Follow his trail to its end, so she knows.</summary>
     <story>Ulfgeir was a hunter, and a good one. Eight winters ago he borrowed a horse at the West Skona stable, rode east along the high ground after a wolverine that had been taking the shieling's goats, and was never seen again. The horse came back. Jodis lives alone above the ravine now, east of the Varulvhamn road, and every night she sets a lamp where a rider on the high ground would see it. She does not expect him. She would simply like to know.</story>
-    <notes>Local Tales, Midgard 6 (L28). Skona Ravine: Jodis Rindasdottir's place east of the Varulvhamn road (722200, 937200), the West Skona stable (Felisha), and the wolverine and brush cat ground east of Jodis. Kind of play: tracking a cold trail to its end. Jodis and Felisha are existing NPCs (Felisha is a stable master; interacting also opens her window). Kill targets: young wolverine (L28-29, Skona Ravine only, about 730000, 927000) and Furf (L29 named brush cat, 735300, 934800). The tale gives Jodis a husband; it does not touch her sisters from the mystic epic.</notes>
+    <notes>Local Tales, Midgard 6 (L28). Skona Ravine: Jodis Rindasdottir's place east of the Varulvhamn road (722200, 937200), the West Skona stable (Felisha), and the wolverine and brush cat ground east of Jodis. Kind of play: tracking a cold trail to its end. Jodis and Felisha are existing NPCs (Felisha is a stable master; interacting also opens her window). Kill targets: young wolverine (L28-29, 34 spawns, Skona Ravine only, about 730000, 927000), callow wolverine (L30-31, 28 spawns, 720000-729000, 919000-943000) and Furf (L29 named brush cat, 735300, 934800). The tale gives Jodis a husband; it does not touch her sisters from the mystic epic.</notes>
     <items>
         <item id="tale_mid_06_drinking_horn"
               name="Ulfgeir's Drinking Horn"
@@ -113,12 +113,15 @@
         </step>
         <step id="the-dens">
             <title>Where the Wolverines Den</title>
-            <description>The young wolverines den on the high ground north-east of Jodis's place in Skona Ravine. Ulfgeir's horse ran from there. Search their ground.</description>
-            <goal>Kill 5 young wolverines on the high ground north-east of Jodis's place, Skona Ravine.</goal>
+            <description>The young wolverines den on the high ground north-east of Jodis's place in Skona Ravine, and the callow ones roam the slopes round it. Ulfgeir's horse ran from there. Search their ground.</description>
+            <goal>Kill 20 young and 10 callow wolverines on the high ground by Jodis's place.</goal>
             <objectives>
                 <kill target="young wolverine"
                       match="name"
-                      count="5" />
+                      count="20" />
+                <kill target="callow wolverine"
+                      match="name"
+                      count="10" />
             </objectives>
             <on-complete>
                 <message>In the dens there is nothing of a man; only old bones of goats. But on a rock above them, cut deep with a knife, is a hunter's mark: an arrow pointing east, toward the rocks where the brush cats lie up. Ulfgeir came through here alive, and went on.</message>

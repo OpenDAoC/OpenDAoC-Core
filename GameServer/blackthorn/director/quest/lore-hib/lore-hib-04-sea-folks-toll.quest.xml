@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-04"
-       version="7"
+       version="9"
        name="The Four Treasures IV: The Sea-Folk's Toll"
        category="Journal"
        storyline="Realm Chronicles"
@@ -174,7 +174,7 @@
                 <npc npcId="lore-hib-koalinth-tollspeaker">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Land-walker. You smell of the Lir-shrine and of silver. You come for the burning thing. Hear the toll. The sea gave it; the sea is owed. Give me the branch from the Isle of Apples, and the burning thing is yours, and the koalinth will say your name kindly. Or take it from the Castellan who guards it, deep in the caves where the pelagian crabs breed, and the sea will remember your name another way. Choose.</say-to-player>
+                            <say-to-player target="event-player">Land-walker. You smell of the Lir-shrine and of silver. You come for the burning thing. Hear the toll. The sea gave it; the sea is owed. Give me the branch from the Isle of Apples, and the burning thing is yours, and the koalinth will say your name kindly. Or take it from the Castellan who guards it, deep in the caves where the pelagian crabs breed, and the sea will remember your name another way. But no toll is spoken in a fouled house. Since the burning thing came up, the cave toads have crawled out of the deep pools into our warrens, and the poisonous ones spit at our young. Kill four cave toads and two poisonous cave toads in the pools east of here, and then you may choose.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -182,6 +182,22 @@
             <objectives>
                 <interact-npc npcId="lore-hib-koalinth-tollspeaker" />
             </objectives>
+        </step>
+        <step id="the-fouled-pools">
+            <title>A Fouled House</title>
+            <description>The Toll-Speaker will name no toll while the cave toads foul the koalinth warrens. Go east into the toad pools of the Koalinth Caverns and defeat four cave toads and two poisonous cave toads.</description>
+            <goal>Defeat 4 cave toads and 2 poisonous cave toads in the Koalinth Caverns.</goal>
+            <objectives>
+                <kill target="cave toad"
+                      match="name"
+                      count="4" />
+                <kill target="poisonous cave toad"
+                      match="name"
+                      count="2" />
+            </objectives>
+            <on-complete>
+                <message>The pools go still. Somewhere behind you, the Toll-Speaker clicks its tongue twice, which among the koalinth passes for thanks.</message>
+            </on-complete>
         </step>
         <step id="pay-or-fight"
               requiredObjectives="1">

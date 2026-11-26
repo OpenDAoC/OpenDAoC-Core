@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-09"
-       version="2"
+       version="5"
        name="Ketil's Pyre"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Old Bergthora will not leave the ruins of her husband's steading west of the Vanern Swamp encampment until Ketil has had his pyre. The enthralled dead walk there. Clear them, then hold the ground while the pyre burns.</summary>
     <story>Ketil's steading stood on the high ground west of the Vanern Swamp encampment until the year the dead came up out of the swamp. Something out west enthralls the drowned and walks them up onto dry land, and Ketil's steading was the first place they came. Ketil died in his doorway. His wife Bergthora has lived in the ruin ever since, alone, because nobody has given him a pyre, and a man without a pyre does not go anywhere. Ugal at the encampment has tried to bring her in three times.</story>
-    <notes>Local Tales, Midgard 9 (L43). Vanern Swamp: the encampment (Ugal) and the high ground west of it (new NPC Bergthora at 673800, 931200, z from the nearby forest viper rows at 2993-3084; navcheck before merge). Kind of play: clear the ground, then a timed hold. Kill target: enthralled zombie (L43-44, Vanern Swamp only, about 669000, 931000; Aimiliona L55 stands among them and is not a target). The hold spawns six tale-mid-09-drowned-thrall (L42) in pairs and the tale-mid-09-reeve (L45) last, all within 600 units of Bergthora; the step needs the 3 minute timer and the reeve's death.</notes>
+    <notes>Local Tales, Midgard 9 (L43). Vanern Swamp: the encampment (Ugal) and the high ground west of it (new NPC Bergthora at 673800, 931200, z from the nearby forest viper rows at 2993-3084; navcheck before merge). Kind of play: clear the ground, then a timed hold. Kill target: enthralled zombie (L43-44, 14 spawns, Vanern Swamp only, about 669000, 931000; Aimiliona L55 stands among them and is not a target). Extra fights: hagbui spiritmaster (L43, 18 spawns) + hagbui runemaster (L42, 21 spawns) in the barrows north-west (Hagbui Settlement), 630000-654000, 875000-914000, about 45000 from Bergthora. The hold spawns six tale-mid-09-drowned-thrall (L42) in pairs and the tale-mid-09-reeve (L45) last, all within 600 units of Bergthora; the step needs the 3 minute timer and the reeve's death.</notes>
     <giver-replies>
         <too-low>The ground west of here is no place for you yet. Come back at level {level}.</too-low>
         <completed>Bergthora sleeps by our fire now. She snores. I have never been so glad to hear anybody snore.</completed>
@@ -106,15 +106,28 @@
         <step id="the-enthralled">
             <title>The Walking Drowned</title>
             <description>Enthralled zombies walk the high ground west of Ketil's steading in Vanern Swamp. Thin them out so Bergthora can build the pyre. Keep away from whatever leads them.</description>
-            <goal>Kill 6 enthralled zombies west of Ketil's steading, Vanern Swamp.</goal>
+            <goal>Kill 10 enthralled zombies west of Ketil's steading, Vanern Swamp.</goal>
             <objectives>
                 <kill target="enthralled zombie"
                       match="name"
-                      count="6" />
+                      count="10" />
             </objectives>
             <on-complete>
-                <message>The high ground to the west is quiet for now. Behind you, in the ruin, you hear Bergthora dragging wood.</message>
+                <message>The high ground to the west is quiet for now. Behind you, in the ruin, you hear Bergthora dragging wood. When you get back, she is looking north-west, toward the old barrows far off past the clay jotuns' camp, and she does not like what she sees there.</message>
             </on-complete>
+        </step>
+        <step id="the-barrows">
+            <title>The Barrow Dead</title>
+            <description>Bergthora says a pyre wakes more than the drowned: the hagbui in the old barrows far to the north-west, past the clay jotuns' camp, walk toward any fire however far off it burns. Go out to the barrows and put them down before she lights it.</description>
+            <goal>Kill 8 hagbui spiritmasters and 10 hagbui runemasters in the barrows, Vanern Swamp.</goal>
+            <objectives>
+                <kill target="hagbui spiritmaster"
+                      match="name"
+                      count="8" />
+                <kill target="hagbui runemaster"
+                      match="name"
+                      count="10" />
+            </objectives>
         </step>
         <step id="ready">
             <title>The Wood Is Stacked</title>
