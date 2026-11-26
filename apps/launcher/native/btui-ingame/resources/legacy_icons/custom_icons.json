@@ -2,17 +2,20 @@
   {
     "spellId": 895,
     "name": "Tracker Enhancement",
-    "icon": 895
+    "icon": 895,
+    "si164Picture": 2172
   },
   {
     "spellId": 896,
     "name": "Chaser Enhancement",
-    "icon": 896
+    "icon": 896,
+    "si164Picture": 2173
   },
   {
     "spellId": 897,
     "name": "Pursuer Enhancement",
-    "icon": 897
+    "icon": 897,
+    "si164Picture": 2174
   },
   {
     "spellId": 981,
@@ -747,31 +750,31 @@
     "spellId": 4971,
     "name": "Chant of Healing",
     "icon": 4971,
-    "si164Picture": 1370
+    "si164Picture": 360
   },
   {
     "spellId": 4972,
     "name": "Song of Healing",
     "icon": 4972,
-    "si164Picture": 1371
+    "si164Picture": 361
   },
   {
     "spellId": 4973,
     "name": "Psalm of Healing",
     "icon": 4973,
-    "si164Picture": 1372
+    "si164Picture": 362
   },
   {
     "spellId": 4974,
     "name": "Hymn of Healing",
     "icon": 4974,
-    "si164Picture": 1373
+    "si164Picture": 363
   },
   {
     "spellId": 4975,
     "name": "Euphony of Healing",
     "icon": 4975,
-    "si164Picture": 1374
+    "si164Picture": 364
   },
   {
     "spellId": 11002,
@@ -1036,5 +1039,47 @@
     "name": "Earth Tremor",
     "icon": 15205,
     "si164Picture": 1560
+  },
+  {
+    "spellId": 873,
+    "name": "Constrict Spirit",
+    "icon": 873,
+    "si164Picture": 2127
+  },
+  {
+    "spellId": 874,
+    "name": "Encase Spirit",
+    "icon": 874,
+    "si164Picture": 1158
+  },
+  {
+    "spellId": 875,
+    "name": "Imprison Spirit",
+    "icon": 875,
+    "si164Picture": 1159
+  },
+  {
+    "spellId": 876,
+    "name": "Shackle Spirit",
+    "icon": 876,
+    "si164Picture": 1159
+  },
+  {
+    "spellId": 10067,
+    "name": "Strengthen Bones",
+    "icon": 10067,
+    "si164Picture": 1982
+  },
+  {
+    "spellId": 11001,
+    "name": "Grove's Protection",
+    "icon": 11001,
+    "si164Picture": 985
+  },
+  {
+    "spellId": 11003,
+    "name": "Grove's Defense",
+    "icon": 11003,
+    "si164Picture": 985
   }
 ]
