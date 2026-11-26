@@ -12,7 +12,6 @@ export interface BestiaryHome {
   minLevel: number;
   maxLevel: number;
   spawns: number;
-  habitats: BestiaryHabitat[];
 }
 
 export interface BestiarySpecies {
@@ -58,3 +57,21 @@ export interface BestiaryResult {
 
 export const getBestiary = async (): Promise<BestiaryResult> =>
   await httpGet("bestiary");
+
+/** Where a species lives in one zone (GET /bestiary/habitats). */
+export interface BestiaryHabitats {
+  zoneId: number;
+  habitats: BestiaryHabitat[];
+}
+
+export interface BestiaryHabitatsResult {
+  success: boolean;
+  error?: string;
+  data?: BestiaryHabitats[];
+}
+
+/** Only for a species the character dug up: a Tome names a species but never shows where it lives. */
+export const getBestiaryHabitats = async (
+  name: string,
+): Promise<BestiaryHabitatsResult> =>
+  await httpGet(`bestiary/habitats?name=${encodeURIComponent(name)}`);

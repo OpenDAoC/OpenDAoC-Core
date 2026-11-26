@@ -22,6 +22,7 @@ namespace DOL.GS.Services
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly ConcurrentDictionary<string, DbBestiarySpecies> Species = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<int, string> SpeciesNames = new();
         private static readonly ConcurrentDictionary<string, DbAccountBestiary> Books = new(StringComparer.OrdinalIgnoreCase);
         private static readonly object CatalogLock = new();
         private static readonly object BookLoadLock = new();
@@ -30,7 +31,10 @@ namespace DOL.GS.Services
         public static void Load(DOLEvent e, object sender, EventArgs args)
         {
             foreach (var entry in GameServer.Database.SelectAllObjects<DbBestiarySpecies>())
+            {
                 Species[entry.Name] = entry;
+                SpeciesNames[entry.Id] = entry.Name;
+            }
 
             GameEventMgr.AddHandler(GamePlayerEvent.GameEntered, OnGameEntered);
             GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnQuit);
@@ -41,6 +45,7 @@ namespace DOL.GS.Services
         {
             GameEventMgr.RemoveHandler(GamePlayerEvent.GameEntered, OnGameEntered);
             GameEventMgr.RemoveHandler(GamePlayerEvent.Quit, OnQuit);
+            FlushSaves();
         }
 
         // Load at login so the first body check does not pay for it; forget at logout (every write is saved).
@@ -53,7 +58,10 @@ namespace DOL.GS.Services
         private static void OnQuit(DOLEvent e, object sender, EventArgs args)
         {
             if (sender is GamePlayer player && !string.IsNullOrEmpty(player.DBCharacter?.AccountName))
+            {
                 Books.TryRemove(player.DBCharacter.AccountName, out _);
+                DatesByAccount.TryRemove(player.DBCharacter.AccountName, out _);
+            }
         }
 
         /// <summary>Whether this NPC is a monster the bestiary records (and that leaves a body).</summary>
@@ -95,16 +103,120 @@ namespace DOL.GS.Services
             if (book == null || !Discover(book, entry.Id))
                 return false;
 
-            try
-            {
-                GameServer.Database.SaveObject(book);
-            }
-            catch (Exception e)
-            {
-                log.Warn($"Could not save the bestiary of account {book.AccountName}", e);
-            }
+            // Digging happens on the game loop: the row is written from the thread pool.
+            QueueSave(book.AccountName, book.Bits);
             RecordDiscoveryDate(player.DBCharacter, entry.Id);
             return true;
+        }
+
+        /// <summary>The bits waiting to be written for one account, and whether a writer is on it.</summary>
+        private sealed class PendingSave
+        {
+            public byte[] Bits;
+            public bool HasBits;
+            public bool Writing;
+            /// <summary>The newest bits queued, kept after they are written.</summary>
+            public byte[] Latest;
+        }
+
+        private static readonly ConcurrentDictionary<string, PendingSave> PendingSaves = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Writes an account's bestiary row (replaced by tests).</summary>
+        internal static Action<string, byte[]> WriteBook = WriteBookRow;
+
+        /// <summary>
+        /// Saves the account's bits from the thread pool. One writer per account at a time, always writing the
+        /// newest bits: digs made while a write is running are folded into the next one, so a slow write can never
+        /// land after a newer one and the database never goes back to fewer species.
+        /// </summary>
+        internal static void QueueSave(string account, byte[] bits)
+        {
+            if (string.IsNullOrEmpty(account))
+                return;
+            PendingSave pending = PendingSaves.GetOrAdd(account, static _ => new PendingSave());
+            bool start;
+            lock (pending)
+            {
+                pending.Bits = bits;
+                pending.Latest = bits;
+                pending.HasBits = true;
+                start = !pending.Writing;
+                pending.Writing = true;
+            }
+            if (start)
+                System.Threading.Tasks.Task.Run(() => DrainSaves(account, pending));
+        }
+
+        private static void DrainSaves(string account, PendingSave pending)
+        {
+            while (true)
+            {
+                byte[] bits;
+                lock (pending)
+                {
+                    if (!pending.HasBits)
+                    {
+                        pending.Writing = false;
+                        return;
+                    }
+                    bits = pending.Bits;
+                    pending.Bits = null;
+                    pending.HasBits = false;
+                }
+                try
+                {
+                    WriteBook(account, bits);
+                }
+                catch (Exception e)
+                {
+                    log.Warn($"Could not save the bestiary of account {account}", e);
+                }
+            }
+        }
+
+        /// <summary>Waits (up to 10 s) for the writers to finish what is queued (shutdown).</summary>
+        internal static bool FlushSaves(int timeoutMs = 10_000)
+        {
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                bool busy = false;
+                foreach (var pair in PendingSaves)
+                    lock (pair.Value)
+                        busy |= pair.Value.Writing;
+                if (!busy)
+                    return true;
+                if (waited.ElapsedMilliseconds > timeoutMs)
+                {
+                    log.Warn("Some bestiary saves were still running at shutdown.");
+                    return false;
+                }
+                System.Threading.Thread.Sleep(20);
+            }
+        }
+
+        /// <summary>
+        /// The newest bits queued for this account, written or not. A player who logs out and back in before the
+        /// write lands would otherwise load the older row.
+        /// </summary>
+        private static byte[] LatestQueued(string account)
+        {
+            if (!PendingSaves.TryGetValue(account, out var pending))
+                return null;
+            lock (pending)
+                return pending.Latest;
+        }
+
+        /// <summary>
+        /// Updates the row from a copy, never the shared book: a save snapshots the object it wrote, so writing the
+        /// live book while a dig changes it could mark bits saved that never reached the database.
+        /// </summary>
+        private static void WriteBookRow(string account, byte[] bits)
+        {
+            var row = new DbAccountBestiary { AccountName = account, Bits = bits };
+            row.IsPersisted = true;
+            if (!GameServer.Database.SaveObject(row))
+                log.Warn($"Could not save the bestiary of account {account}");
         }
 
         /// <summary>The account's bestiary row, loaded (or made from its characters' old bits) on first use.</summary>
@@ -130,7 +242,13 @@ namespace DOL.GS.Services
                     return null;
                 }
                 if (book != null)
+                {
+                    // A write still on its way (logged out and back in quickly) holds bits the row may lack.
+                    byte[] queued = LatestQueued(account);
+                    if (queued != null)
+                        book.Bits = Merge(new[] { book.Bits, queued });
                     Books[account] = book;
+                }
                 return book;
             }
         }
@@ -175,30 +293,52 @@ namespace DOL.GS.Services
             return merged;
         }
 
+        /// <summary>
+        /// When an account's characters first dug up each species (UTC, by species id), for the bestiary window:
+        /// read from the database the first time it opens, then kept in step by Discover, so opening it again,
+        /// or the reload after every dig, does not query the database. Dropped at logout, or after half an hour
+        /// without an open.
+        /// </summary>
+        private sealed class DiscoveryDates
+        {
+            public readonly ConcurrentDictionary<int, DateTime> BySpecies = new();
+            public long LastUsed = Environment.TickCount64;
+        }
+
+        private static readonly ConcurrentDictionary<string, DiscoveryDates> DatesByAccount = new(StringComparer.OrdinalIgnoreCase);
+        private const long DatesIdleMs = 30 * 60 * 1000;
+        private const long DatesSweepMs = 5 * 60 * 1000;
+        private static long nextDatesSweep;
+
         /// <summary>One row per discovery so the bestiary window can say when (see DbBestiaryDiscovery).</summary>
         private static void RecordDiscoveryDate(DbCoreCharacter character, int speciesId)
         {
             if (string.IsNullOrEmpty(character.ObjectId))
                 return;
-            try
+            DateTime now = DateTime.UtcNow;
+            if (!string.IsNullOrEmpty(character.AccountName) && DatesByAccount.TryGetValue(character.AccountName, out var cached))
+                cached.BySpecies.TryAdd(speciesId, now);
+
+            // Digging happens on the game loop: the row is written from the thread pool.
+            var row = new DbBestiaryDiscovery { CharacterId = character.ObjectId, SpeciesId = speciesId, DiscoveredAt = now };
+            string name = character.Name;
+            System.Threading.Tasks.Task.Run(() =>
             {
-                GameServer.Database.AddObject(new DbBestiaryDiscovery
+                try
                 {
-                    CharacterId = character.ObjectId,
-                    SpeciesId = speciesId,
-                    DiscoveredAt = DateTime.UtcNow,
-                });
-            }
-            catch (Exception e)
-            {
-                log.Warn($"Could not record when {character.Name} discovered bestiary species {speciesId}", e);
-            }
+                    GameServer.Database.AddObject(row);
+                }
+                catch (Exception e)
+                {
+                    log.Warn($"Could not record when {name} discovered bestiary species {speciesId}", e);
+                }
+            });
         }
 
         /// <summary>
         /// When any of this account's characters first dug up each species, by species name (UTC). Species
-        /// discovered before dates were recorded, or only by a deleted character, are missing. Reads the
-        /// database: call it off the game loop.
+        /// discovered before dates were recorded, or only by a deleted character, are missing. The first call
+        /// for an account reads the database: call it off the game loop.
         /// </summary>
         public static Dictionary<string, DateTime> GetDiscoveryDates(string accountName)
         {
@@ -206,24 +346,49 @@ namespace DOL.GS.Services
             if (string.IsNullOrEmpty(accountName))
                 return dates;
 
+            long now = Environment.TickCount64;
+            SweepDiscoveryDates(now);
+            if (!DatesByAccount.TryGetValue(accountName, out var cached))
+            {
+                // Another request may load it meanwhile (and a dig add to that copy): GetOrAdd keeps the first.
+                cached = DatesByAccount.GetOrAdd(accountName, LoadDiscoveryDates(accountName));
+            }
+            cached.LastUsed = now;
+
+            foreach (var pair in cached.BySpecies)
+                if (SpeciesNames.TryGetValue(pair.Key, out var name))
+                    dates[name] = pair.Value;
+            return dates;
+        }
+
+        private static DiscoveryDates LoadDiscoveryDates(string accountName)
+        {
+            var loaded = new DiscoveryDates();
             var characters = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column(nameof(DbCoreCharacter.AccountName)).IsEqualTo(accountName));
             if (characters == null || characters.Count == 0)
-                return dates;
+                return loaded;
 
-            var rows = GameServer.Database.SelectObjects<DbBestiaryDiscovery>(
-                DB.Column(nameof(DbBestiaryDiscovery.CharacterId)).IsIn(characters.Select(c => c.ObjectId).ToList()));
-            if (rows == null || rows.Count == 0)
-                return dates;
+            var ids = new List<string>(characters.Count);
+            foreach (var character in characters)
+                ids.Add(character.ObjectId);
+            var rows = GameServer.Database.SelectObjects<DbBestiaryDiscovery>(DB.Column(nameof(DbBestiaryDiscovery.CharacterId)).IsIn(ids));
+            if (rows != null)
+                foreach (var row in rows)
+                {
+                    DateTime at = DateTime.SpecifyKind(row.DiscoveredAt, DateTimeKind.Utc);
+                    loaded.BySpecies.AddOrUpdate(row.SpeciesId, at, (_, known) => at < known ? at : known);
+                }
+            return loaded;
+        }
 
-            var names = new Dictionary<int, string>();
-            foreach (var pair in Species)
-                names[pair.Value.Id] = pair.Value.Name;
-
-            foreach (var row in rows)
-                if (names.TryGetValue(row.SpeciesId, out var name) &&
-                    (!dates.TryGetValue(name, out var known) || row.DiscoveredAt < known))
-                    dates[name] = DateTime.SpecifyKind(row.DiscoveredAt, DateTimeKind.Utc);
-            return dates;
+        private static void SweepDiscoveryDates(long now)
+        {
+            long due = System.Threading.Interlocked.Read(ref nextDatesSweep);
+            if (now < due || System.Threading.Interlocked.CompareExchange(ref nextDatesSweep, now + DatesSweepMs, due) != due)
+                return;
+            foreach (var pair in DatesByAccount)
+                if (now - pair.Value.LastUsed > DatesIdleMs)
+                    DatesByAccount.TryRemove(pair.Key, out _);
         }
 
         private static DbBestiarySpecies GetOrAddSpecies(string name)
@@ -244,6 +409,7 @@ namespace DOL.GS.Services
                         return null;
                 }
                 Species[name] = entry;
+                SpeciesNames[entry.Id] = entry.Name;
                 return entry;
             }
         }

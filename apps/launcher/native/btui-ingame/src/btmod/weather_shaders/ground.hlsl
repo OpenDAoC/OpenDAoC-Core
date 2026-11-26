@@ -191,9 +191,12 @@ float4 main(float2 uv : TEXCOORD0
     float2 rg = (w.xy - roof.xy) * roof.z;
     // Only real cover: 150+ units above the point. Lower hits are steps,
     // foundations and collision boxes wider than the house, not a roof.
-    float over = tex2D(roof_map, rg).r - 150 + w.z;
+    // Only a building's cover counts (roofed, .g): a hill or a free-standing
+    // wall rising beside the point is not a roof over it.
+    float4 cell = tex2D(roof_map, rg);
+    float over = cell.r - 150 + w.z;
     float inside = (rg.x > 0 && rg.x < 1 && rg.y > 0 && rg.y < 1) ? roof.w : 0;
-    float sheltered = saturate(over / 40) * inside;
+    float sheltered = saturate(over / 40) * inside * saturate(cell.g + cell.g);
     // Dry under a roof, from outside looking in too.
     float wet = saturate(world_up.w) * mask * (1 - sheltered);
     float2 g = float2(dot(w, axis1.xyz), dot(w, axis2.xyz)) / 28.0;
@@ -323,10 +326,18 @@ float4 main(float2 uv : TEXCOORD0
     // the far plane, and not under cover (see sheltered above).
     float lies = (z < 0.999999 ? 1 : 0) * saturate((dist - rain.z) / 150) * (1 - smoothstep(fwd.w * 0.8, fwd.w * 0.98, dist));
     lies *= 1 - sheltered;
-    // Thick snow only on ground and slopes facing well up: keep walls lean
-    // back a little (Druim Cain's by about 13 degrees, upness 0.22), and a
-    // start at 0.1 buried them like the ground beside the plumb ones.
+    // Thick snow only on ground and slopes facing well up where anything is
+    // built (.b): keep walls lean back a little (Druim Cain's by about 13
+    // degrees, upness 0.22), and a start at 0.1 buried them like the ground
+    // beside the plumb ones. Open terrain keeps it on its steep slopes too:
+    // there the later start left whole hillsides bare grey (Gotar).
+    // (The ps_2_b legacy variant has no constants to spare: built only.)
+#if FAST_SNOW
+    float built = 1 - inside * (1 - cell.b);
+    float flat = smoothstep(0.1 + 0.2 * built, 0.4 + 0.05 * built, upness) * lies;
+#else
     float flat = smoothstep(0.35, 0.6, upness) * lies;
+#endif
     float level = max(flat, side * 0.5 * lies);
 #if !SNOW_HAZE
     if (rain.w > 6.5) return float4(sheltered, level, tex2D(figure_map, uv).r, 0);

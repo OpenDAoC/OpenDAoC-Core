@@ -39,6 +39,40 @@ namespace DOL.GS
                     maxLevel = level;
                 spawnCount++;
             }
+
+            /// <summary>
+            /// False on the copy shown for a species the character has not dug up (a zone Tome only names it):
+            /// where it lives is learned by digging one up, so that copy has no habitats.
+            /// </summary>
+            public bool located { get; init; } = true;
+
+            private Entry unlocated;
+
+            /// <summary>This entry without its habitats, made once (a race only builds an identical copy twice).</summary>
+            internal Entry Unlocated
+            {
+                get
+                {
+                    if (!located)
+                        return this;
+                    Entry copy = unlocated;
+                    if (copy != null)
+                        return copy;
+                    copy = new Entry
+                    {
+                        name = name,
+                        habitats = new List<Spot>(),
+                        minLevel = minLevel,
+                        maxLevel = maxLevel,
+                        spawnCount = spawnCount,
+                        located = false,
+                    };
+                    foreach (string drop in drops)
+                        copy.drops.Add(drop);
+                    unlocated = copy;
+                    return copy;
+                }
+            }
         }
 
         private sealed record Snapshot(Dictionary<ushort, Entry[]> Zones, Dictionary<string, (ushort zoneId, Entry entry)[]> Species);
@@ -51,6 +85,25 @@ namespace DOL.GS
         /// <summary>Every zone this species lives in, with its entry there.</summary>
         public static IReadOnlyList<(ushort zoneId, Entry entry)> ForSpecies(string name) =>
             name != null && snapshot.Species.TryGetValue(name.Trim(), out var homes) ? homes : Array.Empty<(ushort, Entry)>();
+
+        /// <summary>
+        /// The zone's bestiary as one character sees it: the species it dug up, with where they live, and with
+        /// the zone's Tome every other species too, without where they live.
+        /// </summary>
+        internal static List<Entry> ForPlayer(ushort zoneId, bool tomeUnlocked, Func<string, bool> dug)
+        {
+            IReadOnlyList<Entry> entries = ForZone(zoneId);
+            var visible = new List<Entry>(entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                Entry entry = entries[i];
+                if (dug(entry.name))
+                    visible.Add(entry);
+                else if (tomeUnlocked)
+                    visible.Add(entry.Unlocated);
+            }
+            return visible;
+        }
 
         /// <summary>Replaces the whole bestiary (Build, and tests).</summary>
         internal static void Publish(Dictionary<ushort, Entry[]> byZone)

@@ -138,4 +138,65 @@ public class BestiaryBookTests
     [InlineData(new[] { "bestiary", "wolf" }, false)]
     public void SlashBestiaryOpensTheWindowUnlessAListIsAsked(string[] args, bool list) =>
         Assert.Equal(list, DOL.GS.Commands.BestiaryCommandHandler.WantsTextList(args));
+
+    [Fact]
+    public void TomeAloneNeverRevealsWhereASpeciesLives()
+    {
+        var book = Build(new[] { "swamp rat" }, tomes: new[] { Swamp });
+
+        // The tome names it and its zone, with levels and spawn counts...
+        var creeper = book.species.Single(s => s.name == "bog creeper");
+        Assert.False(creeper.discovered);
+        Assert.Equal(Swamp, Assert.Single(creeper.homes).zoneId);
+        Assert.Equal((14, 16), (creeper.minLevel, creeper.maxLevel));
+
+        // ...but where it lives is only given for a species dug up.
+        ZoneBestiary.Publish(World);
+        Assert.Null(BestiaryBook.Habitats("bog creeper", dug: false));
+        var rat = Assert.Single(BestiaryBook.Habitats("swamp rat", dug: true));
+        Assert.Equal(Swamp, rat.zoneId);
+        Assert.NotEmpty(rat.habitats);
+    }
+
+    [Fact]
+    public void HabitatsListEveryZoneADugSpeciesLivesIn()
+    {
+        ZoneBestiary.Publish(World);
+        var badger = BestiaryBook.Habitats(" BADGER ", dug: true);
+        Assert.Equal(new[] { Downs, Forest }, badger.Select(h => h.zoneId).OrderBy(id => id));
+        Assert.Empty(BestiaryBook.Habitats("nothing like it", dug: true));
+        Assert.Null(BestiaryBook.Habitats("", dug: true));
+    }
+
+    [Fact]
+    public void BookCarriesNoHabitatCells()
+    {
+        // The cells are fetched per species (GET /bestiary/habitats), not with the book every open and dig reloads.
+        Assert.Null(typeof(BestiaryBook.HomeDto).GetProperty("habitats"));
+    }
+
+    [Fact]
+    public void ZoneMapBestiaryShowsHabitatsOnlyForDugSpecies()
+    {
+        ZoneBestiary.Publish(World);
+        Func<string, bool> dug = name => name == "swamp rat";
+
+        var withTome = ZoneBestiary.ForPlayer(Swamp, tomeUnlocked: true, dug);
+        Assert.Equal(new[] { "bog creeper", "swamp rat" }, withTome.Select(e => e.name));
+        var creeper = withTome.Single(e => e.name == "bog creeper");
+        Assert.False(creeper.located);
+        Assert.Empty(creeper.habitats);
+        Assert.Equal((14, 16, 2), (creeper.minLevel, creeper.maxLevel, creeper.spawnCount));
+        Assert.Same(creeper, ZoneBestiary.ForPlayer(Swamp, true, dug).Single(e => e.name == "bog creeper"));
+        var rat = withTome.Single(e => e.name == "swamp rat");
+        Assert.True(rat.located);
+        Assert.NotEmpty(rat.habitats);
+        Assert.Equal(new[] { "rat tail" }, rat.drops);
+
+        // The shared entry itself keeps its habitats.
+        Assert.NotEmpty(World[Swamp].Single(e => e.name == "bog creeper").habitats);
+
+        var withoutTome = ZoneBestiary.ForPlayer(Swamp, tomeUnlocked: false, dug);
+        Assert.Equal(new[] { "swamp rat" }, withoutTome.Select(e => e.name));
+    }
 }

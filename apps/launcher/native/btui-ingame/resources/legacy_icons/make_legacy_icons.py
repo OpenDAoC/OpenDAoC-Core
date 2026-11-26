@@ -346,7 +346,10 @@ def pack_custom(out: Path, first_sheet: int, client: dict[str, bytes], classic: 
             # The 1.64 client added ITM3 and SPL14 after SPL13. Its painted
             # ranks include the border, targeting marks and interior colors.
             sheets164 = (*SHEETS, "ITM3", "SPL14")
-            path = si164_folder / (sheets164[base // 100] + "_B.bmp")
+            if 2400 <= base < 2500:
+                path = files["SKL_1600"]
+            else:
+                path = si164_folder / (sheets164[base // 100] + "_B.bmp")
             if not path.is_file():
                 raise SystemExit(f"missing 1.64 source sheet {path}")
         elif "siPicture" in entry:

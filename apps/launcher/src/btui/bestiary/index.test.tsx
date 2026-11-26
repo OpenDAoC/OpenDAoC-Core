@@ -10,10 +10,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MessageType } from "../../websockets/MessageType";
 import type { BestiaryBook } from "../api/bestiary";
-import { MOCK_BESTIARY } from "./mockBestiary";
+import { MOCK_BESTIARY, mockHabitats } from "./mockBestiary";
 
 const hoisted = vi.hoisted(() => ({
   get: vi.fn(),
+  habitats: vi.fn(),
   openWindow: vi.fn(),
   message: undefined as undefined | ((event: any) => void),
 }));
@@ -27,6 +28,10 @@ vi.mock("../../http/http", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../http/http")>()),
   httpGet: hoisted.get,
   isBTUIRuntime: true,
+}));
+vi.mock("../api/bestiary", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/bestiary")>()),
+  getBestiaryHabitats: hoisted.habitats,
 }));
 vi.mock("../../hooks/useListen", () => ({
   useListen: (_key: string, callback: (event: any) => void) => {
@@ -66,6 +71,13 @@ const speciesNames = () =>
 
 beforeEach(() => {
   hoisted.get.mockReset();
+  hoisted.habitats.mockReset();
+  hoisted.habitats.mockImplementation(async (name: string) => {
+    const data = mockHabitats(name);
+    return data
+      ? { success: true, data }
+      : { success: false, error: "Dig one up to see where it lives." };
+  });
   hoisted.openWindow.mockReset();
   HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as any;
 });
@@ -127,6 +139,23 @@ describe("Bestiary window", () => {
     expect(screen.getByTestId("bestiary-detail")).toHaveTextContent(
       "Revealed by the Tome of Camelot Hills",
     );
+    // A tome names it but does not show where it lives.
+    expect(screen.getByTestId("bestiary-unlocated")).toHaveTextContent(
+      "Dig one up to see where it lives.",
+    );
+    expect(screen.queryByText("Show on map")).toBeNull();
+    expect(screen.queryByTestId("habitat-preview")).toBeNull();
+    expect(hoisted.habitats).not.toHaveBeenCalledWith("wild sow");
+  });
+
+  it("fetches where a dug species lives only when it is picked", async () => {
+    hoisted.get.mockResolvedValue({ success: true, data: MOCK_BESTIARY });
+    renderWindow();
+    await waitFor(() => screen.getByTestId("habitat-preview"));
+    const picked =
+      screen.getByTestId("bestiary-detail").firstElementChild!.textContent!;
+    await waitFor(() => expect(hoisted.habitats).toHaveBeenCalledWith(picked));
+    expect(hoisted.habitats).toHaveBeenCalledTimes(1);
   });
 
   it("links drops to the item database and habitats to the map", async () => {

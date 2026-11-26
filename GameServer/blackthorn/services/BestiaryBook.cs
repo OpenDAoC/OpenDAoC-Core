@@ -71,7 +71,26 @@ namespace DOL.GS.Services
             public int minLevel { get; init; }
             public int maxLevel { get; init; }
             public int spawns { get; init; }
-            public IReadOnlyList<ZoneBestiary.Spot> habitats { get; init; }
+        }
+
+        /// <summary>Where a species spawns in one zone (GET /bestiary/habitats).</summary>
+        public sealed record HabitatsDto(ushort zoneId, IReadOnlyList<ZoneBestiary.Spot> habitats);
+
+        /// <summary>
+        /// Where a species lives, zone by zone: only for a species the character dug up (a tome names a species
+        /// but never shows where it lives). Null when it was not dug up. Kept apart from the book, which every
+        /// open and every dig reloads, because the cells are most of the bytes and only the picked species needs them.
+        /// </summary>
+        public static List<HabitatsDto> Habitats(string name, bool dug,
+            Func<string, IReadOnlyList<(ushort zoneId, ZoneBestiary.Entry entry)>> forSpecies = null)
+        {
+            if (!dug || string.IsNullOrWhiteSpace(name))
+                return null;
+            IReadOnlyList<(ushort zoneId, ZoneBestiary.Entry entry)> homes = (forSpecies ?? ZoneBestiary.ForSpecies)(name.Trim());
+            var result = new List<HabitatsDto>(homes.Count);
+            for (int i = 0; i < homes.Count; i++)
+                result.Add(new HabitatsDto(homes[i].zoneId, homes[i].entry.habitats));
+            return result;
         }
 
         public static ZoneInfo DescribeZone(ushort zoneId)
@@ -141,7 +160,6 @@ namespace DOL.GS.Services
                     minLevel = entry.minLevel,
                     maxLevel = entry.maxLevel,
                     spawns = entry.spawnCount,
-                    habitats = entry.habitats,
                 });
                 foreach (string drop in entry.drops)
                     dto.drops.Add(drop);

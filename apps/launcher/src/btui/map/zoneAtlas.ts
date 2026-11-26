@@ -14,6 +14,8 @@ export interface BestiaryEntry {
   name: string;
   habitats: HabitatSpot[];
   drops: string[];
+  /** False when only the zone's Tome names it: where it lives shows once one is dug up. */
+  located?: boolean;
 }
 
 export function useZoneAtlas(
