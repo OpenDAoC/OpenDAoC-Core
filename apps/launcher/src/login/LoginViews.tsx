@@ -2481,9 +2481,6 @@ interface SettingsPanelProps {
   onUpdatePrivacyMode: (
     privacyMode: boolean,
   ) => Promise<{ success: boolean; error?: string }>;
-  onSetCharacterPage: (
-    page: 1 | 2,
-  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 function SettingsDisplayNameEditor({
@@ -2561,28 +2558,6 @@ const LAUNCHER_SETTINGS_CATEGORIES: SettingsCategory[] = [
   ...SHARED_SETTINGS_CATEGORIES,
 ];
 
-interface BtuiProcessDiagnostic {
-  pid: number;
-  parentPid: number;
-  role: string;
-  detail: string;
-  memoryBytes: number;
-  pages: Array<{ key: string; route: string }>;
-}
-
-function formatProcessMemory(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "Memory unavailable";
-  return `${Math.max(1, Math.round(bytes / (1024 * 1024)))} MB`;
-}
-
-function formatBtuiPageName(key: string): string {
-  return key
-    .split(/[-_]/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
 export function SettingsPanel({
   config,
   pathError,
@@ -2595,14 +2570,10 @@ export function SettingsPanel({
   onSaveConfig,
   onUpdateDisplayName,
   onUpdatePrivacyMode,
-  onSetCharacterPage,
 }: SettingsPanelProps) {
-  const [charPageStatus, setCharPageStatus] = React.useState<string>("");
-  const [charPageIsError, setCharPageIsError] = React.useState(false);
   const [privacyStatus, setPrivacyStatus] = React.useState<string>("");
   const [privacyIsError, setPrivacyIsError] = React.useState(false);
   const [privacySaving, setPrivacySaving] = React.useState(false);
-  const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
   const [iconVersion, setIconVersionState] = React.useState<"old" | "new">(
     config.uiOptions?.iconVersion ?? readStoredIconVersion,
   );
@@ -2645,11 +2616,6 @@ export function SettingsPanel({
   const [winePreflight, setWinePreflight] =
     React.useState<LinuxWinePreflightResult | null>(null);
   const [winePreflightRunning, setWinePreflightRunning] = React.useState(false);
-  const [btuiProcesses, setBtuiProcesses] = React.useState<
-    BtuiProcessDiagnostic[] | null
-  >(null);
-  const [btuiProcessError, setBtuiProcessError] = React.useState("");
-  const [btuiProcessesLoading, setBtuiProcessesLoading] = React.useState(false);
   // Opened from the launcher's own menu or from the in-game settings shortcut;
   // the second lands on the shared Gameplay tab rather than a window of its own.
   const [selected, setSelected] = React.useState<string>(
@@ -2687,30 +2653,6 @@ export function SettingsPanel({
         );
       });
   }, []);
-
-  const refreshBtuiProcesses = React.useCallback(async () => {
-    setBtuiProcessesLoading(true);
-    setBtuiProcessError("");
-    try {
-      setBtuiProcesses(
-        await invoke<BtuiProcessDiagnostic[]>("get_btui_processes"),
-      );
-    } catch (error) {
-      setBtuiProcessError(
-        error instanceof Error
-          ? error.message
-          : "Could not inspect BTUI processes.",
-      );
-    } finally {
-      setBtuiProcessesLoading(false);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    if (selected === LAUNCHER_SETTINGS_CATEGORY.id && btuiProcesses === null) {
-      void refreshBtuiProcesses();
-    }
-  }, [btuiProcesses, refreshBtuiProcesses, selected]);
 
   const setDisableMapPatching = (disabled: boolean) => {
     commitConfig({
@@ -2995,52 +2937,6 @@ export function SettingsPanel({
                           {privacyStatus}
                         </div>
                       )}
-
-                      <div className="settings-section-label">
-                        Character Page
-                      </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "0.5rem",
-                          width: "100%",
-                        }}
-                      >
-                        {([1, 2] as const).map((page) => (
-                          <button
-                            key={page}
-                            className="li-request-accept-btn"
-                            style={{
-                              flex: 1,
-                              fontSize: "11px",
-                              padding: "0.3rem 0",
-                              opacity: currentPage === page ? 1 : 0.4,
-                            }}
-                            onClick={async () => {
-                              if (currentPage === page) return;
-                              setCharPageStatus("");
-                              setCharPageIsError(false);
-                              const result = await onSetCharacterPage(page);
-                              setCharPageIsError(!result.success);
-                              setCharPageStatus(
-                                result.success
-                                  ? ""
-                                  : result.error ||
-                                      "Failed to set character page.",
-                              );
-                            }}
-                          >
-                            Page {page}
-                          </button>
-                        ))}
-                      </div>
-                      {charPageStatus && (
-                        <div
-                          className={`settings-feedback ${charPageIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-                        >
-                          {charPageStatus}
-                        </div>
-                      )}
                     </>
                   )}
 
@@ -3064,64 +2960,6 @@ export function SettingsPanel({
                       </button>
                     ))}
                   </div>
-
-                  <div className="settings-section-label">BTUI Processes</div>
-                  <div className="settings-process-summary">
-                    <span>
-                      CEF uses separate, sandboxed processes for stability. A
-                      larger count is normal while several in-game windows are
-                      available.
-                    </span>
-                    <button
-                      type="button"
-                      className="settings-process-refresh"
-                      disabled={btuiProcessesLoading}
-                      onClick={() => void refreshBtuiProcesses()}
-                    >
-                      {btuiProcessesLoading ? "Checking..." : "Refresh"}
-                    </button>
-                  </div>
-                  {btuiProcessError ? (
-                    <div className="settings-feedback settings-feedback-err">
-                      {btuiProcessError}
-                    </div>
-                  ) : btuiProcesses && btuiProcesses.length > 0 ? (
-                    <div className="settings-process-list">
-                      {btuiProcesses.map((process) => (
-                        <div className="settings-process-row" key={process.pid}>
-                          <span className="settings-process-copy">
-                            <span className="settings-process-title">
-                              {process.role}
-                              {process.pages.length > 0
-                                ? ` — ${process.pages
-                                    .map((page) => formatBtuiPageName(page.key))
-                                    .join(", ")}`
-                                : ""}
-                            </span>
-                            <span className="settings-process-detail">
-                              {process.pages.length > 0
-                                ? process.pages
-                                    .map((page) => page.route || page.key)
-                                    .join(" · ")
-                                : process.detail}
-                            </span>
-                          </span>
-                          <span className="settings-process-stats">
-                            <span>PID {process.pid}</span>
-                            <span>
-                              {formatProcessMemory(process.memoryBytes)}
-                            </span>
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="settings-process-empty">
-                      {btuiProcessesLoading
-                        ? "Inspecting BTUI processes..."
-                        : "No BTUI CEF processes are running."}
-                    </div>
-                  )}
 
                   {linuxRuntimeStatus?.isLinux && (
                     <>

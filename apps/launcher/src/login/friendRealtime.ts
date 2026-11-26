@@ -51,7 +51,6 @@ export interface LauncherAccountHome {
   recommendedFriends: LauncherFriendSummary[];
   pendingFriendRequests: LauncherFriendRequest[];
   activityFeed: LauncherFriendActivity[];
-  characterPage?: number;
 }
 
 export interface LauncherPrivilegeInfo {

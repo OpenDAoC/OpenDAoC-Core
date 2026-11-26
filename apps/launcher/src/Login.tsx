@@ -202,7 +202,6 @@ function Login() {
     setFriendFavorite,
     sendFriendRequest,
     removeFriend,
-    setCharacterPage,
     accountPrivilege,
     handleKeyDown,
     shouldSuppressErrorMessage,
@@ -867,7 +866,6 @@ function Login() {
               onSaveConfig={saveConfig}
               onUpdateDisplayName={updateDisplayName}
               onUpdatePrivacyMode={updatePrivacyMode}
-              onSetCharacterPage={setCharacterPage}
             />
           </>
         );
@@ -922,7 +920,6 @@ function Login() {
               onSaveConfig={saveConfig}
               onUpdateDisplayName={updateDisplayName}
               onUpdatePrivacyMode={updatePrivacyMode}
-              onSetCharacterPage={setCharacterPage}
             />
           </>
         );

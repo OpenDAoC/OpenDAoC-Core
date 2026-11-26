@@ -1666,28 +1666,6 @@ export function useLoginActions({
     }
   };
 
-  const setCharacterPage = async (page: 1 | 2) => {
-    try {
-      const response = await httpPost(`account/character-page`, { page });
-
-      if (response?.success) {
-        const updatedPage: 1 | 2 = (response.characterPage as 1 | 2) ?? page;
-        setAccountHome((prev) =>
-          prev ? { ...prev, characterPage: updatedPage } : prev,
-        );
-        return { success: true };
-      }
-
-      return {
-        success: false,
-        error: response?.error || "Failed to set character page.",
-      };
-    } catch (e) {
-      console.error("Failed to set character page", e);
-      return { success: false, error: "Failed to set character page." };
-    }
-  };
-
   return {
     details,
     setDetails,
@@ -1721,7 +1699,6 @@ export function useLoginActions({
     sendFriendRequest,
     respondToFriendRequest,
     removeFriend,
-    setCharacterPage,
     handleKeyDown,
     shouldSuppressErrorMessage,
   };

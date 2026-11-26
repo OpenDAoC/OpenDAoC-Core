@@ -51,7 +51,6 @@ import {
   cefRuntimeTarget,
   DEFAULT_CEF_MANIFEST_URLS,
   validateCefWindowManifest,
-  getWindowsBtuiProcessDiagnostics,
   resolveLauncherConfigPath,
   resolveStatsPanelDll,
   statsPanelStartExports,
@@ -1131,11 +1130,6 @@ async function registerServiceCommands(): Promise<void> {
     }),
   );
   registerCommand("get_launcher_log_path", () => getLogFilePath());
-  registerCommand("get_btui_processes", () =>
-    context.platform === "win32"
-      ? getWindowsBtuiProcessDiagnostics(new PowerShellWmiQuery())
-      : [],
-  );
   registerCommand("open_launcher_log", () => shell.openPath(getLogFilePath()));
   registerCommand("get_launcher_config_path", () =>
     handlers.getLauncherConfigPath(),
