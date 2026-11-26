@@ -202,6 +202,14 @@ struct RoofMap
 {
     float origin[2]{};  // world x, y of the grid's corner
     float heights[kRoofGrid * kRoofGrid]{};
+    bool terrain[kRoofGrid * kRoofGrid]{};  // the hit is the ground itself, nothing under it
+    bool solid[kRoofGrid * kRoofGrid]{};  // no open air under the hit: a wall, a rock, a collision block
+    // For settled snow (published maps only): 1 where a building is (a roofed
+    // floor or the walls round one), the only cover it leaves bare; and 1 on
+    // or next to anything built, 0 on open terrain, where steep slopes may
+    // still hold thick snow (walls that lean back a little may not).
+    float roofed[kRoofGrid * kRoofGrid]{};
+    float built[kRoofGrid * kRoofGrid]{};
     int version{};
 };
 std::mutex g_roof_mutex;
@@ -217,6 +225,8 @@ struct RoofCellSample
     int x{}, y{};
     unsigned generation{};
     float height{};
+    bool terrain{};
+    bool solid{};
 };
 constexpr unsigned kRoofCacheSide = 64;
 RoofCellSample g_roof_cache[kRoofCacheSide][kRoofCacheSide]{};
@@ -815,8 +825,10 @@ struct DeviceState
     IDirect3DTexture9* figure_mask{};
     // The frame before snow at 1/4, 1/16 and 1/64 size (light and shadow).
     IDirect3DTexture9* light[3]{};
-    // The roof map as a texture (R32F heights), and the version in it.
+    // The roof map as a texture (heights, roofed, built; R32F heights only
+    // where the four-channel float format is missing), and the version in it.
     IDirect3DTexture9* roof{};
+    bool roof_wide{};  // A32B32G32R32F: height, roofed, built
     int roof_version{-1};
     float roof_origin[2]{};
     // This frame: the map is there (UpdateRoof), and its heights for the CPU paths.
@@ -1153,9 +1165,15 @@ void UpdateRoof(IDirect3DDevice9* device, const Frame& f)
     DeviceState& state = g_device_state;
     state.have_roof = false;
     if (!f.shelter) return;
-    if (state.roof == nullptr &&
-        FAILED(device->CreateTexture(kRoofGrid, kRoofGrid, 1, 0, D3DFMT_R32F, D3DPOOL_MANAGED, &state.roof, nullptr)))
-        state.roof = nullptr;
+    // Four channels: height, roofed, built (see RoofMap). Without them (R32F)
+    // the shader reads 1 for both: every cover a roof, everything built.
+    if (state.roof == nullptr)
+    {
+        state.roof_wide = SUCCEEDED(device->CreateTexture(kRoofGrid, kRoofGrid, 1, 0, D3DFMT_A32B32G32R32F, D3DPOOL_MANAGED, &state.roof, nullptr));
+        if (!state.roof_wide &&
+            FAILED(device->CreateTexture(kRoofGrid, kRoofGrid, 1, 0, D3DFMT_R32F, D3DPOOL_MANAGED, &state.roof, nullptr)))
+            state.roof = nullptr;
+    }
     const int version = g_roof_published.load(std::memory_order_acquire);
     if (state.roof && version > 0 && version != state.roof_version)
     {
@@ -1168,8 +1186,22 @@ void UpdateRoof(IDirect3DDevice9* device, const Frame& f)
         if (SUCCEEDED(state.roof->LockRect(0, &locked, nullptr, 0)))
         {
             for (int j = 0; j < kRoofGrid; ++j)
-                std::memcpy(static_cast<std::uint8_t*>(locked.pBits) + j * locked.Pitch, &map.heights[j * kRoofGrid],
-                    sizeof(float) * kRoofGrid);
+            {
+                auto* row = reinterpret_cast<float*>(static_cast<std::uint8_t*>(locked.pBits) + j * locked.Pitch);
+                if (!state.roof_wide)
+                {
+                    std::memcpy(row, &map.heights[j * kRoofGrid], sizeof(float) * kRoofGrid);
+                    continue;
+                }
+                for (int i = 0; i < kRoofGrid; ++i)
+                {
+                    const int c = j * kRoofGrid + i;
+                    row[i * 4 + 0] = map.heights[c];
+                    row[i * 4 + 1] = map.roofed[c];
+                    row[i * 4 + 2] = map.built[c];
+                    row[i * 4 + 3] = 1.0f;
+                }
+            }
             state.roof->UnlockRect(0);
             std::memcpy(state.roof_heights, map.heights, sizeof(state.roof_heights));
             state.roof_version = map.version;
@@ -3567,6 +3599,8 @@ void BuildRoofMap(const Vec3& eye, int cells)
         if (cached.generation == g_roof_generation && cached.x == gx && cached.y == gy)
         {
             g_roof_work.heights[g_roof_next] = cached.height;
+            g_roof_work.terrain[g_roof_next] = cached.terrain;
+            g_roof_work.solid[g_roof_next] = cached.solid;
             continue;
         }
         ++n;
@@ -3574,6 +3608,8 @@ void BuildRoofMap(const Vec3& eye, int cells)
         const float y = g_roof_work.origin[1] + (static_cast<float>(j) + 0.5f) * kRoofCell;
         const Vec3 from{x, y, top};
         float height = kRoofNone;
+        bool terrain = false;
+        bool solid = false;
         const int column = LineOfSight(from, Vec3{x, y, bottom});
         if (column < 0)
         {
@@ -3632,18 +3668,83 @@ void BuildRoofMap(const Vec3& eye, int cells)
                     }
                     const float clear2 = under.z + lo * step;
                     if (clear2 - blocked < 150.0f) height = -clear2;
+                    solid = true;
+                }
+                else
+                {
+                    // Open air under the hit. With nothing at all below it,
+                    // the hit is the terrain itself (a roof has a floor).
+                    const Vec3 deeper{x, y, under.z + hi * step};
+                    terrain = deeper.z >= bottom || LineOfSight(deeper, Vec3{x, y, bottom}) == 1;
                 }
             }
         }
-        cached = {gx, gy, g_roof_generation, height};
+        cached = {gx, gy, g_roof_generation, height, terrain, solid};
         g_roof_work.heights[g_roof_next] = height;
+        g_roof_work.terrain[g_roof_next] = terrain;
+        g_roof_work.solid[g_roof_next] = solid;
         ++g_roof_cells;
     }
     if (g_roof_next >= kRoofGrid * kRoofGrid)
     {
+        // Ground cells take the lowest ground around them. The map holds one
+        // height per 80 units, and on a steep hill the next cell's ground is
+        // 150+ units over the slope between: filtered, the hill read as a
+        // roof over its own slope, and so did a fort wall or a rock over the
+        // ground at its foot and its own sloping sides. Whole faces there were
+        // left bare of snow, sharp-edged against the white beside them
+        // (Gotar, Fort Atla). Ground: terrain, and solid things with no
+        // roofed floor beside them (a building's walls keep their height, or
+        // the floor along them would take snow).
+        constexpr int kCells = kRoofGrid * kRoofGrid;
+        const auto floor_at = [](int c) {
+            return g_roof_work.heights[c] > kRoofNone * 0.5f && !g_roof_work.terrain[c] && !g_roof_work.solid[c];
+        };
+        static bool ground[kCells];
+        for (int j = 0; j < kRoofGrid; ++j)
+            for (int i = 0; i < kRoofGrid; ++i)
+            {
+                const int c = j * kRoofGrid + i;
+                bool is = g_roof_work.terrain[c];
+                if (g_roof_work.solid[c])
+                {
+                    is = true;
+                    for (int b = std::max(0, j - 1); b <= std::min(kRoofGrid - 1, j + 1); ++b)
+                        for (int a = std::max(0, i - 1); a <= std::min(kRoofGrid - 1, i + 1); ++a)
+                            if (floor_at(b * kRoofGrid + a)) is = false;
+                }
+                ground[c] = is;
+            }
+        static RoofMap filtered;
+        filtered = g_roof_work;
+        for (int j = 0; j < kRoofGrid; ++j)
+            for (int i = 0; i < kRoofGrid; ++i)
+            {
+                const int c = j * kRoofGrid + i;
+                const bool hit = g_roof_work.heights[c] > kRoofNone * 0.5f;
+                filtered.roofed[c] = hit && !ground[c] ? 1.0f : 0.0f;
+                bool near_built = false;
+                for (int b = std::max(0, j - 1); b <= std::min(kRoofGrid - 1, j + 1); ++b)
+                    for (int a = std::max(0, i - 1); a <= std::min(kRoofGrid - 1, i + 1); ++a)
+                    {
+                        const int n = b * kRoofGrid + a;
+                        if (g_roof_work.heights[n] > kRoofNone * 0.5f && !g_roof_work.terrain[n]) near_built = true;
+                    }
+                filtered.built[c] = near_built ? 1.0f : 0.0f;
+            }
+        for (int j = 0; j < kRoofGrid; ++j)
+            for (int i = 0; i < kRoofGrid; ++i)
+            {
+                if (!ground[j * kRoofGrid + i]) continue;
+                float lowest = g_roof_work.heights[j * kRoofGrid + i];
+                for (int b = std::max(0, j - 1); b <= std::min(kRoofGrid - 1, j + 1); ++b)
+                    for (int a = std::max(0, i - 1); a <= std::min(kRoofGrid - 1, i + 1); ++a)
+                        if (ground[b * kRoofGrid + a]) lowest = std::min(lowest, g_roof_work.heights[b * kRoofGrid + a]);
+                filtered.heights[j * kRoofGrid + i] = lowest;
+            }
         std::scoped_lock lock(g_roof_mutex);
         const int version = g_roof_shared.version + 1;
-        g_roof_shared = g_roof_work;
+        g_roof_shared = filtered;
         g_roof_shared.version = version;
         g_roof_published.store(version, std::memory_order_release);
         g_roof_next = -1;
