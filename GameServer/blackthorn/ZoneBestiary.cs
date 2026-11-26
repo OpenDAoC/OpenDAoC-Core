@@ -72,10 +72,11 @@ namespace DOL.GS
         public static void Build(IEnumerable<ItemDatabaseItem> items)
         {
             var byZone = new Dictionary<ushort, SortedDictionary<string, Entry>>();
+            // Named monsters are listed and counted too: they leave bodies and are dug like any species.
             foreach (GameNPC mob in NpcMgr.GetNPCs())
             {
                 Zone zone = mob?.CurrentZone;
-                if (zone == null || mob.IsNamed || mob.Realm != eRealm.None || string.IsNullOrWhiteSpace(mob.Name)
+                if (zone == null || mob.Realm != eRealm.None || string.IsNullOrWhiteSpace(mob.Name)
                     || mob is GameTrainingDummy || (mob.Flags & (GameNPC.eFlags.PEACE | GameNPC.eFlags.INVISIBLETOPLAYERS)) != 0)
                     continue;
                 if (!byZone.TryGetValue(zone.ID, out var entries))
