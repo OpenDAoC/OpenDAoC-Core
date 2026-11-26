@@ -60,7 +60,11 @@ export const FIRST_STEPS: {
   {
     title: "Find a group",
     body: "Open the BT menu for groups, the group finder and every Blackthorn window.",
-    command: { command: "/bto", description: "Open the BT menu", window: "BTMenu" },
+    command: {
+      command: "/bto",
+      description: "Open the BT menu",
+      window: "BTMenu",
+    },
   },
 ];
 
@@ -96,6 +100,11 @@ export const FEATURES: HelpFeature[] = [
         window: "QuestLog",
       },
       { command: "/items", description: "Item database", window: "Items" },
+      {
+        command: "/bestiary",
+        description: "Bestiary: the monsters you have discovered",
+        window: "Bestiary",
+      },
     ],
   },
   {
@@ -173,8 +182,14 @@ export const FEATURES: HelpFeature[] = [
     ],
     commands: [
       { command: "/siegeaward", description: "Your siege rewards" },
-      { command: "/siegesalvage", description: "Salvage your realm's siege engine" },
-      { command: "/mark", description: "Report your target's group to your realm" },
+      {
+        command: "/siegesalvage",
+        description: "Salvage your realm's siege engine",
+      },
+      {
+        command: "/mark",
+        description: "Report your target's group to your realm",
+      },
     ],
   },
   {
@@ -189,8 +204,16 @@ export const FEATURES: HelpFeature[] = [
     ],
     commands: [
       { command: "/craft", description: "Crafting window", window: "Craft" },
-      { command: "/enhance", description: "Enhancing window", window: "Enhance" },
-      { command: "/template", description: "Template builder", window: "Template" },
+      {
+        command: "/enhance",
+        description: "Enhancing window",
+        window: "Enhance",
+      },
+      {
+        command: "/template",
+        description: "Template builder",
+        window: "Template",
+      },
       { command: "/salvage", description: "Salvage items into materials" },
     ],
   },
@@ -373,11 +396,23 @@ export const COMMAND_GROUPS: HelpCommandGroup[] = [
         description: "Map, quests and named monsters",
         window: "Map",
       },
-      { command: "/character", description: "Character & Bags", window: "CharacterBags" },
-      { command: "/bagpack", description: "Inventory and bags", window: "Inventory" },
+      {
+        command: "/character",
+        description: "Character & Bags",
+        window: "CharacterBags",
+      },
+      {
+        command: "/bagpack",
+        description: "Inventory and bags",
+        window: "Inventory",
+      },
       { command: "/craft", description: "Crafting", window: "Craft" },
       { command: "/enhance", description: "Enhancing", window: "Enhance" },
-      { command: "/template", description: "Template builder", window: "Template" },
+      {
+        command: "/template",
+        description: "Template builder",
+        window: "Template",
+      },
       { command: "/items", description: "Item database", window: "Items" },
       {
         command: "/questsview",
@@ -389,7 +424,11 @@ export const COMMAND_GROUPS: HelpCommandGroup[] = [
         description: "Search the Blackthorn wiki",
         window: "Wiki",
       },
-      { command: "/settings", description: "In-game settings", window: "InGameSettings" },
+      {
+        command: "/settings",
+        description: "In-game settings",
+        window: "InGameSettings",
+      },
       { command: "/keys", description: "Key bindings", window: "KeyBindings" },
       {
         command: "/cmd",
@@ -449,7 +488,10 @@ export const COMMAND_GROUPS: HelpCommandGroup[] = [
     commands: [
       { command: "/bosscheck", description: "Which world bosses are alive" },
       { command: "/zonebonuses", description: "Active zone bonuses" },
-      { command: "/tome list", description: "Your unlocked and missing zone tomes" },
+      {
+        command: "/tome list",
+        description: "Your unlocked and missing zone tomes",
+      },
       {
         command: "/baf",
         description: "Which nearby monsters your target could bring",
@@ -509,7 +551,8 @@ export const RULE_SECTIONS: {
   },
   {
     title: "In-Game Behaviour",
-    subtitle: "Rules governing gameplay and interactions within the game world.",
+    subtitle:
+      "Rules governing gameplay and interactions within the game world.",
     rules: [
       "Cheating or hacking is forbidden. This includes radar tools, speed hacks, fly hacks, auto-clickers etc.",
       "AutoHotKey (AHK) is not allowed. Players may rebind keys using other software so that one keystroke equals one input. All other scripts, key input automation, delays or mouse scripts are strictly forbidden.",

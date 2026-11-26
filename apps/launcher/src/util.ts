@@ -122,6 +122,7 @@ export enum WindowType {
   KeepReforge,
   LootChest,
   Buyback,
+  Bestiary,
   LFG,
   Group,
   MiniMenuToggle,

@@ -1,15 +1,40 @@
+using BlackthornLauncher;
+using DOL.GS.API.Realtime;
 using DOL.GS.Services;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&bestiary", ePrivLevel.Player, "List the monsters you have discovered.", "/bestiary [page]")]
+    [CmdAttribute("&bestiary", ePrivLevel.Player, "Open your bestiary: the monsters you have discovered.", "/bestiary", "/bestiary list [page]")]
     public class BestiaryCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
         {
+            if (client?.Player == null)
+                return;
+
+            // "/bestiary" opens the BTUI window; "/bestiary list [page]" (or no launcher) keeps the text list.
+            if (!WantsTextList(args))
+            {
+                string token = BlackthornWebSocket.GetClientToken(client);
+                if (!string.IsNullOrWhiteSpace(token))
+                {
+                    _ = LauncherSignalRNotifier.NotifyOpenWindowAsync(token, "Bestiary");
+                    return;
+                }
+            }
+
+            ShowList(client, args);
+        }
+
+        internal static bool WantsTextList(string[] args) =>
+            args.Length > 1 && (args[1].Equals("list", System.StringComparison.OrdinalIgnoreCase) || int.TryParse(args[1], out _));
+
+        private void ShowList(GameClient client, string[] args)
+        {
             const int pageSize = 12;
             int page = 1;
-            if (args.Length > 2 || (args.Length == 2 && (!int.TryParse(args[1], out page) || page < 1)))
+            int pageArg = args.Length > 1 && args[1].Equals("list", System.StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+            if (args.Length > pageArg + 1 || (args.Length == pageArg + 1 && (!int.TryParse(args[pageArg], out page) || page < 1)))
             {
                 DisplaySyntax(client);
                 return;
@@ -32,7 +57,7 @@ namespace DOL.GS.Commands
             int start = (page - 1) * pageSize;
             var lines = names.GetRange(start, System.Math.Min(pageSize, names.Count - start));
             if (page < pages)
-                lines.Add($"Next: /bestiary {page + 1}");
+                lines.Add($"Next: /bestiary list {page + 1}");
             client.Out.SendCustomTextWindow($"Bestiary ({names.Count}) - {page}/{pages}", lines);
         }
     }

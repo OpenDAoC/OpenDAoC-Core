@@ -53,6 +53,7 @@ const StandingWindow = lazy(() => import("./btui/standing"));
 const ScoutReportWindow = lazy(() => import("./btui/scoutreport"));
 const LootChestWindow = lazy(() => import("./btui/lootchest"));
 const BuybackWindow = lazy(() => import("./btui/buyback"));
+const BestiaryWindow = lazy(() => import("./btui/bestiary"));
 const LootRollWindow = lazy(() => import("./btui/lootroll"));
 const Map = lazy(() => import("./btui/map"));
 const MerchantWindow = lazy(() => import("./btui/merchant"));
@@ -279,6 +280,11 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
   {
     path: "/btui/buyback",
     element: CAN_OPEN_BTUI_WEB_PREVIEW ? <BuybackWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/bestiary",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <BestiaryWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

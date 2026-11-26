@@ -195,6 +195,15 @@
       "aliases": [{ "windowName": "LootChest", "toggle": true }]
     },
     {
+      "key": "bestiary",
+      "path": "/btui/bestiary",
+      "width": 900,
+      "height": 600,
+      "x": 300,
+      "y": 140,
+      "aliases": [{ "windowName": "Bestiary", "toggle": true }]
+    },
+    {
       "key": "buyback",
       "path": "/btui/buyback",
       "width": 366,

@@ -28,6 +28,7 @@ import { InventoryItem } from "../auctionhouse";
 import AdvancedFiltersPanel from "../auctionhouse/AdvancedFiltersPanel";
 import BottomActionBar from "./BottomActionBar";
 import { readWindowExtraData, clearWindowExtraData } from "../windowExtraData";
+import { readItemSearchPayload } from "../bestiary/bestiaryLinks";
 import CategoryMenu from "../auctionhouse/CategoryMenu";
 import { buildMenusFromItemTypes } from "../auctionhouse/menuUtils";
 import SaveFilterModal from "../auctionhouse/SaveFilterModal";
@@ -570,6 +571,28 @@ function ItemDatabase({
         filter = stored;
         clearWindowExtraData();
       }
+      // The Bestiary window links a drop here by name: a plain name search.
+      const itemSearch = readItemSearchPayload(filter);
+      if (itemSearch) {
+        setOpenedByTemplateBuilder(false);
+        setStoredItemTypeToFind(null);
+        setStoredObjectTypeToFind(null);
+        setStoredDefaultMenuName(undefined);
+        setStoredTemplateRealm(null);
+        lastAppliedFilterRef.current = null;
+        const named: SearchFilter = {
+          ...DefaultSearchFilter,
+          searchTerm: itemSearch,
+        };
+        setToggledTab("browse");
+        setSelectedMenu(undefined);
+        setToggledMenu("");
+        setToggledType("");
+        setSelectedItem(null);
+        setSearchFilter(named);
+        window.setTimeout(() => void searchRef.current?.(1, named), 50);
+        return;
+      }
       if (
         !filter?.openedFromTemplateBuilder ||
         filter?.itemTypeToFind == null
@@ -815,6 +838,7 @@ function ItemDatabase({
     return { ...searchData, itemType: effectiveItemTypeToFind };
   };
 
+  const searchRef = useRef<typeof search | undefined>(undefined);
   const search = async (
     page: number = 1,
     overrideFilter?: SearchFilter,
@@ -989,6 +1013,8 @@ function ItemDatabase({
     // If we get less than 100 results, we're on the last page
     setIsLastPage(realmScopedItems.length < RESULTS_PER_PAGE);
   };
+
+  searchRef.current = search;
 
   const reset = () => {
     setResults(null);
