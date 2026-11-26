@@ -25,20 +25,48 @@ namespace DOL.GS
             public List<Spot> habitats { get; set; } = new();
             internal readonly Dictionary<Habitat, int> spawns = new();
             public SortedSet<string> drops { get; } = new(StringComparer.OrdinalIgnoreCase);
+            /// <summary>Level range of this species' spawns in the zone.</summary>
+            public int minLevel { get; set; }
+            public int maxLevel { get; set; }
+            /// <summary>How many of this species spawn in the zone.</summary>
+            public int spawnCount { get; set; }
+
+            internal void AddSpawn(int level)
+            {
+                if (spawnCount == 0 || level < minLevel)
+                    minLevel = level;
+                if (level > maxLevel)
+                    maxLevel = level;
+                spawnCount++;
+            }
         }
 
-        private static volatile Dictionary<ushort, Entry[]> zones = new();
+        private sealed record Snapshot(Dictionary<ushort, Entry[]> Zones, Dictionary<string, (ushort zoneId, Entry entry)[]> Species);
+
+        private static volatile Snapshot snapshot = new(new(), new(StringComparer.OrdinalIgnoreCase));
 
         public static IReadOnlyList<Entry> ForZone(ushort zoneId) =>
-            zones.TryGetValue(zoneId, out var entries) ? entries : Array.Empty<Entry>();
+            snapshot.Zones.TryGetValue(zoneId, out var entries) ? entries : Array.Empty<Entry>();
 
         /// <summary>Every zone this species lives in, with its entry there.</summary>
-        public static IEnumerable<(ushort zoneId, Entry entry)> ForSpecies(string name)
+        public static IReadOnlyList<(ushort zoneId, Entry entry)> ForSpecies(string name) =>
+            name != null && snapshot.Species.TryGetValue(name.Trim(), out var homes) ? homes : Array.Empty<(ushort, Entry)>();
+
+        /// <summary>Replaces the whole bestiary (Build, and tests).</summary>
+        internal static void Publish(Dictionary<ushort, Entry[]> byZone)
         {
-            foreach (var pair in zones)
+            var species = new Dictionary<string, List<(ushort, Entry)>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in byZone)
                 foreach (var entry in pair.Value)
-                    if (string.Equals(entry.name, name, StringComparison.OrdinalIgnoreCase))
-                        yield return (pair.Key, entry);
+                {
+                    if (!species.TryGetValue(entry.name, out var homes))
+                        species.Add(entry.name, homes = new List<(ushort, Entry)>());
+                    homes.Add((pair.Key, entry));
+                }
+            var index = new Dictionary<string, (ushort zoneId, Entry entry)[]>(species.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in species)
+                index.Add(pair.Key, pair.Value.ToArray());
+            snapshot = new Snapshot(byZone, index);
         }
 
         public static void Build(IEnumerable<ItemDatabaseItem> items)
@@ -56,6 +84,7 @@ namespace DOL.GS
                     entries.Add(mob.Name, entry = new Entry { name = mob.Name });
                 Habitat cell = Habitat.From(mob.X - zone.XOffset, mob.Y - zone.YOffset, HabitatCell);
                 entry.spawns[cell] = entry.spawns.GetValueOrDefault(cell) + 1;
+                entry.AddSpawn(mob.Level);
             }
             foreach (var entries in byZone.Values)
                 foreach (var entry in entries.Values)
@@ -68,7 +97,7 @@ namespace DOL.GS
                 foreach (var source in item.MobsThatDrop)
                     if (byZone.TryGetValue(source.ZoneID, out var entries) && entries.TryGetValue(source.Name, out var entry))
                         entry.drops.Add(item.Name);
-            zones = byZone.ToDictionary(pair => pair.Key, pair => pair.Value.Values.ToArray());
+            Publish(byZone.ToDictionary(pair => pair.Key, pair => pair.Value.Values.ToArray()));
         }
     }
 }

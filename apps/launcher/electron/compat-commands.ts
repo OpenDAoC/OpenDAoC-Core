@@ -107,6 +107,12 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 366,
     height: 600,
   },
+  Bestiary: {
+    route: "/btui/bestiary",
+    label: "bestiary",
+    width: 900,
+    height: 600,
+  },
   Buyback: {
     route: "/btui/buyback",
     label: "buyback",
@@ -457,6 +463,7 @@ const toggleNames = new Set([
   "Merchant",
   "LootChest",
   "Buyback",
+  "Bestiary",
   "LootRoll",
   "LFG",
   "GuildFinder",

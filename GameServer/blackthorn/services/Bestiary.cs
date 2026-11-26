@@ -17,6 +17,7 @@ namespace DOL.GS.Services
     /// </summary>
     public static class Bestiary
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly ConcurrentDictionary<string, DbBestiarySpecies> Species = new(StringComparer.OrdinalIgnoreCase);
         private static readonly object CatalogLock = new();
 
@@ -61,7 +62,56 @@ namespace DOL.GS.Services
 
             var entry = GetOrAddSpecies(speciesName.Trim());
             // The caller tells the player (see BestiaryDiscoveryFeedback).
-            return entry != null && Discover(player.DBCharacter, entry.Id);
+            if (entry == null || !Discover(player.DBCharacter, entry.Id))
+                return false;
+
+            RecordDiscoveryDate(player.DBCharacter, entry.Id);
+            return true;
+        }
+
+        /// <summary>One row per discovery so the bestiary window can say when (see DbBestiaryDiscovery).</summary>
+        private static void RecordDiscoveryDate(DbCoreCharacter character, int speciesId)
+        {
+            if (string.IsNullOrEmpty(character.ObjectId))
+                return;
+            try
+            {
+                GameServer.Database.AddObject(new DbBestiaryDiscovery
+                {
+                    CharacterId = character.ObjectId,
+                    SpeciesId = speciesId,
+                    DiscoveredAt = DateTime.UtcNow,
+                });
+            }
+            catch (Exception e)
+            {
+                log.Warn($"Could not record when {character.Name} discovered bestiary species {speciesId}", e);
+            }
+        }
+
+        /// <summary>
+        /// When this character dug up each species, by species name (UTC). Species discovered before dates
+        /// were recorded are missing. Reads the database: call it off the game loop.
+        /// </summary>
+        public static Dictionary<string, DateTime> GetDiscoveryDates(string characterId)
+        {
+            var dates = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(characterId))
+                return dates;
+
+            var rows = GameServer.Database.SelectObjects<DbBestiaryDiscovery>(DB.Column(nameof(DbBestiaryDiscovery.CharacterId)).IsEqualTo(characterId));
+            if (rows == null || rows.Count == 0)
+                return dates;
+
+            var names = new Dictionary<int, string>();
+            foreach (var pair in Species)
+                names[pair.Value.Id] = pair.Value.Name;
+
+            foreach (var row in rows)
+                if (names.TryGetValue(row.SpeciesId, out var name) &&
+                    (!dates.TryGetValue(name, out var known) || row.DiscoveredAt < known))
+                    dates[name] = DateTime.SpecifyKind(row.DiscoveredAt, DateTimeKind.Utc);
+            return dates;
         }
 
         private static DbBestiarySpecies GetOrAddSpecies(string name)

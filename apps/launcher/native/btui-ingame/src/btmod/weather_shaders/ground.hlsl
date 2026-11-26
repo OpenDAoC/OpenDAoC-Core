@@ -316,10 +316,15 @@ float4 main(float2 uv : TEXCOORD0
     float side = smoothstep(-0.35, 0.1, upness) * smoothstep(0.35, 0.75, tex2D(noise_map, sg * 0.15).a * 0.6 + tex2D(noise_map, sg * 0.041 + 0.37).a * 0.5 - 0.05 + 0.3 * upness);
 #endif
 #endif
-    float level = max(smoothstep(0.1, 0.4, upness), side * 0.5) * (z < 0.999999 ? 1 : 0);
-    level *= saturate((dist - rain.z) / 150) * (1 - smoothstep(fwd.w * 0.8, fwd.w * 0.98, dist));
-    // None under cover (see sheltered above).
-    level *= 1 - sheltered;
+    // Where snow may lie at all: on screen, outside the dry radius, short of
+    // the far plane, and not under cover (see sheltered above).
+    float lies = (z < 0.999999 ? 1 : 0) * saturate((dist - rain.z) / 150) * (1 - smoothstep(fwd.w * 0.8, fwd.w * 0.98, dist));
+    lies *= 1 - sheltered;
+    // Thick snow only on ground and slopes facing well up: keep walls lean
+    // back a little (Druim Cain's by about 13 degrees, upness 0.22), and a
+    // start at 0.1 buried them like the ground beside the plumb ones.
+    float flat = smoothstep(0.35, 0.6, upness) * lies;
+    float level = max(flat, side * 0.5 * lies);
 #if !SNOW_HAZE
     if (rain.w > 6.5) return float4(sheltered, level, tex2D(figure_map, uv).r, 0);
 #endif
@@ -327,9 +332,14 @@ float4 main(float2 uv : TEXCOORD0
     // Large-scale variation (a few hundred units): some walls and roof
     // slopes hold more, some less, so buildings don't all look the same.
     float vary = tex2D(noise_map, g * 0.011 + float2(w.z, -w.z) * 0.0004).a;
-    // Where level is 0 (under a roof, steep) there is none at all: thick
-    // snow (snow.w * 1.6 > 1) otherwise laid up to 60% inside buildings.
-    float cover = saturate(snow.w * 1.6 - (1 - level) - (vary - 0.5) * 0.6) * saturate(level * 4) * 0.9 * open;
+    // Thick snow (snow.w * 1.6 > 1) buries whatever faces up. Where flat is 0
+    // (under a roof, steep) there is none of it: it otherwise laid up to 60%
+    // inside buildings.
+    float cover = saturate(snow.w * 1.6 - (1 - flat) - (vary - 0.5) * 0.6) * saturate(flat * 4);
+    // Steep faces only take a light dusting in patches, never the thick
+    // snow: fed through the boost above, the patches turned whole keep walls
+    // 90% white in flat slabs (Druim Cain).
+    cover = max(cover, side * lies * snow.w * 0.3) * 0.9 * open;
     float drift = 0.95 + 0.1 * tex2D(noise_map, g * 0.03).a;
     // Fine grain from two layers, the second turned about 31 degrees and at
     // another scale, so no grid lines up: a single layer repeated every 14

@@ -16,6 +16,7 @@ import { useCharacterChange } from "../hooks/useCharacterChange";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { NO_ZONE_ID, WindowType } from "../../util";
 import { clearWindowExtraData, readWindowExtraData } from "../windowExtraData";
+import { readBestiaryCreaturePayload } from "../bestiary/bestiaryLinks";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
@@ -947,6 +948,36 @@ function Map() {
     return () =>
       window.removeEventListener("btui-window-extra-data", onExtraData);
   }, [allZones, setMapTransform]);
+
+  // The Bestiary window's "Show on map": open that creature's zone with the
+  // Bestiary tab on it, so its habitat heatmap is drawn.
+  const selectAtlasCreature = atlas.select;
+  useEffect(() => {
+    const apply = (payload: unknown) => {
+      const creature = readBestiaryCreaturePayload(payload);
+      if (!creature) return;
+      const zone = allZones.find((item) => item.ZoneID === creature.zoneId);
+      if (!zone) return;
+      clearWindowExtraData();
+      updateMapSettings({ showQuestsPanel: true });
+      setOverrideMapZone(zone);
+      setShowRealmOverview(false);
+      setMapTransform(SINGLE_ZONE_TRANSFORM);
+      setSelectedMarker(undefined);
+      setFocusedMarkerId(null);
+      setNpcQuestMarker(null);
+      setSelectedQuestId(-1);
+      setCustomRightSide("");
+      setShowMissingExploration(false);
+      setBestiaryOpen(true);
+      selectAtlasCreature(creature.name);
+    };
+    apply(readWindowExtraData());
+    const listener = (event: Event) => apply((event as CustomEvent).detail);
+    window.addEventListener("btui-window-extra-data", listener);
+    return () => window.removeEventListener("btui-window-extra-data", listener);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allZones]);
 
   useEffect(() => {
     setParentSizes((a) => a + 1);
