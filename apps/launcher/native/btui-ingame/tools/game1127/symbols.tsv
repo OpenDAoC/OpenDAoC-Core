@@ -116,6 +116,7 @@ data	SkyRoot	0x01495950				sky manager; weather is off while it is null
 data	SkyMode	0x01495824				3 and 4: no weather (0x5895d7)
 data	SkyPrimary	0x01495954				sky object: weather +0x2c (on +0x2c, front +0x30, width +0x34, speed +0x38, intensity +0x3c, ramp +0x40), climate +0x48, storm +0x1a2c, fog +0x1a34, rain +0x1a38, snow +0x1a3c
 data	SkySecondary	0x01495958				second sky object, same layout
+data	GameSound	0x02312948				sound manager (0x55a597): +0 driver up; on flags +2 sounds, +3 music, +4 ambient music, +5 ambient sounds (Options sliders 0x451821.., Off clears the flag); volumes 0..1 +0x1c sounds, +0x24 music, +0x2c ambient music, +0x34 ambient sounds
 fn	SendTcp	0x0042828e	8		unsigned __cdecl(const unsigned char* payload, unsigned opcode, unsigned length, unsigned param)	sends one TCP packet; 0xAF is a typed command (payload byte 0, then the line, '&' for '/')
 fn	WeatherPacket	0x00412b3f	6			0x92 Weather handler, payload in ESI after the byteswap 0x428a4d (fields +0 x, +4 width, +8 fog, +10 speed, +12 intensity swapped; +14 left in network order)
 data	GameClock	0x00999494				game time of day in seconds (float, wraps at 86400; day 6..18 h); rate at 0x999498

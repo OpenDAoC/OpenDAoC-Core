@@ -302,6 +302,9 @@ inline constexpr DataSymbol SkyPrimary{"SkyPrimary", 0x01495954U};
 // second sky object, same layout
 inline constexpr DataSymbol SkySecondary{"SkySecondary", 0x01495958U};
 
+// sound manager (0x55a597): +0 driver up; on flags +2 sounds, +3 music, +4 ambient music, +5 ambient sounds (Options sliders 0x451821.., Off clears the flag); volumes 0..1 +0x1c sounds, +0x24 music, +0x2c ambient music, +0x34 ambient sounds
+inline constexpr DataSymbol GameSound{"GameSound", 0x02312948U};
+
 // sends one TCP packet; 0xAF is a typed command (payload byte 0, then the line, '&' for '/')
 using SendTcpFn = unsigned(__cdecl*)(const unsigned char* payload, unsigned opcode, unsigned length, unsigned param);
 inline constexpr FunctionSymbol SendTcp{"SendTcp", 0x0042828eU, {0x55, 0x8b, 0xec, 0xb8, 0x20, 0x11, 0x00, 0x00}, 8};

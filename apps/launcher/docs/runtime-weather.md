@@ -98,6 +98,12 @@ are replaced; the rest of the file is kept, and the file is not touched when it 
 The launcher is the source of truth: a `/weatherfx volume` changed in game holds until the next
 launch or slider change.
 
+The game's own sound options apply on top: the weather plays at `volume` times the lower of the
+game's **Sounds** and **Ambient Sounds** levels, so it is silent when either is Off, or when the
+game's sound system is off (`sound=0` in user.dat, or no sound driver). Those are read every frame
+from the game's sound manager (`GameSound` 0x2312948: on flags +2 sounds, +5 ambient sounds;
+volumes +0x1c, +0x34), and the log says `game sound level n` when the level changes.
+
 ## Wet ground
 
 Rain wets the ground over ~25 s and it dries over ~2 minutes after (eased on the game thread from

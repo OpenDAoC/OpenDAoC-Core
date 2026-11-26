@@ -445,6 +445,21 @@ bool CallGameSnowAmount(std::uintptr_t system, float amount)
     }
 }
 
+// The game's own sound settings (Options: Sounds and Ambient Sounds): weather
+// sound follows the quieter of the two, and is silent when either is off or
+// the game's sound system is off (user.dat sound=0, or no driver).
+float GameSoundLevel()
+{
+    const std::uintptr_t sound = game::Address(sym::GameSound.va);
+    if (ReadOr<std::uint8_t>(sound + 0x0, 0) == 0) return 0.0f;
+    const auto level = [&](std::uintptr_t on, std::uintptr_t volume) {
+        if (ReadOr<std::uint8_t>(sound + on, 0) == 0) return 0.0f;
+        const float value = ReadOr<float>(sound + volume, 0.0f);
+        return value == value ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
+    };
+    return std::min(level(0x2, 0x1c), level(0x5, 0x34));
+}
+
 // The game only sets its snowfall while the weather changes: when btmod takes
 // the snow over in a steady storm, the game's particles are put out at once.
 void HideGameSnowNow()
@@ -3688,7 +3703,16 @@ void __cdecl BeforeUiScene()
     {
         audio_started = true;
         audio::Start();
-        audio::SetVolume(s.volume);
+        const float game_level = GameSoundLevel();
+        static float logged_level = -1.0f;
+        if (std::fabs(game_level - logged_level) > 0.01f)
+        {
+            logged_level = game_level;
+            wchar_t line[96];
+            swprintf_s(line, L"game sound level %.2f (Sounds/Ambient Sounds)", game_level);
+            LogLine(line);
+        }
+        audio::SetVolume(s.volume * game_level);
         audio::SetMix(s.rain_volume, s.roof_volume, s.wind_volume, s.thunder_volume);
         audio::SetLevels(std::min(1.0f, g_rain * 0.9f), std::min(1.0f, g_snow * (0.3f + 0.7f * g_storm)));
         audio::SetIndoor(g_indoor);
