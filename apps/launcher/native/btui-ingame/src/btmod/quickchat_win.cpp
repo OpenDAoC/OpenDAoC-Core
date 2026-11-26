@@ -89,12 +89,12 @@ int ResolveKey(int key)
 
 bool WheelKeyDown(bool focused)
 {
-    if (g_config.key == kKeyOff)
+    if (!g_config.enabled || g_config.key == kKeyOff)
     {
         if (!g_logged_off)
         {
             g_logged_off = true;
-            Log(L"quickchat", L"wheel is off (key = off)");
+            Log(L"quickchat", L"wheel is off (needs enabled = on in btmod-quickchat.txt)");
         }
         g_hook_down = false;
         return false;
@@ -160,7 +160,9 @@ void RefreshConfig()
     Config parsed = Parse(text.str());
     if (parsed.pages.empty())
     {
+        const bool enabled = parsed.enabled;
         parsed = Parse(kDefaultFile);
+        parsed.enabled = enabled;
         parsed.warnings.push_back("no pages with slots; using the defaults");
     }
     g_config = std::move(parsed);
@@ -169,7 +171,8 @@ void RefreshConfig()
     std::size_t slots = 0;
     for (const Page& page : g_config.pages) slots += page.slots.size();
     LogText("loaded " + std::to_string(g_config.pages.size()) + " pages, " +
-        std::to_string(slots) + " slots, key " + g_config.key_name);
+        std::to_string(slots) + " slots, key " + g_config.key_name +
+        (g_config.enabled ? "" : " (off)"));
     for (const std::string& warning : g_config.warnings) LogText("btmod-quickchat.txt " + warning);
 }
 

@@ -44,6 +44,8 @@ inline constexpr int kKeyOff = -1;
 
 struct Config
 {
+    // Opt-in: only "enabled = on" turns the wheel on.
+    bool enabled{false};
     int key{kGraveKey};
     std::string key_name{"grave"};
     std::vector<Page> pages;
@@ -122,6 +124,13 @@ inline Config Parse(std::string_view text)
         }
         std::string label = Trim(std::string_view(line).substr(0, equals));
         std::string value = Trim(std::string_view(line).substr(equals + 1));
+        if (config.pages.empty() && Lower(label) == "enabled")
+        {
+            if (const std::size_t hash = value.find('#'); hash != std::string::npos) value = Trim(value.substr(0, hash));
+            const std::string flag = Lower(value);
+            config.enabled = flag == "on" || flag == "yes" || flag == "true" || flag == "1";
+            continue;
+        }
         if (config.pages.empty() && Lower(label) == "key")
         {
             // Strip a trailing comment.
@@ -183,6 +192,7 @@ inline int SlotAt(float dx, float dy, std::size_t slot_count, float dead_zone)
 }
 
 inline constexpr char kDefaultFile[] = R"(# btmod quick-chat wheel
+# Off unless "enabled = on" below.
 # Hold the key, flick the mouse toward a slot and let go: the slot's line runs
 # as if you had typed it. Let go in the middle to cancel. Scroll the mouse wheel
 # while it is open to switch page.
@@ -193,6 +203,7 @@ inline constexpr char kDefaultFile[] = R"(# btmod quick-chat wheel
 # Pages: [Name], then up to 8 "Label = line", clockwise from the top.
 # Lines: /g group, /s say, /gu guild, /as alliance, emotes like /wave.
 
+enabled = off
 key = grave
 
 [Callouts]

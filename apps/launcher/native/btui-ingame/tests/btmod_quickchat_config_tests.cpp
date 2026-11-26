@@ -49,6 +49,9 @@ int main()
     check(Parse("key = nope\n[P]\nA = /s a\n").key == kGraveKey, "an unknown key keeps the default");
     check(Parse("key = off\n[P]\nA = /s a\n").key == kKeyOff && KeyFromName("None") == kKeyOff,
         "key = off (or none) turns the wheel off");
+    check(!defaults.enabled, "the default file leaves the wheel off");
+    check(!Parse("key = oem3\n[P]\nA = /s a\n").enabled, "older files without enabled = on stay off");
+    check(Parse("enabled = on  # yes\nkey = grave\n[P]\nA = /s a\n").enabled, "enabled = on turns the wheel on");
 
     // Slots: 0 at the top, clockwise; screen y grows downward.
     check(SlotAt(0, -100, 8, 30) == 0, "straight up is slot 0");

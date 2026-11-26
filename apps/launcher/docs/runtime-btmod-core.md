@@ -134,6 +134,8 @@ let go: the slot's line runs exactly as if typed (`/g Incoming!`, `/wave`,
 `/s gg`). Let go in the middle to cancel; scroll the mouse wheel while it is
 open to change page.
 
+- Off by default: it only opens when `btmod-quickchat.txt` has `enabled = on`
+  (the default key clashed with players' own binds, such as attack mode).
 - `btmod-quickchat.txt` next to game1127.dll holds the key and the pages. It
   is written with three default pages (Callouts, Emotes, Banter) on first use
   and reloaded within a second of being saved, so players can edit it while
