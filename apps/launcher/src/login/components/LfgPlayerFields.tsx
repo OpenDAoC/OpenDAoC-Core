@@ -52,6 +52,7 @@ export default function LfgPlayerFields({
   onChange,
   realm,
   known = [],
+  disabled = false,
   idPrefix,
 }: {
   value: LfgPlayer;
@@ -60,6 +61,8 @@ export default function LfgPlayerFields({
   realm?: number;
   /** The account's characters, offered as name suggestions. */
   known?: LfgKnownCharacter[];
+  /** Lock the identity when editing an existing group. */
+  disabled?: boolean;
   idPrefix: string;
 }) {
   const groups = realm
@@ -113,6 +116,7 @@ export default function LfgPlayerFields({
               setOpen(false);
             }
           }}
+          disabled={disabled}
         />
         {showList && (
           <ul
@@ -153,6 +157,7 @@ export default function LfgPlayerFields({
         <span>Class</span>
         <select
           value={value.classId}
+          disabled={disabled}
           onChange={(e) =>
             onChange({ ...value, classId: Number(e.target.value) })
           }
@@ -188,6 +193,7 @@ export default function LfgPlayerFields({
           min={1}
           max={50}
           value={value.level || ""}
+          disabled={disabled}
           onChange={(e) =>
             onChange({
               ...value,

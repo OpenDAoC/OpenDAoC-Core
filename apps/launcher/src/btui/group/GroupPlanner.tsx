@@ -51,6 +51,7 @@ export interface PlannerPosting {
   leaderOnline: boolean;
   /** "Friends", "Guild"...; absent for public groups. */
   visibility?: string | null;
+  visibilityFlags?: number;
   roles: PlannerRole[];
   requests: PlannerApplication[];
 }
@@ -68,7 +69,41 @@ export type PlannerTransport = (
   command: Record<string, unknown>,
 ) => Promise<PlannerResponse>;
 const realms = ["", "Albion", "Midgard", "Hibernia"];
-const activities = ["", "RvR", "PvE"];
+const activityOptions = [
+  { value: 1, label: "RvR" },
+  { value: 2, label: "PvE leveling" },
+  { value: 3, label: "Dragon raid" },
+  { value: 4, label: "Darkness Falls" },
+  { value: 5, label: "Thidranki" },
+  { value: 6, label: "Keep siege" },
+  { value: 7, label: "Relic raid" },
+  { value: 8, label: "Questing" },
+  { value: 9, label: "Other" },
+];
+const activityValues: Record<string, number> = {
+  RvR: 1,
+  PvELeveling: 2,
+  DragonRaid: 3,
+  DarknessFalls: 4,
+  Thidranki: 5,
+  KeepSiege: 6,
+  RelicRaid: 7,
+  Questing: 8,
+  Other: 9,
+  ServerEvent: 10,
+};
+const roleOptions = [
+  { value: 0, label: "Any" },
+  { value: 1, label: "Heals" },
+  { value: 2, label: "Tank" },
+  { value: 3, label: "Melee" },
+  { value: 4, label: "Caster" },
+  { value: 5, label: "Speed" },
+  { value: 6, label: "Bomb" },
+  { value: 7, label: "AoE" },
+  { value: 8, label: "Stealth" },
+  { value: 9, label: "DPS" },
+];
 export const activityCategory = (p: PlannerPosting) =>
   p.activityCategory ||
   (["RvR", "Thidranki", "KeepSiege", "RelicRaid"].includes(p.activity)
@@ -124,6 +159,7 @@ export default function GroupPlanner({
   const [until, setUntil] = useState("");
   const [selected, setSelected] = useState(initialPlan);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [characterId, setCharacterId] = useState("");
   const [roleId, setRoleId] = useState("");
   const [notice, setNotice] = useState("");
@@ -157,6 +193,7 @@ export default function GroupPlanner({
     onSuccess: async (result) => {
       setNotice(result.message || "Updated.");
       setCreating(false);
+      setEditing(false);
       setCancelId("");
       if (result.postingId) setSelected(result.postingId);
       await cache.invalidateQueries({ queryKey: ["group-planner"] });
@@ -223,6 +260,7 @@ export default function GroupPlanner({
                 setView(tab);
                 setSelected("");
                 setCreating(false);
+                setEditing(false);
               }}
             >
               {tab === "browse"
@@ -246,6 +284,7 @@ export default function GroupPlanner({
             disabled={!characters.length}
             onClick={() => {
               setCreating(true);
+              setEditing(false);
               setSelected("");
               mutation.reset();
             }}
@@ -284,7 +323,12 @@ export default function GroupPlanner({
         <PlanForm
           characters={characters}
           busy={pending}
-          onCancel={() => setCreating(false)}
+          posting={editing ? posting : undefined}
+          editing={editing}
+          onCancel={() => {
+            setCreating(false);
+            setEditing(false);
+          }}
           onSubmit={act}
         />
       ) : posting ? (
@@ -295,6 +339,7 @@ export default function GroupPlanner({
               onClick={() => {
                 setSelected("");
                 setCancelId("");
+                setEditing(false);
               }}
             >
               ← All plans
@@ -436,7 +481,7 @@ export default function GroupPlanner({
                         })
                       }
                     >
-                      {application.accepted ? "Remove" : "Decline"}
+                      {application.accepted ? "Kick" : "Decline"}
                     </button>
                   </div>
                 )}
@@ -465,12 +510,23 @@ export default function GroupPlanner({
                   </button>
                 </div>
               ) : (
-                <button
-                  className={button}
-                  onClick={() => setCancelId(posting.id)}
-                >
-                  Cancel plan
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className={button}
+                    onClick={() => {
+                      setEditing(true);
+                      setCreating(true);
+                    }}
+                  >
+                    Edit plan
+                  </button>
+                  <button
+                    className={button}
+                    onClick={() => setCancelId(posting.id)}
+                  >
+                    Cancel plan
+                  </button>
+                </div>
               )}
             </div>
           ) : mine ? (
@@ -753,72 +809,188 @@ const visibilityChoices = [
 function PlanForm({
   characters,
   busy,
+  posting,
+  editing = false,
   onCancel,
   onSubmit,
 }: {
   characters: PlannerCharacter[];
   busy: boolean;
+  posting?: PlannerPosting;
+  editing?: boolean;
   onCancel: () => void;
   onSubmit: (command: Record<string, unknown>) => void;
 }) {
-  const [character, setCharacter] = useState(characters[0]?.id || "");
-  const [objective, setObjective] = useState("");
-  const [activity, setActivity] = useState(2);
-  const [start, setStart] = useState(() =>
-    localDate(new Date(Date.now() + 3600000)),
+  const existingLeader = posting
+    ? characters.find(
+        (candidate) =>
+          candidate.name.toLowerCase() === posting.leader.toLowerCase(),
+      )
+    : undefined;
+  const [character, setCharacter] = useState(
+    existingLeader?.id || characters[0]?.id || "",
   );
-  const [min, setMin] = useState(1);
-  const [max, setMax] = useState(50);
-  const [places, setPlaces] = useState(7);
-  const [visibility, setVisibility] = useState(0);
+  const [objective, setObjective] = useState(posting?.objective || "");
+  const [activity, setActivity] = useState(
+    activityValues[posting?.activity || ""] || 2,
+  );
+  const [start, setStart] = useState(() =>
+    posting?.startTime
+      ? localDate(new Date(posting.startTime))
+      : localDate(new Date(Date.now() + 3600000)),
+  );
+  const [end, setEnd] = useState(() =>
+    posting?.endTime ? localDate(new Date(posting.endTime)) : "",
+  );
+  const [min, setMin] = useState(posting?.minLevel || 1);
+  const [max, setMax] = useState(posting?.maxLevel || 50);
+  const [roles, setRoles] = useState<
+    Array<{ id?: string; role: number; countNeeded: number }>
+  >(
+    posting?.roles.length
+      ? posting.roles.map((role) => ({
+          id: role.id,
+          role:
+            roleOptions.find((option) => option.label === role.name)?.value ||
+            0,
+          countNeeded: role.capacity,
+        }))
+      : [{ role: 0, countNeeded: 7 }],
+  );
+  const [notes, setNotes] = useState(posting?.notes || "");
+  const [discordName, setDiscordName] = useState(posting?.discordName || "");
+  const initialVisibility =
+    posting?.visibilityFlags ??
+    (posting?.visibility || "").split(",").reduce((flags, value) => {
+      const label = value.trim().toLowerCase();
+      if (label === "friends") return flags | 1;
+      if (label === "guild") return flags | 2;
+      if (label === "alliance") return flags | 4;
+      return flags;
+    }, 0);
+  const [visibility, setVisibility] = useState(initialVisibility);
   const leader = characters.find((c) => c.id === character);
   const choices = visibilityChoices.filter(
     (choice) =>
       !choice.needs ||
       (choice.needs === "guild" && !!leader?.guildName) ||
-      (choice.needs === "alliance" && !!leader?.guildName && leader.inAlliance),
+      (choice.needs === "alliance" &&
+        !!leader?.guildName &&
+        leader.inAlliance) ||
+      (editing && !!(initialVisibility & choice.value)),
   );
-  const shownVisibility = choices.some((c) => c.value === visibility)
-    ? visibility
-    : 0;
+  const allowedVisibility =
+    (editing ? initialVisibility : 0) |
+    (leader?.guildName ? 2 : 0) |
+    (leader?.guildName && leader.inAlliance ? 4 : 0) |
+    1;
+  const shownVisibility = visibility & allowedVisibility;
+  const places = roles.reduce((sum, role) => sum + role.countNeeded, 0);
+  const roleProblem =
+    roles.length === 0
+      ? "Add at least one role."
+      : roles.some(
+            (role) =>
+              role.countNeeded < 1 ||
+              role.countNeeded > 7 ||
+              roles.some((other) => other !== role && other.role === role.role),
+          )
+        ? "Choose unique roles with 1-7 places each."
+        : places > 7
+          ? "A group holds eight players including its leader."
+          : "";
+  const startDate = new Date(start);
+  const endDate = end ? new Date(end) : null;
+  const timeProblem =
+    Number.isNaN(startDate.getTime()) ||
+    startDate.getTime() < Date.now() - 5 * 60000
+      ? "Choose a valid start time in the future."
+      : endDate &&
+          (Number.isNaN(endDate.getTime()) ||
+            endDate.getTime() <= startDate.getTime() ||
+            endDate.getTime() > startDate.getTime() + 24 * 60 * 60000)
+        ? "Choose an end time after the start, at most 24 hours later."
+        : "";
+  const discordProblem =
+    discordName.trim() &&
+    !/^@?[A-Za-z0-9_.]{2,32}(#\d{4})?$/.test(discordName.trim())
+      ? "Enter a valid Discord username."
+      : "";
+  const currentActivityOption = activityOptions.find(
+    (option) => option.value === activity,
+  );
+  const activityChoices = currentActivityOption
+    ? activityOptions
+    : [
+        ...activityOptions,
+        { value: activity, label: posting?.activity || "Existing activity" },
+      ];
+  const addRole = () => {
+    const next = roleOptions.find(
+      (option) => !roles.some((role) => role.role === option.value),
+    );
+    if (next) setRoles([...roles, { role: next.value, countNeeded: 1 }]);
+  };
+  const removeRole = (index: number) =>
+    setRoles((current) =>
+      current.filter((_, roleIndex) => roleIndex !== index),
+    );
   return (
     <form
       className="rounded-lg border border-neutral-700 bg-neutral-900 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({
-          action: "create",
-          characterId: character,
+          action: editing ? "update" : "create",
+          ...(editing
+            ? { postingId: posting?.id }
+            : { characterId: character }),
           objective,
           activityType: activity,
-          startTime: new Date(start).toISOString(),
+          startTime: startDate.toISOString(),
+          ...(endDate
+            ? { endTime: endDate.toISOString(), clearEndTime: false }
+            : editing
+              ? { clearEndTime: true }
+              : {}),
           minLevel: min,
           maxLevel: max,
-          roles: [{ role: 0, countNeeded: places }],
+          notes,
+          discordName: discordName.trim().replace(/^@/, ""),
+          roles,
           visibility: shownVisibility,
         });
       }}
     >
-      <h2 className="mb-1 text-xl font-semibold">Plan your next group</h2>
+      <h2 className="mb-1 text-xl font-semibold">
+        {editing ? "Edit your group plan" : "Plan your next group"}
+      </h2>
       <p className="mb-5 text-xs text-neutral-400">
-        Pick a time, leave space for your party, and let players apply while
-        you're offline.
+        {editing
+          ? "Update the plan details; accepted players keep their reservations unless their role is removed."
+          : "Pick a time, leave space for your party, and let players apply while you're offline."}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-xs text-neutral-400">
           Group leader
-          <select
-            required
-            className={`${input} mt-1`}
-            value={character}
-            onChange={(e) => setCharacter(e.target.value)}
-          >
-            {characters.map((c) => (
-              <option key={c.id} value={c.id}>
-                {characterLabel(c)} · {realms[c.realm]}
-              </option>
-            ))}
-          </select>
+          {editing ? (
+            <div className={`${input} mt-1 text-neutral-300`}>
+              {posting?.leader || leader?.name || "Current leader"}
+            </div>
+          ) : (
+            <select
+              required
+              className={`${input} mt-1`}
+              value={character}
+              onChange={(e) => setCharacter(e.target.value)}
+            >
+              {characters.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {characterLabel(c)} · {realms[c.realm]}
+                </option>
+              ))}
+            </select>
+          )}
         </label>
         <label className="text-xs text-neutral-400">
           Activity
@@ -827,9 +999,9 @@ function PlanForm({
             value={activity}
             onChange={(e) => setActivity(Number(e.target.value))}
           >
-            {activities.slice(1).map((name, i) => (
-              <option key={name} value={i + 1}>
-                {name}
+            {activityChoices.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </select>
@@ -862,6 +1034,27 @@ function PlanForm({
             onChange={(e) => setObjective(e.target.value)}
           />
         </label>
+        <label className="text-xs text-neutral-400 sm:col-span-2">
+          Details and setup (optional)
+          <textarea
+            rows={3}
+            maxLength={1000}
+            className={`${input} mt-1`}
+            placeholder="e.g. Looking for a tank and two healers. Bring speed."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-neutral-400 sm:col-span-2">
+          Discord username (optional)
+          <input
+            maxLength={40}
+            className={`${input} mt-1`}
+            placeholder="So players can message you"
+            value={discordName}
+            onChange={(e) => setDiscordName(e.target.value)}
+          />
+        </label>
         <label className="text-xs text-neutral-400">
           Start time · {Intl.DateTimeFormat().resolvedOptions().timeZone}
           <input
@@ -872,6 +1065,17 @@ function PlanForm({
             className={`${input} mt-1`}
             value={start}
             onChange={(e) => setStart(e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-neutral-400">
+          End time (optional)
+          <input
+            type="datetime-local"
+            min={start}
+            max={localDate(new Date(new Date(start).getTime() + 24 * 3600000))}
+            className={`${input} mt-1`}
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
           />
         </label>
         <div className="grid grid-cols-2 gap-2">
@@ -902,33 +1106,133 @@ function PlanForm({
         </div>
       </div>
       <div className="my-5 border-y border-neutral-700 py-4">
-        <label className="flex items-center gap-3 text-sm font-semibold">
-          Places to fill
-          <input
-            aria-label="Places to fill"
-            required
-            type="number"
-            min={1}
-            max={7}
-            className={`${input} !w-24`}
-            value={places}
-            onChange={(e) => setPlaces(Number(e.target.value))}
-          />
-        </label>
+        {editing ? (
+          <>
+            <span className="text-sm font-semibold">Roles and places</span>
+            <div className="mt-3 space-y-2">
+              {roles.map((role, index) => (
+                <div
+                  className="flex flex-wrap items-center gap-2"
+                  key={role.id || index}
+                >
+                  <select
+                    className={`${input} !w-36`}
+                    value={role.role}
+                    onChange={(e) =>
+                      setRoles((current) =>
+                        current.map((item, roleIndex) =>
+                          roleIndex === index
+                            ? { ...item, role: Number(e.target.value) }
+                            : item,
+                        ),
+                      )
+                    }
+                  >
+                    {roleOptions.map((option) => (
+                      <option
+                        key={option.value}
+                        value={option.value}
+                        disabled={roles.some(
+                          (other, otherIndex) =>
+                            otherIndex !== index && other.role === option.value,
+                        )}
+                      >
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    aria-label={`${roleOptions.find((option) => option.value === role.role)?.label || "Role"} places`}
+                    type="number"
+                    min={1}
+                    max={7}
+                    className={`${input} !w-20`}
+                    value={role.countNeeded}
+                    onChange={(e) =>
+                      setRoles((current) =>
+                        current.map((item, roleIndex) =>
+                          roleIndex === index
+                            ? {
+                                ...item,
+                                countNeeded: Number(e.target.value) || 0,
+                              }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                  {roles.length > 1 && (
+                    <button
+                      type="button"
+                      className={button}
+                      onClick={() => removeRole(index)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                type="button"
+                className={button}
+                disabled={roles.length >= roleOptions.length}
+                onClick={addRole}
+              >
+                Add role
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-neutral-400">
+              {places}/7 places configured. Accepted players must remain within
+              their role's capacity.
+            </p>
+          </>
+        ) : (
+          <label className="flex items-center gap-3 text-sm font-semibold">
+            Places to fill
+            <input
+              aria-label="Places to fill"
+              required
+              type="number"
+              min={1}
+              max={7}
+              className={`${input} !w-24`}
+              value={roles[0]?.countNeeded || 0}
+              onChange={(e) =>
+                setRoles([
+                  { role: 0, countNeeded: Number(e.target.value) || 0 },
+                ])
+              }
+            />
+          </label>
+        )}
         <p className="mt-2 text-xs text-neutral-400">
           Up to seven other players. Review each applicant's class and level
           before accepting.
         </p>
       </div>
+      {(roleProblem || timeProblem || discordProblem) && (
+        <p role="alert" className="mb-4 text-sm text-red-300">
+          {roleProblem || timeProblem || discordProblem}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <button type="button" className={button} onClick={onCancel}>
           Back
         </button>
         <button
-          disabled={busy || places < 1 || places > 7 || !character}
+          disabled={
+            busy ||
+            places < 1 ||
+            places > 7 ||
+            (!editing && !character) ||
+            !!roleProblem ||
+            !!timeProblem ||
+            !!discordProblem ||
+            !objective.trim()
+          }
           className={primary}
         >
-          {busy ? "Saving…" : "Create group plan"}
+          {busy ? "Saving…" : editing ? "Save changes" : "Create group plan"}
         </button>
       </div>
     </form>

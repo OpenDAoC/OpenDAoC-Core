@@ -2,7 +2,9 @@ import React from "react";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { usePlayerInfo } from "../../btui/components/PlayerInfoProvider";
 import { httpGet, httpPost } from "../../http/http";
-import LauncherLfgCreate from "./LauncherLfgCreate";
+import LauncherLfgCreate, {
+  type LauncherLfgEditPosting,
+} from "./LauncherLfgCreate";
 import LfgGroupChat from "./LfgGroupChat";
 import LfgPlayerFields, {
   emptyLfgPlayer,
@@ -61,6 +63,7 @@ interface LfgPosting {
   endTime?: string | null;
   notes?: string;
   discordName?: string;
+  visibilityFlags?: number;
   /** "Friends", "Guild, Alliance"...; absent for public groups. */
   visibility?: string | null;
   groupMembers?: LfgCharacter[];
@@ -199,7 +202,9 @@ function getOpenRoles(posting: LfgPosting) {
 function getMyRequest(posting: LfgPosting): LfgJoinRequest | undefined {
   for (const role of posting.neededRoles || []) {
     const request = (role.joinRequests || []).find(
-      (candidate) => candidate.character?.isMe,
+      (candidate) =>
+        candidate.character?.isMe &&
+        (candidate.isPending || candidate.isAccepted),
     );
     if (request) return request;
   }
@@ -241,6 +246,59 @@ function getEligibleCharacters(
   return characters.filter((character) => character.realm === posting.realm);
 }
 
+const ACTIVITY_VALUES: Record<string, number> = {
+  RvR: 1,
+  PvELeveling: 2,
+  DragonRaid: 3,
+  DarknessFalls: 4,
+  Thidranki: 5,
+  KeepSiege: 6,
+  RelicRaid: 7,
+  Questing: 8,
+  Other: 9,
+  ServerEvent: 10,
+};
+
+const ROLE_VALUES: Record<string, number> = {
+  Any: 0,
+  Heals: 1,
+  Tank: 2,
+  Melee: 3,
+  Caster: 4,
+  Speed: 5,
+  Bomb: 6,
+  AoE: 7,
+  Stealth: 8,
+  DPS: 9,
+};
+
+function getVisibilityFlags(posting: LfgPosting): number {
+  if (typeof posting.visibilityFlags === "number")
+    return posting.visibilityFlags;
+  if (!posting.visibility) return 0;
+  return posting.visibility.split(",").reduce((flags, value) => {
+    const label = value.trim().toLowerCase();
+    if (label === "friends") return flags | 1;
+    if (label === "guild") return flags | 2;
+    if (label === "alliance") return flags | 4;
+    return flags;
+  }, 0);
+}
+
+function getAcceptedRequestForMember(
+  posting: LfgPosting,
+  characterId: string,
+): LfgJoinRequest | undefined {
+  for (const role of posting.neededRoles || []) {
+    const request = (role.joinRequests || []).find(
+      (candidate) =>
+        candidate.isAccepted && candidate.character?.id === characterId,
+    );
+    if (request) return request;
+  }
+  return undefined;
+}
+
 export default function LauncherLfgListings() {
   const { playerInfo } = usePlayerInfo();
   const [postings, setPostings] = React.useState<LfgPosting[]>([]);
@@ -257,6 +315,8 @@ export default function LauncherLfgListings() {
   const [manageError, setManageError] = React.useState("");
   const [manageNotice, setManageNotice] = React.useState("");
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [editingPosting, setEditingPosting] =
+    React.useState<LauncherLfgEditPosting | null>(null);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [copiedDiscord, setCopiedDiscord] = React.useState(false);
@@ -459,6 +519,62 @@ export default function LauncherLfgListings() {
     } finally {
       setManagingRequestId("");
     }
+  };
+
+  const handleWithdrawRequest = async (requestId: string) => {
+    if (!selectedPosting || managingRequestId) return;
+    setManagingRequestId(requestId);
+    setJoinError("");
+    setJoinNotice("");
+    try {
+      const response = (await httpPost("/lfg/planner", {
+        action: "withdraw",
+        postingId: selectedPosting.postingId,
+        requestId,
+      })) as { success?: boolean; message?: string; error?: string };
+      if (response.success) {
+        setJoinFormOpen(false);
+        setJoinNotice(response.message || "You left this group.");
+        await loadPostings();
+      } else {
+        setJoinError(response.error || "Unable to leave this group.");
+      }
+    } catch {
+      setJoinError("Unable to reach the LFG service. Try again in a moment.");
+    } finally {
+      setManagingRequestId("");
+    }
+  };
+
+  const openEdit = () => {
+    if (!selectedPosting?.isOwnPosting) return;
+    const leader = (selectedPosting.groupMembers || []).find(
+      (member) => member.id === selectedPosting.creatorCharacterId,
+    );
+    setEditingPosting({
+      postingId: selectedPosting.postingId,
+      leader: {
+        name: leader?.name || selectedPosting.creatorName,
+        classId: leader?.classId || 1,
+        level: Number(leader?.level) || selectedPosting.minLevel,
+      },
+      objective: selectedPosting.objective || "",
+      activity: ACTIVITY_VALUES[selectedPosting.activityType] || 2,
+      minLevel: selectedPosting.minLevel,
+      maxLevel: selectedPosting.maxLevel,
+      roles: (selectedPosting.neededRoles || []).map((role) => ({
+        id: role.dbRole.id,
+        role: ROLE_VALUES[role.dbRole.role] ?? 0,
+        countNeeded: role.dbRole.countNeeded,
+      })),
+      startTime: selectedPosting.startTime,
+      endTime: selectedPosting.endTime,
+      notes: selectedPosting.notes || "",
+      discordName: selectedPosting.discordName || "",
+      visibility: getVisibilityFlags(selectedPosting),
+    });
+    setCreateOpen(true);
+    setManageError("");
   };
 
   const handleDelete = async () => {
@@ -800,25 +916,53 @@ export default function LauncherLfgListings() {
                           <span>Level</span>
                           <span>Class</span>
                         </div>
-                        {(selectedPosting.groupMembers || []).map((member) => (
-                          <div
-                            className="li-lfg-member li-lfg-member-row"
-                            key={member.id}
-                            role="row"
-                          >
-                            <strong>
-                              {member.name}
-                              {member.id ===
-                                selectedPosting.creatorCharacterId && (
-                                <span className="li-lfg-leader-label">
-                                  (Leader)
-                                </span>
-                              )}
-                            </strong>
-                            <span>{member.level}</span>
-                            <span>{getClassName(member.classId)}</span>
-                          </div>
-                        ))}
+                        {(selectedPosting.groupMembers || []).map((member) => {
+                          const acceptedRequest = getAcceptedRequestForMember(
+                            selectedPosting,
+                            member.id,
+                          );
+                          const isLeader =
+                            member.id === selectedPosting.creatorCharacterId;
+                          return (
+                            <div
+                              className="li-lfg-member li-lfg-member-row"
+                              key={member.id}
+                              role="row"
+                            >
+                              <strong>
+                                {member.name}
+                                {isLeader && (
+                                  <span className="li-lfg-leader-label">
+                                    (Leader)
+                                  </span>
+                                )}
+                              </strong>
+                              <span>{member.level}</span>
+                              <span>{getClassName(member.classId)}</span>
+                              {selectedPosting.isOwnPosting &&
+                              !isLeader &&
+                              acceptedRequest ? (
+                                <button
+                                  type="button"
+                                  className="li-lfg-secondary-btn li-lfg-danger-btn"
+                                  disabled={
+                                    managingRequestId === acceptedRequest.id
+                                  }
+                                  onClick={() =>
+                                    void handleManageRequest(
+                                      acceptedRequest.id,
+                                      "reject",
+                                    )
+                                  }
+                                >
+                                  {managingRequestId === acceptedRequest.id
+                                    ? "Kicking..."
+                                    : "Kick"}
+                                </button>
+                              ) : null}
+                            </div>
+                          );
+                        })}
                       </>
                     ) : (
                       <div className="li-lfg-detail-muted">
@@ -1005,6 +1149,13 @@ export default function LauncherLfgListings() {
                   <div className="li-lfg-modal-actions">
                     <button
                       type="button"
+                      className="li-lfg-secondary-btn"
+                      onClick={openEdit}
+                    >
+                      Edit group
+                    </button>
+                    <button
+                      type="button"
                       className="li-lfg-secondary-btn li-lfg-danger-btn"
                       onClick={() => setConfirmDelete(true)}
                     >
@@ -1018,40 +1169,50 @@ export default function LauncherLfgListings() {
             {!selectedPosting.isOwnPosting && (
               <footer className="li-lfg-modal-footer">
                 <div className="li-lfg-modal-actions">
-                  <button
-                    type="button"
-                    className="li-lfg-primary-btn"
-                    disabled={
-                      isJoining ||
-                      selectedPosting.isFull ||
-                      Boolean(myRequest) ||
-                      openRoles.length === 0 ||
-                      (joinFormOpen &&
-                        (!selectedRoleId ||
-                          Boolean(lfgPlayerProblem(joinPlayer))))
-                    }
-                    onClick={() => {
-                      if (!joinFormOpen) {
-                        setJoinFormOpen(true);
-                        return;
+                  {myRequest ? (
+                    <button
+                      type="button"
+                      className="li-lfg-primary-btn li-lfg-danger-btn"
+                      disabled={managingRequestId === myRequest.id}
+                      onClick={() => void handleWithdrawRequest(myRequest.id)}
+                    >
+                      {managingRequestId === myRequest.id
+                        ? "Leaving..."
+                        : myRequest.isAccepted
+                          ? "Leave group"
+                          : "Cancel request"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="li-lfg-primary-btn"
+                      disabled={
+                        isJoining ||
+                        selectedPosting.isFull ||
+                        openRoles.length === 0 ||
+                        (joinFormOpen &&
+                          (!selectedRoleId ||
+                            Boolean(lfgPlayerProblem(joinPlayer))))
                       }
-                      void handleJoin();
-                    }}
-                  >
-                    {isJoining
-                      ? "Sending..."
-                      : myRequest?.isAccepted
-                        ? "Joined"
-                        : myRequest?.isPending
-                          ? "Request pending"
-                          : selectedPosting.isFull
-                            ? "Full"
-                            : openRoles.length === 0
-                              ? "No open roles"
-                              : joinFormOpen
-                                ? "Send join request"
-                                : "Join"}
-                  </button>
+                      onClick={() => {
+                        if (!joinFormOpen) {
+                          setJoinFormOpen(true);
+                          return;
+                        }
+                        void handleJoin();
+                      }}
+                    >
+                      {isJoining
+                        ? "Sending..."
+                        : selectedPosting.isFull
+                          ? "Full"
+                          : openRoles.length === 0
+                            ? "No open roles"
+                            : joinFormOpen
+                              ? "Send join request"
+                              : "Join"}
+                    </button>
+                  )}
                 </div>
               </footer>
             )}
@@ -1060,7 +1221,11 @@ export default function LauncherLfgListings() {
       )}
       {createOpen && (
         <LauncherLfgCreate
-          onClose={() => setCreateOpen(false)}
+          editingPosting={editingPosting || undefined}
+          onClose={() => {
+            setCreateOpen(false);
+            setEditingPosting(null);
+          }}
           onCreated={() => void loadPostings()}
         />
       )}
