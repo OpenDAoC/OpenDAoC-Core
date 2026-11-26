@@ -691,9 +691,14 @@ namespace DOL.GS
 		/// <param name="player">Player</param>
 		private void SendWeatherUpdate(ushort regionId, GamePlayer player)
 		{
+			// A region without weather (dungeons are never registered) gets clear weather: no
+			// packet at all left the client with the last region's storm, fog bank, lightning
+			// seed and snow bit.
 			var current = this[regionId];
 			if (current != null)
 				SendWeatherUpdate(current, player);
+			else if (player != null && player.ObjectState == GameObject.eObjectState.Active)
+				player.Out.SendWeather(0, 0, 0, 0, 0, 0);
 		}
 		
 		/// <summary>

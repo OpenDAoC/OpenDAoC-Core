@@ -253,6 +253,25 @@ ring, two offset layers, only on surfaces facing up and within ~1100 units.
 
 `/weatherfx record [name]` saves the next 8 s of the weather sound to `<name>.wav` beside the game.
 
+## No weather in dungeons
+
+A dungeon has no weather of any kind: no rain, snow, storm haze, mist, fog banks, sun shafts,
+wet or snowy ground and trees, lightning or weather sound, and `/weatherfx preview` shows only
+outside. The test is the client's own world type: SkyMode [0x1495824] is 3 when the dungeon world
+loader (0x469c0c, world type [0xabbe10] = 2) built the zone, 4 for the tiled one (0x46ad55); the
+game draws no weather in either. Every dungeon has it whatever the server thinks of its region
+(checked 2026-11-26: Tomb of Mithra, Keltoi Fogou, Coruscating Mine, Darkness Falls, Nisse's Lair,
+Spindelhalla, Tur Suil, Catacombs of Cardova, Hall of the Corrupt: all 3). On the way in everything
+is zeroed at once (the load screen hid the way in); outside it comes back as anywhere (~10 s for
+the storm, settled snow over 45 s). Logs: "in a dungeon: no weather ..." / "out of the dungeon".
+`debug on` lines show "(dungeon)" and the mixer's rain and wind levels (before the volume and the
+focus gate, so a background test client still shows the sound stopping).
+
+Before 2026-11-26 the always-on mist (0.12), sun shafts, the preview and slowly melting snow and
+wet ground carried on in dungeons, and the server sent nothing on entering one (dungeon regions are
+never registered with WeatherManager), so the client kept the last region's fog bank, lightning
+seed and snow bit. Now entering a region without weather sends clear weather.
+
 ## Server-driven: everyone gets the same weather
 
 The server decides it all; clients only draw it. The Weather packet's spare last short (stock

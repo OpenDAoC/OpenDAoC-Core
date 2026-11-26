@@ -233,6 +233,9 @@ float g_wind_angle{};
 float g_wind_target_angle{};
 double g_next_wind_change{};
 
+// In a dungeon (game thread; read by the tree pass): no weather at all.
+std::atomic<bool> g_in_dungeon{};
+
 // Lightning (game thread).
 double g_next_strike{-1.0};
 // From the server, in the Weather packet's last short (raw network order):
@@ -524,12 +527,23 @@ void ApplyServerSnow(bool enabled)
     }
 }
 
+// A dungeon: the client built a dungeon world (SkyMode 3, set by the dungeon
+// world loader 0x469c0c) or a tiled one (4, 0x46ad55: Catacombs-style). The
+// mode comes from the zone's own world type, so every dungeon has it, whatever
+// the server thinks of its region; the game itself draws no weather in either.
+// No weather of any kind there: no rain, snow, storm haze, mist, fog banks,
+// wet or snowy ground and trees, lightning or weather sound; not the preview.
+bool InDungeonWorld()
+{
+    const std::uint32_t mode = ReadOr<std::uint32_t>(game::Address(sym::SkyMode.va), 0);
+    return mode == 3 || mode == 4;
+}
+
 SkyReading ReadSky()
 {
     SkyReading best;
     if (ReadOr<std::uint32_t>(game::Address(sym::SkyRoot.va), 0) == 0) return best;
-    const std::uint32_t mode = ReadOr<std::uint32_t>(game::Address(sym::SkyMode.va), 0);
-    if (mode == 3 || mode == 4) return best;
+    if (InDungeonWorld()) return best;
     for (const DataSymbol* slot : {&sym::SkyPrimary, &sym::SkySecondary})
     {
         const std::uintptr_t sky = ReadOr<std::uint32_t>(game::Address(slot->va), 0);
@@ -3735,10 +3749,29 @@ void __cdecl BeforeUiScene()
         }
     }
 
+    // Into a dungeon: the weather is gone at once (the load screen hid the
+    // way in), not eased out over seconds (the storm) or minutes (wet ground,
+    // settled snow). Back outside it comes in again as it does anywhere.
+    const bool dungeon = InDungeonWorld();
+    if (dungeon != g_in_dungeon.load())
+    {
+        g_in_dungeon.store(dungeon);
+        LogLine(dungeon ? L"in a dungeon: no weather (sky, preview, mist, wet, snow, lightning, sound)"
+                        : L"out of the dungeon: weather follows the sky again");
+    }
+    if (dungeon)
+    {
+        g_rain = g_snow = g_storm = 0.0f;
+        g_wet = g_snow_cover = 0.0f;
+        g_thunder_time = -1.0;
+        g_strike_time = -1000.0;
+        g_next_strike = -1.0;
+    }
+
     float rain_target = 0.0f, snow_target = 0.0f, storm_target = 0.0f;
     ApplyServerSnow(s.enabled);
     bool frontier_clear = false;
-    if (s.enabled)
+    if (s.enabled && !dungeon)
     {
         const SkyReading sky = ReadSky();
         frontier_clear = g_server_snow.load() && !sky.on && s.preview == Preview::kOff;
@@ -3778,7 +3811,8 @@ void __cdecl BeforeUiScene()
     // (the client's own fog amount) and by the storm.
     static float fog_eased = 0.0f;
     float fog_target = 0.0f;
-    if (s.enabled)
+    if (dungeon) fog_eased = 0.0f;
+    if (s.enabled && !dungeon)
     {
         const SkyReading sky = ReadSky();
         // The game's fog amount rises with any storm (it equals the storm's strength
@@ -3861,8 +3895,11 @@ void __cdecl BeforeUiScene()
         g_proj_max[0] = g_proj_max[1] = -1e9f;
         LogLine(counts);
         wchar_t line[320];
-        swprintf_s(line, L"debug: rain %.2f snow %.2f storm %.2f fog %.2f | sun %s %.2f %.2f %.2f | sound blocks %d rms %.4f peak %.3f",
-            g_rain, g_snow, g_storm, fog_eased, have_sun ? L"travels" : L"none", sun[0], sun[1], sun[2], blocks, rms, peak);
+        float sound_rain = 0.0f, sound_wind = 0.0f;
+        audio::Levels(&sound_rain, &sound_wind);
+        swprintf_s(line, L"debug: rain %.2f snow %.2f storm %.2f fog %.2f%s | sun %s %.2f %.2f %.2f | sound blocks %d rms %.4f peak %.3f, mixer rain %.2f wind %.2f",
+            g_rain, g_snow, g_storm, fog_eased, dungeon ? L" (dungeon)" : L"", have_sun ? L"travels" : L"none", sun[0], sun[1], sun[2], blocks, rms, peak,
+            sound_rain, sound_wind);
         LogLine(line);
     }
     const bool active = rain > 0.003f || snow > 0.003f || fog_eased > 0.005f || g_clock - g_strike_time < 1.0;
@@ -3984,7 +4021,7 @@ void __cdecl BeforeUiScene()
     // compass direction. The preview keeps its own strikes, for testing.
     const float thunder_storm = std::min(g_rain, g_storm);
     const int seed = g_server_lightning.load();
-    if (s.lightning && thunder_storm > 0.25f && seed != 0 && s.preview == Preview::kOff)
+    if (s.lightning && !dungeon && thunder_storm > 0.25f && seed != 0 && s.preview == Preview::kOff)
     {
         const float seconds = ReadOr<float>(game::Address(sym::GameClock.va), -1.0f);
         if (std::isfinite(seconds) && seconds >= 0.0f)
@@ -4009,7 +4046,7 @@ void __cdecl BeforeUiScene()
             }
         }
     }
-    else if (s.lightning && s.preview == Preview::kStorm && thunder_storm > 0.4f)
+    else if (s.lightning && !dungeon && s.preview == Preview::kStorm && thunder_storm > 0.4f)
     {
         if (g_next_strike < 0.0) g_next_strike = g_clock + 3.0 + 6.0 * Random();
         if (g_clock >= g_next_strike)
@@ -4261,6 +4298,7 @@ void Status()
         s.enabled ? "on" : "off", s.rain, s.snow, s.haze, s.fog, s.mist, s.shafts, s.lightning ? "on" : "off",
         GameSoundLevel(), PreviewName(s.preview), s.low ? "low" : "high", g_rain, g_snow, g_storm);
     chat::Print(line);
+    if (g_in_dungeon.load()) chat::Print("You are in a dungeon: no weather here (the preview too shows only outside).");
 }
 
 void Command(const std::string& arguments)
@@ -4415,6 +4453,11 @@ void WindNow(float* storm, float* angle, float* rain, float* snow)
 float RainNow()
 {
     return g_settings.enabled ? g_rain * g_settings.rain : 0.0f;
+}
+
+bool InDungeon()
+{
+    return g_in_dungeon.load();
 }
 
 bool LightNow(float fog[3], float sun[3], float toward_sun[3])
