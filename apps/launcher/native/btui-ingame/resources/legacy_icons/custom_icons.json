@@ -976,5 +976,11 @@
     "name": "Greater Suppressive Barrier",
     "icon": 2668,
     "si164Picture": 998
+  },
+  {
+    "spellId": 4304,
+    "name": "Powerbarrier",
+    "icon": 4304,
+    "si164Picture": 985
   }
 ]
