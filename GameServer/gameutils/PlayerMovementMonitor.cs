@@ -206,6 +206,23 @@ namespace DOL.GS
             if (_previous.Timestamp == 0)
                 return;
 
+            // Off by default: lagging players got pulled back over and over, which felt like the server was broken.
+            // Detections are still written to the cheat log so GMs can look into real speed hacks.
+            if (!ServerProperties.Properties.SPEEDHACK_TELEPORT)
+            {
+                string logOnlyMsg = BuildSpeedHackMessage("log only", actualDistance, allowedMaxDistance, actualSpeed, allowedMaxSpeed, _teleportCount);
+                GameServer.Instance.LogCheatAction(logOnlyMsg);
+
+                // Start counting again so a sustained hack logs once per ViolationThreshold violations, not every packet.
+                _violationTimestamps.Clear();
+                _teleport = default;
+
+                if (log.IsInfoEnabled)
+                    log.Info(logOnlyMsg);
+
+                return;
+            }
+
             string action = _teleportCount >= TeleportThreshold ? "kick" : "teleport";
             string msg = BuildSpeedHackMessage(action, actualDistance, allowedMaxDistance, actualSpeed, allowedMaxSpeed, _teleportCount);
             GameServer.Instance.LogCheatAction(msg);

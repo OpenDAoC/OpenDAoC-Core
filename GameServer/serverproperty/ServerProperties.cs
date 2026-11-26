@@ -287,6 +287,12 @@ namespace DOL.GS.ServerProperties
 		public static bool BAN_HACKERS;
 
 		/// <summary>
+		/// Teleport (and eventually kick) players caught moving faster than allowed
+		/// </summary>
+		[ServerProperty("system", "speedhack_teleport", "If true, players caught moving too fast are teleported back and kicked after repeated teleports. If false, detections are only written to the cheat log (lagging players were getting pulled back).", false)]
+		public static bool SPEEDHACK_TELEPORT;
+
+		/// <summary>
 		/// Is the database translated
 		/// </summary>
 		[ServerProperty("system", "db_language", "What language is the DB", "EN")]
