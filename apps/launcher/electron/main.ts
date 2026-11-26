@@ -54,7 +54,7 @@ import {
   resolveLauncherConfigPath,
   resolveStatsPanelDll,
   statsPanelStartExports,
-  writeWeatherSoundSettings,
+  writeWeatherQualitySettings,
   type CefWindowManifest,
   type ClientOperationProgress,
   type LiveClientVerificationProgress,
@@ -1144,14 +1144,13 @@ async function registerServiceCommands(): Promise<void> {
     const result = await handlers.setConfig(args.val as never);
     const activeConfig = await handlers.getConfig();
     // btmod reads btmod-weather.txt again when it changes, so a running game
-    // hears the new weather volumes and storm effects detail within a couple
-    // of seconds.
-    await writeWeatherSoundSettings(
+    // picks up the weather quality setting within a couple of seconds. Sound
+    // volume comes from the game's Ambient Sounds option in-game.
+    await writeWeatherQualitySettings(
       activeConfig.gamePath,
-      activeConfig.uiOptions.weatherSound,
       activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
     ).catch((error) =>
-      console.warn("[Weather] could not write the sound settings", error),
+      console.warn("[Weather] could not write the quality setting", error),
     );
     if (activeConfig.uiOptions.mapSettings) {
       btStore.apply([
@@ -1914,13 +1913,30 @@ async function registerServiceCommands(): Promise<void> {
         });
       }
     }
-    await writeWeatherSoundSettings(
+    await writeWeatherQualitySettings(
       path.dirname(values[0]),
-      config.uiOptions.weatherSound,
       config.uiOptions.weatherEffectsLowCost ? "low" : "high",
     ).catch((error) =>
-      console.warn("[Weather] could not write the sound settings", error),
+      console.warn("[Weather] could not write the quality setting", error),
     );
+    const statsPanelDllPath = resolveStatsPanelDll(
+      config.uiOptions,
+      cefRuntime,
+    );
+    const runtimePatchStartExports = statsPanelStartExports({
+      ...config.uiOptions,
+      weatherCommandsAllowed,
+    });
+    if (runtimePatchStartExports.length > 0 && !statsPanelDllPath) {
+      console.warn(
+        "[Game launch] runtime patch DLL is unavailable; weather and tree effects will not start",
+        {
+          runtime: cefRuntime,
+          override: process.env.BTUI_STATS_PANEL_DEV_DLL,
+          exports: runtimePatchStartExports,
+        },
+      );
+    }
     const gameStartedAt = new Date();
     if (nativeApi) {
       const iconPath = await withLauncherStage(
@@ -1950,14 +1966,8 @@ async function registerServiceCommands(): Promise<void> {
             btuiRegistryPath: cefBridgeRegistryPath,
             launcherConfigPath: handlers.getLauncherConfigPath(),
             clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
-            statsPanelDllPath: resolveStatsPanelDll(
-              config.uiOptions,
-              cefRuntime,
-            ),
-            statsPanelStartExports: statsPanelStartExports({
-              ...config.uiOptions,
-              weatherCommandsAllowed,
-            }),
+            statsPanelDllPath,
+            statsPanelStartExports: runtimePatchStartExports,
             allowManyInstances: launcherAutomation.allowOtherClients,
           }),
       );

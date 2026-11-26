@@ -302,7 +302,7 @@ inline constexpr DataSymbol SkyPrimary{"SkyPrimary", 0x01495954U};
 // second sky object, same layout
 inline constexpr DataSymbol SkySecondary{"SkySecondary", 0x01495958U};
 
-// sound manager (0x55a597): +0 driver up; on flags +2 sounds, +3 music, +4 ambient music, +5 ambient sounds (Options sliders 0x451821.., Off clears the flag); volumes 0..1 +0x1c sounds, +0x24 music, +0x2c ambient music, +0x34 ambient sounds
+// sound manager (0x55a597): +0 driver up; focus multiplier +0x10 (WM_ACTIVATE: 0 inactive, 1 active); on flags +2 sounds, +3 music, +4 ambient sounds, +5 ambient music (Options sliders 0x451821.., Off clears the flag); volumes 0..1 +0x1c sounds, +0x24 music, +0x2c ambient sounds, +0x34 ambient music
 inline constexpr DataSymbol GameSound{"GameSound", 0x02312948U};
 
 // sends one TCP packet; 0xAF is a typed command (payload byte 0, then the line, '&' for '/')

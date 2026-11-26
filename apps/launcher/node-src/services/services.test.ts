@@ -552,6 +552,25 @@ test("the deprecated companion settings fall back to in-game and are dropped", (
   );
 });
 
+test("deprecated launcher weather sound settings are dropped", () => {
+  const config = normalizeLauncherConfig({
+    uiOptions: {
+      weatherSound: {
+        master: 0.1,
+        rain: 0.2,
+        roof: 0.3,
+        wind: 0.4,
+        thunder: 0.5,
+      },
+    },
+  });
+  assert.equal(
+    Object.hasOwn(config.uiOptions, "weatherSound"),
+    false,
+    "the removed launcher sound settings must not be written back",
+  );
+});
+
 test("companion mode is kept when it is set through the current key", () => {
   const config = normalizeLauncherConfig({
     uiOptions: {

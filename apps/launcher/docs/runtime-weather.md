@@ -85,24 +85,18 @@ in the world, so once 30 frames are presented without the world's interface (cha
 login screen, a long load) the whole mix fades out in about half a second and the storm is
 forgotten; back in the world it eases in again at whatever the sky has then (log lines
 `out of the world: weather sound faded out` / `back in the world: ...`; with `debug` on, the sound
-level is still logged every 5 s while out of the world).
+level is still logged every 5 s while out of the world). The separate weather stream follows the
+game process's foreground/activation state, so it is muted with the native game audio when the
+game loses focus or is minimized; the native `GameSound +0x10` multiplier is retained as a fallback
+if Windows cannot report a foreground window.
 
-Four sounds are mixed, each with its own share of the master `volume` (0..1, default 0.35; 0.7 until 2026-11, and a launcher config still holding
-that old default is moved to 0.35 once):
-`rain-volume` (rain outdoors, with its drop ticks), `roof-volume` (rain drumming on a roof),
-`wind-volume` (the wind of snow storms and blizzards) and `thunder-volume` (rumble and crack), each
-0..1, default 1. The launcher's **Settings > Sounds > Weather** sliders (`uiOptions.weatherSound`)
-write these five keys into `btmod-weather.txt` beside the game: when a setting changes (btmod re-reads
-the file within 2 s, so a running game hears it) and again just before each launch. Only those lines
-are replaced; the rest of the file is kept, and the file is not touched when it already holds them.
-The launcher is the source of truth: a `/weatherfx volume` changed in game holds until the next
-launch or slider change.
-
-The game's own sound options apply on top: the weather plays at `volume` times the lower of the
-game's **Sounds** and **Ambient Sounds** levels, so it is silent when either is Off, or when the
-game's sound system is off (`sound=0` in user.dat, or no sound driver). Those are read every frame
-from the game's sound manager (`GameSound` 0x2312948: on flags +2 sounds, +5 ambient sounds;
-volumes +0x1c, +0x34), and the log says `game sound level n` when the level changes.
+Four sounds are mixed internally with a fixed balance: rain outdoors, rain on a roof, wind, and
+thunder. Their master level comes from the game's **Ambient Sounds** option. The weather is silent
+when that category is Off, when the game's sound system is off (`sound=0` in user.dat), or when
+there is no sound driver. The setting is read every frame from the game's sound manager
+(`GameSound` 0x2312948: focus multiplier +0x10, ambient-sounds flag +0x4 and volume +0x2c), and the log says
+`game sound level n (Ambient Sounds)` when the level changes. The launcher has no weather sound
+controls and does not write sound volume keys into `btmod-weather.txt`.
 
 ## Wet ground
 
@@ -343,8 +337,7 @@ noon, `preview blizzard` / `preview storm` on top of a server blizzard, `debug o
 
 `btmod-weather.txt` beside game1127.dll (re-read every 2 s): `enabled`, `rain`, `snow`, `haze`,
 `fog`, `mist` (always-on outdoor haze, default 0.12), `shafts`, `wet`, `cover`,
-`lightning`, `sound`, `volume`, `rain-volume`, `roof-volume`, `wind-volume`, `thunder-volume`
-(see the sound section above), `debug` (pass counters and sound levels in the log every 5 s),
+`lightning`, `debug` (pass counters and Ambient Sounds level in the log every 5 s),
 `preview off|rain|storm|snow|blizzard|fog`, `quality high|low` (see Cost), `gpu-particles` (debug). In game: `/weatherfx` (status), `/weatherfx on|off`,
 `/weatherfx <key> <value>`, `/weatherfx strike`, `/weatherfx cost` (GPU time per effect over 5 s, printed in chat: for players to report without digging in the log; `debug on` only writes to btui-stats-panel.log). `/weatherfx` is handled in the client: in the typed-line
 hook and, for lines that reach the network another way, in a hook on SendTcp (0x42828e, opcode 0xAF).

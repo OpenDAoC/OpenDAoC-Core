@@ -29,4 +29,4 @@ export * from "./client-version.ts";
 export * from "./client-operations.ts";
 export * from "./regions-dat-patcher.ts";
 export * from "./stats-panel-scale.ts";
-export * from "./weather-sound.ts";
+export * from "./weather-settings.ts";

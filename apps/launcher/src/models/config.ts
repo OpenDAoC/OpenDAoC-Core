@@ -316,20 +316,6 @@ export interface UiOptions extends BtuiRendererOptions {
   /** Storm effects at low cost for old graphics cards: simpler snow and wet
    * ground and fog, no sun shafts (btmod `quality low`). */
   weatherEffectsLowCost?: boolean;
-  /** Weather sound volumes (Settings > Sounds), written into btmod-weather.txt
-   * beside the game; btmod picks them up in a running game too. */
-  weatherSound?: WeatherSoundOptions;
-}
-
-/** Volumes 0..1: the master volume and each weather sound's share of it. */
-export interface WeatherSoundOptions {
-  /** Which defaults were applied (the launcher's WEATHER_SOUND_VERSION). */
-  version?: number;
-  master: number;
-  rain: number;
-  roof: number;
-  wind: number;
-  thunder: number;
 }
 
 export interface FloatingUiPosition {

@@ -28,11 +28,6 @@ const ALL_SHARED_CATEGORIES: SettingsCategory[] = [
     description: "Name plates, rumors and keyboard shortcuts.",
   },
   {
-    id: "sounds",
-    label: "Sounds",
-    description: "How loud the weather is.",
-  },
-  {
     id: "ini",
     label: "INI Settings",
     description:
@@ -85,6 +80,7 @@ export const SHARED_SETTINGS_CATEGORIES: SettingsCategory[] =
 const RETIRED_CATEGORIES: Record<string, string> = {
   controls: "gameplay",
   nameplates: "gameplay",
+  sounds: "gameplay",
 };
 
 /**

@@ -42,6 +42,9 @@ void WindNow(float* storm, float* angle, float* rain, float* snow);
 // the direction toward the sun (world space; false when there is no sun).
 float RainNow();
 bool LightNow(float fog[3], float sun[3], float toward_sun[3]);
+// Focus gate for the independent weather stream: follows the game's process
+// activation even when rendering pauses, and is safe to read from the mixer.
+float GameSoundFocusLevel();
 }  // namespace btmod::weather
 
 // Sound for the weather (weather_audio_win.cpp).

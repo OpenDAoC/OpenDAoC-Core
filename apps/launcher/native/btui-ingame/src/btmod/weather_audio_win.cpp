@@ -132,7 +132,7 @@ struct Mixer
         }
         const float rain_target = std::clamp(g_rain_target.load(), 0.0f, 1.0f);
         const float wind_target = std::clamp(g_wind_target.load(), 0.0f, 1.0f);
-        const float volume = std::clamp(g_volume.load(), 0.0f, 1.0f);
+        const float volume = std::clamp(g_volume.load(), 0.0f, 1.0f) * weather::GameSoundFocusLevel();
         const float indoor_target = std::clamp(g_indoor_target.load(), 0.0f, 1.0f);
         const float rain_mix = std::clamp(g_rain_mix.load(), 0.0f, 1.0f);
         const float roof_mix = std::clamp(g_roof_mix.load(), 0.0f, 1.0f);

@@ -11,11 +11,6 @@ import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
 import { cloneSerializable } from "./clone.ts";
 import { FIXED_PLAYER_NAMEPLATE_RANGE } from "./nameplate.ts";
-import {
-  defaultWeatherSound,
-  normalizeWeatherSound,
-  type WeatherSoundSettings,
-} from "./weather-sound.ts";
 
 /**
  * Only `btuiDisplayMode` selects companion mode. The deprecated
@@ -79,7 +74,6 @@ export interface LauncherConfig {
     legacyIconsEnabled: boolean;
     /** Storm effects at low cost (btmod `quality low`), for old graphics cards. */
     weatherEffectsLowCost: boolean;
-    weatherSound: WeatherSoundSettings;
   };
 }
 
@@ -106,7 +100,6 @@ export const defaultLauncherConfig: LauncherConfig = {
     statsPanelScaleEnabled: true,
     legacyIconsEnabled: false,
     weatherEffectsLowCost: false,
-    weatherSound: { ...defaultWeatherSound },
   },
 };
 
@@ -164,11 +157,16 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
   const {
     btuiPresentation: _deprecatedBtuiPresentation,
     btuiWindowMode: _deprecatedBtuiWindowMode,
+    weatherSound: _deprecatedWeatherSound,
     ...btuiOptions
   } = ui as Partial<BtuiRendererOptions> & {
     btuiPresentation?: unknown;
     btuiWindowMode?: unknown;
+    weatherSound?: unknown;
   };
+  void _deprecatedBtuiPresentation;
+  void _deprecatedBtuiWindowMode;
+  void _deprecatedWeatherSound;
   return {
     gamePath: typeof root.gamePath === "string" ? root.gamePath : "",
     lastPatchVersion:
@@ -277,7 +275,6 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
           ? ui.legacyIconsEnabled
           : false,
       weatherEffectsLowCost: ui.weatherEffectsLowCost === true,
-      weatherSound: normalizeWeatherSound(ui.weatherSound),
     },
   };
 }

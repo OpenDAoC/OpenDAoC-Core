@@ -20,25 +20,33 @@ function run(command, args, options = {}) {
   });
 }
 
-const developmentBridgeBuildRoot = path.resolve(
+const developmentNativeBuildRoot = path.resolve(
   "native",
   "btui-ingame",
   "build-electron-dev",
 );
 const developmentBridgePath = path.join(
-  developmentBridgeBuildRoot,
+  developmentNativeBuildRoot,
   "bin",
   "Release",
   "btui_game_bridge.dll",
 );
+const developmentStatsPanelPath = path.join(
+  developmentNativeBuildRoot,
+  "bin",
+  "Release",
+  "btui_stats_panel.dll",
+);
 
 if (process.platform === "win32") {
-  console.log("[Electron dev] Building the x86 CEF bridge...");
+  console.log(
+    "[Electron dev] Building the x86 CEF bridge and weather/tree runtime...",
+  );
   await run("cmake", [
     "-S",
     "native/btui-ingame",
     "-B",
-    developmentBridgeBuildRoot,
+    developmentNativeBuildRoot,
     "-A",
     "Win32",
     "-DBTUI_BUILD_BRIDGE=ON",
@@ -47,14 +55,26 @@ if (process.platform === "win32") {
   ]);
   await run("cmake", [
     "--build",
-    developmentBridgeBuildRoot,
+    developmentNativeBuildRoot,
     "--config",
     "Release",
     "--target",
     "btui_game_bridge",
     "--parallel",
   ]);
+  await run("cmake", [
+    "--build",
+    developmentNativeBuildRoot,
+    "--config",
+    "Release",
+    "--target",
+    "btui_stats_panel",
+    "--parallel",
+  ]);
   console.log(`[Electron dev] Bridge ready at ${developmentBridgePath}`);
+  console.log(
+    `[Electron dev] Weather/tree runtime ready at ${developmentStatsPanelPath}`,
+  );
 }
 
 const forceElevated = process.env.BLACKTHORN_LAUNCHER_ADMIN === "1";
@@ -71,6 +91,13 @@ const developmentEnv = {
         VITE_BTUI_CEF_MODE: process.env.VITE_BTUI_CEF_MODE ?? "true",
         BTUI_CEF_DEV_BRIDGE:
           process.env.BTUI_CEF_DEV_BRIDGE?.trim() || developmentBridgePath,
+        // The downloaded CEF runtime does not own the source-built weather
+        // module. Always load the freshly built module in Electron dev so a
+        // stale or incomplete cached runtime cannot silently disable weather
+        // and tree animation.
+        BTUI_STATS_PANEL_DEV_DLL:
+          process.env.BTUI_STATS_PANEL_DEV_DLL?.trim() ||
+          developmentStatsPanelPath,
       }
     : {}),
 };

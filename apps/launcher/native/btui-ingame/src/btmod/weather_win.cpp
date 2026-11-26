@@ -52,6 +52,21 @@ constexpr int kMaxSnow = 9000;
 constexpr int kMaxBoltPoints = 96;
 constexpr float kPi = 3.14159265f;
 
+// Weather is an environmental sound source. Its fixed internal mix is scaled
+// by the game's native Ambient Sounds setting in GameSoundLevel().
+constexpr float kWeatherVolume = 0.35f;
+constexpr float kWeatherRainVolume = 1.0f;
+constexpr float kWeatherRoofVolume = 1.0f;
+constexpr float kWeatherWindVolume = 1.0f;
+constexpr float kWeatherThunderVolume = 1.0f;
+
+// GameSound (1.127): +0x2c is Ambient Sounds; +0x34 is Ambient Music.
+// Keep these named instead of using bare offsets at the read site.
+constexpr std::uintptr_t kGameSoundDriverUpOffset = 0x00;
+constexpr std::uintptr_t kGameSoundFocusVolumeOffset = 0x10;
+constexpr std::uintptr_t kGameSoundAmbientSoundsEnabledOffset = 0x04;
+constexpr std::uintptr_t kGameSoundAmbientSoundsVolumeOffset = 0x2c;
+
 // Sky object layout (0x58e6xx, 0x598252, 0x5982e1).
 constexpr std::uintptr_t kSkyWeatherOn = 0x2c;
 constexpr std::uintptr_t kSkyIntensity = 0x3c;
@@ -78,13 +93,6 @@ struct Settings
     float snow{1.0f};
     float haze{1.0f};
     bool lightning{true};
-    bool sound{true};
-    float volume{0.35f};
-    // Each sound's share of the volume (0..1), set from the launcher's Sounds tab.
-    float rain_volume{1.0f};     // rain outdoors
-    float roof_volume{1.0f};     // rain drumming on a roof
-    float wind_volume{1.0f};     // the wind of snow storms and blizzards
-    float thunder_volume{1.0f};
     // Volumetric fog: drifting, lying in low ground, lit by the sun.
     float fog{1.0f};    // in the server's fog and storms
     float mist{0.12f};  // always, outdoors: a light haze
@@ -318,12 +326,6 @@ bool ApplySetting(Settings& s, const std::string& key, const std::string& value)
     if (key == "snow") return number(&s.snow, 0.0f, 2.0f);
     if (key == "haze") return number(&s.haze, 0.0f, 2.0f);
     if (key == "lightning") return ParseBool(value, &s.lightning);
-    if (key == "sound") return ParseBool(value, &s.sound);
-    if (key == "volume") return number(&s.volume, 0.0f, 1.0f);
-    if (key == "rain-volume") return number(&s.rain_volume, 0.0f, 1.0f);
-    if (key == "roof-volume") return number(&s.roof_volume, 0.0f, 1.0f);
-    if (key == "wind-volume") return number(&s.wind_volume, 0.0f, 1.0f);
-    if (key == "thunder-volume") return number(&s.thunder_volume, 0.0f, 1.0f);
     if (key == "debug") return ParseBool(value, &s.debug);
     if (key == "fog") return number(&s.fog, 0.0f, 2.0f);
     if (key == "mist") return number(&s.mist, 0.0f, 2.0f);
@@ -380,12 +382,6 @@ void SaveSettings()
          << "snow " << s.snow << "\n"
          << "haze " << s.haze << "\n"
          << "lightning " << (s.lightning ? "on" : "off") << "\n"
-         << "sound " << (s.sound ? "on" : "off") << "\n"
-         << "volume " << s.volume << "\n"
-         << "rain-volume " << s.rain_volume << "\n"
-         << "roof-volume " << s.roof_volume << "\n"
-         << "wind-volume " << s.wind_volume << "\n"
-         << "thunder-volume " << s.thunder_volume << "\n"
          << "fog " << s.fog << "\n"
          << "mist " << s.mist << "\n"
          << "shafts " << s.shafts << "\n"
@@ -445,19 +441,43 @@ bool CallGameSnowAmount(std::uintptr_t system, float amount)
     }
 }
 
-// The game's own sound settings (Options: Sounds and Ambient Sounds): weather
-// sound follows the quieter of the two, and is silent when either is off or
-// the game's sound system is off (user.dat sound=0, or no driver).
-float GameSoundLevel()
+// The native sound manager has a WM_ACTIVATE multiplier at +0x10, but that
+// field is also used during the sound device's activation handoff. Our weather
+// stream is a separate waveOut stream, so use the actual game-process
+// foreground state for its focus gate. That keeps it in the same activation
+// state as the native sound without getting stuck at the handoff's zero.
+float ReadGameSoundFocusLevel()
 {
     const std::uintptr_t sound = game::Address(sym::GameSound.va);
-    if (ReadOr<std::uint8_t>(sound + 0x0, 0) == 0) return 0.0f;
-    const auto level = [&](std::uintptr_t on, std::uintptr_t volume) {
-        if (ReadOr<std::uint8_t>(sound + on, 0) == 0) return 0.0f;
-        const float value = ReadOr<float>(sound + volume, 0.0f);
-        return value == value ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
-    };
-    return std::min(level(0x2, 0x1c), level(0x5, 0x34));
+    if (sound == 0U || ReadOr<std::uint8_t>(sound + kGameSoundDriverUpOffset, 0) == 0) return 0.0f;
+    const HWND foreground = GetForegroundWindow();
+    if (foreground != nullptr)
+    {
+        DWORD foreground_process = 0;
+        if (GetWindowThreadProcessId(foreground, &foreground_process) != 0)
+            return foreground_process == GetCurrentProcessId() ? 1.0f : 0.0f;
+    }
+    // If Windows cannot report a foreground window, retain the game's own
+    // multiplier as the safest fallback rather than leaving the stream live.
+    const float value = ReadOr<float>(sound + kGameSoundFocusVolumeOffset, 0.0f);
+    return value == value ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
+}
+
+// The game's own sound settings: weather is an environmental source, so it
+// follows only Options > Ambient Sounds. It is silent when that category is
+// Off or the game's sound system is off (user.dat sound=0, or no driver).
+float GameSoundCategoryLevel()
+{
+    const std::uintptr_t sound = game::Address(sym::GameSound.va);
+    if (sound == 0U || ReadOr<std::uint8_t>(sound + kGameSoundDriverUpOffset, 0) == 0) return 0.0f;
+    if (ReadOr<std::uint8_t>(sound + kGameSoundAmbientSoundsEnabledOffset, 0) == 0) return 0.0f;
+    const float value = ReadOr<float>(sound + kGameSoundAmbientSoundsVolumeOffset, 0.0f);
+    return value == value ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
+}
+
+float GameSoundLevel()
+{
+    return GameSoundCategoryLevel() * ReadGameSoundFocusLevel();
 }
 
 // The game only sets its snowfall while the weather changes: when btmod takes
@@ -3699,7 +3719,7 @@ void __cdecl BeforeUiScene()
     const bool active = rain > 0.003f || snow > 0.003f || fog_eased > 0.005f || g_clock - g_strike_time < 1.0;
 
     static bool audio_started = false;
-    if (s.sound && (audio_started || active))
+    if (audio_started || active)
     {
         audio_started = true;
         audio::Start();
@@ -3709,11 +3729,13 @@ void __cdecl BeforeUiScene()
         {
             logged_level = game_level;
             wchar_t line[96];
-            swprintf_s(line, L"game sound level %.2f (Sounds/Ambient Sounds)", game_level);
+            swprintf_s(line, L"game sound level %.2f (Ambient Sounds)", game_level);
             LogLine(line);
         }
-        audio::SetVolume(s.volume * game_level);
-        audio::SetMix(s.rain_volume, s.roof_volume, s.wind_volume, s.thunder_volume);
+        // The audio thread applies the game-activation focus gate; keep this
+        // value limited to the Ambient Sounds category here.
+        audio::SetVolume(kWeatherVolume * GameSoundCategoryLevel());
+        audio::SetMix(kWeatherRainVolume, kWeatherRoofVolume, kWeatherWindVolume, kWeatherThunderVolume);
         audio::SetLevels(std::min(1.0f, g_rain * 0.9f), std::min(1.0f, g_snow * (0.3f + 0.7f * g_storm)));
         audio::SetIndoor(g_indoor);
     }
@@ -3724,7 +3746,8 @@ void __cdecl BeforeUiScene()
     if (g_thunder_time >= 0.0 && g_clock >= g_thunder_time)
     {
         g_thunder_time = -1.0;
-        if (s.sound) audio::Thunder(g_thunder_nearness, g_thunder_loudness);
+        if (GameSoundLevel() > 0.0f)
+            audio::Thunder(g_thunder_nearness, g_thunder_loudness);
     }
     IDirect3DDevice9* const device = d3d_queue::GameDevice();
     // Water needs the world's readable depth even with no weather to draw:
@@ -4085,12 +4108,9 @@ void Status()
     }
     char line[256];
     std::snprintf(line, sizeof(line),
-        "Weather effects %s: rain %.1f, snow %.1f, haze %.1f, fog %.1f, mist %.2f, shafts %.1f, lightning %s, sound %s (volume %.1f), preview %s, quality %s. Now: rain %.2f, snow %.2f, storm %.2f.",
-        s.enabled ? "on" : "off", s.rain, s.snow, s.haze, s.fog, s.mist, s.shafts, s.lightning ? "on" : "off", s.sound ? "on" : "off",
-        s.volume, PreviewName(s.preview), s.low ? "low" : "high", g_rain, g_snow, g_storm);
-    chat::Print(line);
-    std::snprintf(line, sizeof(line), "Sound mix: rain %.2f, roof %.2f, wind %.2f, thunder %.2f.",
-        s.rain_volume, s.roof_volume, s.wind_volume, s.thunder_volume);
+        "Weather effects %s: rain %.1f, snow %.1f, haze %.1f, fog %.1f, mist %.2f, shafts %.1f, lightning %s, Ambient Sounds %.2f, preview %s, quality %s. Now: rain %.2f, snow %.2f, storm %.2f.",
+        s.enabled ? "on" : "off", s.rain, s.snow, s.haze, s.fog, s.mist, s.shafts, s.lightning ? "on" : "off",
+        GameSoundLevel(), PreviewName(s.preview), s.low ? "low" : "high", g_rain, g_snow, g_storm);
     chat::Print(line);
 }
 
@@ -4150,9 +4170,8 @@ void Command(const std::string& arguments)
     else if (!second.empty()) ok = ApplySetting(g_settings, first, second);
     if (!ok)
     {
-        chat::Print("Usage: /weatherfx [on|off|status|strike] or /weatherfx <rain|snow|haze|fog|mist|shafts|wet|cover|volume> <0..2>, "
-                    "/weatherfx <rain|roof|wind|thunder>-volume <0..1>, "
-                    "/weatherfx <lightning|sound|effects> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>, /weatherfx quality <high|low>, /weatherfx cost");
+        chat::Print("Usage: /weatherfx [on|off|status|strike] or /weatherfx <rain|snow|haze|fog|mist|shafts|wet|cover> <0..2>, "
+                    "/weatherfx <lightning|effects> <on|off>, /weatherfx preview <off|rain|storm|snow|blizzard|fog>, /weatherfx quality <high|low>, /weatherfx cost");
         return;
     }
     SaveSettings();
@@ -4224,6 +4243,11 @@ unsigned __cdecl SendTcpHook(const unsigned char* payload, unsigned opcode, unsi
     return g_send_tcp(payload, opcode, length, param);
 }
 }  // namespace
+
+float GameSoundFocusLevel()
+{
+    return ReadGameSoundFocusLevel();
+}
 
 void AllowCommands()
 {
