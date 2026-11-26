@@ -982,5 +982,59 @@
     "name": "Powerbarrier",
     "icon": 4304,
     "si164Picture": 985
+  },
+  {
+    "spellId": 81,
+    "name": "Earth Eddies",
+    "icon": 81,
+    "si164Picture": 1561
+  },
+  {
+    "spellId": 82,
+    "name": "Earth Splash",
+    "icon": 82,
+    "si164Picture": 1562
+  },
+  {
+    "spellId": 83,
+    "name": "Earth Ripple",
+    "icon": 83,
+    "si164Picture": 1563
+  },
+  {
+    "spellId": 84,
+    "name": "Earth Wave",
+    "icon": 84,
+    "si164Picture": 1564
+  },
+  {
+    "spellId": 15201,
+    "name": "Magma Lake",
+    "icon": 15201,
+    "si164Picture": 1385
+  },
+  {
+    "spellId": 15202,
+    "name": "Lava Lake",
+    "icon": 15202,
+    "si164Picture": 1386
+  },
+  {
+    "spellId": 15203,
+    "name": "Sea of Magma",
+    "icon": 15203,
+    "si164Picture": 1387
+  },
+  {
+    "spellId": 15204,
+    "name": "Sea of Lava",
+    "icon": 15204,
+    "si164Picture": 1389
+  },
+  {
+    "spellId": 15205,
+    "name": "Earth Tremor",
+    "icon": 15205,
+    "si164Picture": 1560
   }
 ]

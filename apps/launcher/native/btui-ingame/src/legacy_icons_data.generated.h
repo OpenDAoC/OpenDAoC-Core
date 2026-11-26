@@ -48,7 +48,7 @@ inline constexpr LegacySheet kLegacySheets[] = {
     {"SI16", 10, 0xF45270411F4B30C6ULL},
     {"SI17", 4, 0x808FB55C27D60181ULL},
     {"BT1", 10, 0xE92F5DF778F51688ULL},
-    {"BT2", 2, 0x5A826C950ABF7869ULL},
+    {"BT2", 3, 0x0AB2D7C091CC5C3EULL},
 };
 
 // Every icon with a picture, by icon id. SI's empty placeholder cells and
@@ -252,7 +252,8 @@ inline constexpr LegacyCell kLegacyCells[] = {
     {2284, 1784}, {2285, 1785}, {2286, 1786}, {2287, 1787}, {2288, 1788}, {2289, 1789}, {2290, 1790}, {2291, 1791},
     {2292, 1792}, {2293, 1793}, {2294, 1794}, {2295, 1795}, {2296, 1796}, {2297, 1797}, {2298, 1798}, {2299, 1799},
     {2300, 1800}, {2301, 1801}, {2302, 1802}, {2303, 1803}, {2304, 1804}, {2305, 1805}, {2306, 1806}, {2307, 1807},
-    {2308, 1808}, {2309, 1809}, {2310, 1810}, {2311, 1811},
+    {2308, 1808}, {2309, 1809}, {2310, 1810}, {2311, 1811}, {2312, 1812}, {2313, 1813}, {2314, 1814}, {2315, 1815},
+    {2316, 1816}, {2317, 1817}, {2318, 1818}, {2319, 1819}, {2320, 1820},
 };
 
 inline constexpr LegacyIcon kLegacySpellIcons[] = {
@@ -4569,6 +4570,10 @@ inline constexpr LegacyIcon kLegacyStyleIcons[] = {
 inline constexpr LegacyIcon kLegacyCustomSpellIcons[] = {
     {21, 2258, "Buffer of Earth"},
     {22, 2248, "Buffer of Stone"},
+    {81, 2312, "Earth Eddies"},
+    {82, 2313, "Earth Splash"},
+    {83, 2314, "Earth Ripple"},
+    {84, 2315, "Earth Wave"},
     {106, 2261, "Call Supreme Earth Elemental"},
     {895, 2200, "Tracker Enhancement"},
     {896, 2200, "Chaser Enhancement"},
@@ -4729,6 +4734,11 @@ inline constexpr LegacyIcon kLegacyCustomSpellIcons[] = {
     {15156, 2304, "Contained Pestilence"},
     {15157, 2305, "Contained Sickness"},
     {15189, 2233, "Grove Protection"},
+    {15201, 2316, "Magma Lake"},
+    {15202, 2317, "Lava Lake"},
+    {15203, 2318, "Sea of Magma"},
+    {15204, 2319, "Sea of Lava"},
+    {15205, 2320, "Earth Tremor"},
     {15250, 2306, "Weak Subsistence Buff"},
     {15251, 2307, "Subsistence Buff"},
 };
