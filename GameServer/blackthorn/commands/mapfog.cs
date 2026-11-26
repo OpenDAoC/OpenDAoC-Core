@@ -58,7 +58,7 @@ namespace Blackthorn.Commands
             string name = regions.Regions.FirstOrDefault(r => r.Id == here)?.Name ?? "none";
             var bonus = MapFogRewards.Price(player.Level, MapFogRewards.ZoneLevel(zone), DOL.GS.ServerProperties.Properties.MONEY_DROP);
             DisplayMessage(client, $"[mapfog] zone {zone.ID} territory {here} ({name}), revealed {count}/{regions.Regions.Length}, "
-                + $"completion bonus {(fog.IsCompletionRewarded(zone.ID) ? "paid" : "not paid")} "
+                + $"halfway bonus {(fog.IsHalfwayRewarded(zone.ID) ? "paid" : "not paid")}, completion bonus {(fog.IsCompletionRewarded(zone.ID) ? "paid" : "not paid")} "
                 + $"(priced at level {bonus.Level}: {bonus.Experience:N0} xp, {Money.GetString(bonus.Money)})");
         }
     }

@@ -1,6 +1,12 @@
+import type { ReactNode } from "react";
 import ExperienceBar from "../components/ExperienceBar";
 import DAoCGold from "../components/DAoCGold";
+import { FRONTIER_RESOURCES } from "../components/FrontierResources";
+import { BTItemSlot, BTTooltip } from "../design-system";
+import { getItemImageUrl2 } from "../../util";
 import { MapFogState } from "./mapFog";
+
+const VEIL_DUST = FRONTIER_RESOURCES.find((r) => r.key === "veilDust")!;
 
 /** One "n / N" progress, or nothing to show when max is 0. */
 export interface Progress {
@@ -158,6 +164,7 @@ export default function ExplorationSummary({
     : 0;
   const total = fog?.regions.length ?? 0;
   const done = total > 0 && charted >= total;
+  const halfwayAt = fog?.halfwayAt ?? Math.ceil(total / 2);
   const overall = overallExploration(fog, places, nameds);
   const palette = realmPalette(realm);
 
@@ -192,7 +199,7 @@ export default function ExplorationSummary({
               {charted} / {total}
             </span>
           </div>
-          <div className="mt-[6px] h-[6px] w-full overflow-hidden bg-neutral-800/80">
+          <div className="relative mt-[6px] h-[6px] w-full overflow-hidden bg-neutral-800/80">
             <div
               className="h-full"
               style={{
@@ -202,6 +209,13 @@ export default function ExplorationSummary({
                   : `linear-gradient(90deg, ${palette.deep}, ${palette.bright})`,
               }}
             />
+            {!done && halfwayAt < total && (
+              <div
+                data-map-charted-half=""
+                className="absolute top-0 h-full w-[2px] bg-neutral-300/70"
+                style={{ left: `${(halfwayAt / total) * 100}%` }}
+              />
+            )}
           </div>
           {!done && (
             <div className="mt-[3px] text-[11px] leading-[13px] text-neutral-500">
@@ -225,28 +239,45 @@ export default function ExplorationSummary({
             <div className="text-[11px] uppercase leading-[13px] tracking-[0.08em] text-neutral-400">
               {fog.completionRewarded
                 ? "Zone charted"
-                : "Reward for charting the zone"}
+                : "Rewards for charting the zone"}
             </div>
             {fog.completionRewarded ? (
               <div className="mt-[4px] text-[13px] text-neutral-400">
                 Completion reward received.
               </div>
             ) : fog.bonus ? (
-              <div className="mt-[6px] flex flex-wrap items-center justify-between gap-x-3 gap-y-[6px]">
-                {fog.bonus.experience > 0 && (
-                  <div className="flex items-start gap-2">
-                    <ExperienceBar
-                      expPercentage={fog.bonus.experiencePercent}
-                    />
-                    <span className="ysabeauBold text-[12px] leading-[12px]">
-                      XP
-                    </span>
-                  </div>
+              <>
+                <RewardRow
+                  at={halfwayAt}
+                  total={total}
+                  received={fog.halfwayRewarded}
+                  name="half"
+                >
+                  {fog.bonus.experience > 0 && (
+                    <div className="flex items-start gap-2">
+                      <ExperienceBar
+                        expPercentage={fog.bonus.experiencePercent}
+                      />
+                      <span className="ysabeauBold text-[12px] leading-[12px]">
+                        XP
+                      </span>
+                    </div>
+                  )}
+                  {fog.bonus.money > 0 && (
+                    <DAoCGold price={fog.bonus.money} small />
+                  )}
+                </RewardRow>
+                {!!fog.bonus.veilDust && (
+                  <RewardRow
+                    at={total}
+                    total={total}
+                    received={false}
+                    name="all"
+                  >
+                    <VeilDustReward count={fog.bonus.veilDust} />
+                  </RewardRow>
                 )}
-                {fog.bonus.money > 0 && (
-                  <DAoCGold price={fog.bonus.money} small />
-                )}
-              </div>
+              </>
             ) : null}
           </div>
         </div>
@@ -291,5 +322,73 @@ export default function ExplorationSummary({
         </>
       )}
     </div>
+  );
+}
+
+/** One milestone of the zone's reward: the territories it needs, and what it pays or that it was paid. */
+function RewardRow({
+  at,
+  total,
+  received,
+  name,
+  children,
+}: {
+  at: number;
+  total: number;
+  received: boolean;
+  name: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      data-map-reward={name}
+      className="mt-[6px] flex min-h-[18px] items-center gap-x-3"
+    >
+      <span className="w-[44px] shrink-0 text-[12px] text-neutral-400 tabular-nums">
+        {at} / {total}
+      </span>
+      {received ? (
+        <span className="text-[12px] text-neutral-500">Received</span>
+      ) : (
+        <div className="flex flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-[6px]">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VeilDustReward({ count }: { count: number }) {
+  return (
+    <BTTooltip
+      placement="left"
+      tooltip={
+        <div data-map-charted-dust-tooltip="">
+          <div className="ysabeauBold text-base text-btgold">
+            {VEIL_DUST.name}
+          </div>
+          <div className="text-[#b8d39b]">
+            {count} for charting every territory
+          </div>
+          <div>Spent at the Veil Dust merchant and on keep reforging.</div>
+        </div>
+      }
+    >
+      <div
+        data-map-charted-dust=""
+        className="flex items-center gap-[4px]"
+        aria-label={`${count} ${VEIL_DUST.name}`}
+      >
+        <BTItemSlot
+          background={getItemImageUrl2(VEIL_DUST.model, 18 / 32)}
+          size={18}
+          surface="flat"
+          className="shrink-0"
+        />
+        <span className="ysabeauBold text-[12px] leading-[12px] text-neutral-200">
+          {count} {VEIL_DUST.shortName}
+        </span>
+      </div>
+    </BTTooltip>
   );
 }

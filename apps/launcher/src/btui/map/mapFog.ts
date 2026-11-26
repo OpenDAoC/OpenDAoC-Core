@@ -16,6 +16,9 @@ export interface MapFogState {
   enabled: boolean;
   regions: MapFogRegion[];
   revealed: Set<number>;
+  /** Territories to chart for the experience and money. */
+  halfwayAt: number;
+  halfwayRewarded: boolean;
   completionRewarded: boolean;
   bonus?: MapFogResponse["bonus"];
   territories: Map<number, MapFogTerritoryInfo>;
@@ -56,6 +59,8 @@ export async function fetchMapFog(zoneId: number): Promise<MapFogState | null> {
     enabled,
     regions,
     revealed: new Set(data.revealed ?? []),
+    halfwayAt: data.halfwayAt ?? Math.ceil(regions.length / 2),
+    halfwayRewarded: !!data.halfwayRewarded || !!data.completionRewarded,
     completionRewarded: !!data.completionRewarded,
     bonus: data.bonus,
     territories: new Map((data.territories ?? []).map((t) => [t.id, t])),

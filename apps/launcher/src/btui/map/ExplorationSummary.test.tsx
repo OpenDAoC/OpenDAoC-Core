@@ -6,7 +6,11 @@ import ExplorationSummary, {
 } from "./ExplorationSummary";
 import type { MapFogState } from "./mapFog";
 
-const fog = (revealed: number[], rewarded = false): MapFogState => ({
+const fog = (
+  revealed: number[],
+  rewarded = false,
+  halfway = rewarded,
+): MapFogState => ({
   zoneId: 103,
   enabled: true,
   regions: [1, 2, 3, 4].map((id) => ({
@@ -18,6 +22,8 @@ const fog = (revealed: number[], rewarded = false): MapFogState => ({
     rings: [],
   })),
   revealed: new Set(revealed),
+  halfwayAt: 2,
+  halfwayRewarded: halfway,
   completionRewarded: rewarded,
   territories: new Map(),
   bonus: {
@@ -25,6 +31,7 @@ const fog = (revealed: number[], rewarded = false): MapFogState => ({
     experiencePercent: 12,
     money: 3348,
     moneyText: "33 silver, 48 copper",
+    veilDust: 15,
   },
 });
 
@@ -45,17 +52,44 @@ describe("exploration summary", () => {
     );
     expect(screen.getByText("Territories")).toBeTruthy();
     expect(screen.getByText("1 / 4")).toBeTruthy();
-    expect(screen.getByText("Reward for charting the zone")).toBeTruthy();
+    expect(screen.getByText("Rewards for charting the zone")).toBeTruthy();
     expect(screen.getByText("XP")).toBeTruthy();
+    expect(screen.getByText("15 Dust")).toBeTruthy();
     // Territories 25%, places 50%, nameds 0%.
     expect(screen.getByText("25% explored")).toBeTruthy();
     expect(container.textContent).not.toContain("Hidden quests");
+  });
+
+  it("explains the Veil Dust on mouseover", async () => {
+    const { container } = render(
+      <ExplorationSummary {...props} fog={fog([1])} />,
+    );
+    fireEvent.mouseEnter(container.querySelector("[data-map-charted-dust]")!);
+    expect(
+      await screen.findByText("15 for charting every territory"),
+    ).toBeTruthy();
+    expect(screen.getByText("Veil Dust")).toBeTruthy();
+  });
+
+  it("pays experience at half the territories and Veil Dust at all", () => {
+    const { container } = render(
+      <ExplorationSummary {...props} fog={fog([1, 2, 3], false, true)} />,
+    );
+    const half = container.querySelector('[data-map-reward="half"]')!;
+    const all = container.querySelector('[data-map-reward="all"]')!;
+    expect(half.textContent).toContain("2 / 4");
+    expect(half.textContent).toContain("Received");
+    expect(half.textContent).not.toContain("XP");
+    expect(all.textContent).toContain("4 / 4");
+    expect(all.textContent).toContain("15 Dust");
+    expect(container.querySelector("[data-map-charted-half]")).toBeTruthy();
   });
 
   it("says the reward was received once paid", () => {
     render(<ExplorationSummary {...props} fog={fog([1, 2, 3, 4], true)} />);
     expect(screen.getByText("Completion reward received.")).toBeTruthy();
     expect(screen.queryByText("XP")).toBeNull();
+    expect(screen.queryByText("15 Dust")).toBeNull();
   });
 
   it("toggles the named highlight and lists hidden quests when there are some", () => {

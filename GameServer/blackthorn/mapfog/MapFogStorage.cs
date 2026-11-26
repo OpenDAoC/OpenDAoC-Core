@@ -17,7 +17,7 @@ namespace DOL.GS.MapFog
         private static readonly Logging.Logger Log = Logging.LoggerManager.Create(typeof(MapFogStorage));
 
         /// <summary>Replace: write Revealed as is (a GM reset); otherwise it is OR-merged into the stored mask.</summary>
-        private sealed record PendingWrite(string CharacterId, ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool Replace);
+        private sealed record PendingWrite(string CharacterId, ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool HalfwayRewarded, bool Replace);
 
         private static long MergeMask(long stored, ulong revealed, bool replace) =>
             replace ? unchecked((long)revealed) : stored | unchecked((long)revealed);
@@ -55,12 +55,13 @@ namespace DOL.GS.MapFog
                     DBCharacterMapRegions row = rows.FirstOrDefault(r => r.ZoneID == pending.ZoneId);
                     if (row == null)
                     {
-                        rows.Add(new DBCharacterMapRegions { CharacterID = characterId, ZoneID = pending.ZoneId, Revealed = unchecked((long)pending.Revealed), CompletionRewarded = pending.CompletionRewarded });
+                        rows.Add(new DBCharacterMapRegions { CharacterID = characterId, ZoneID = pending.ZoneId, Revealed = unchecked((long)pending.Revealed), CompletionRewarded = pending.CompletionRewarded, HalfwayRewarded = pending.HalfwayRewarded });
                     }
                     else
                     {
                         row.Revealed = MergeMask(row.Revealed, pending.Revealed, pending.Replace);
                         row.CompletionRewarded |= pending.CompletionRewarded;
+                        row.HalfwayRewarded |= pending.HalfwayRewarded;
                     }
                 }
 
@@ -75,19 +76,19 @@ namespace DOL.GS.MapFog
 
         public static void Save(PlayerMapFog fog)
         {
-            List<(ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool Replace)> dirty = fog?.TakeDirty();
+            List<(ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool HalfwayRewarded, bool Replace)> dirty = fog?.TakeDirty();
             if (dirty == null)
             {
                 return;
             }
 
-            foreach ((ushort zoneId, ulong revealed, bool rewarded, bool replace) in dirty)
+            foreach ((ushort zoneId, ulong revealed, bool rewarded, bool halfway, bool replace) in dirty)
             {
-                var write = new PendingWrite(fog.CharacterId, zoneId, revealed, rewarded, replace);
+                var write = new PendingWrite(fog.CharacterId, zoneId, revealed, rewarded, halfway, replace);
                 // The new mask is the player's whole current state, so it supersedes an unwritten one,
                 // but a reset still queued must still replace the stored row.
                 Pending.AddOrUpdate(DBCharacterMapRegions.MakeKey(fog.CharacterId, zoneId), write,
-                    (_, older) => write with { Replace = write.Replace || older.Replace, CompletionRewarded = write.CompletionRewarded || older.CompletionRewarded });
+                    (_, older) => write with { Replace = write.Replace || older.Replace, CompletionRewarded = write.CompletionRewarded || older.CompletionRewarded, HalfwayRewarded = write.HalfwayRewarded || older.HalfwayRewarded });
             }
 
             EnsureWriter();
@@ -159,6 +160,7 @@ namespace DOL.GS.MapFog
                             ZoneID = write.ZoneId,
                             Revealed = unchecked((long)write.Revealed),
                             CompletionRewarded = write.CompletionRewarded,
+                            HalfwayRewarded = write.HalfwayRewarded,
                             Updated = DateTime.UtcNow
                         };
                         row.ObjectId = key;
@@ -168,6 +170,7 @@ namespace DOL.GS.MapFog
                     {
                         row.Revealed = MergeMask(row.Revealed, write.Revealed, write.Replace);
                         row.CompletionRewarded |= write.CompletionRewarded;
+                        row.HalfwayRewarded |= write.HalfwayRewarded;
                         row.Updated = DateTime.UtcNow;
                         row.Dirty = true;
                         GameServer.Database.SaveObject(row);
@@ -178,7 +181,7 @@ namespace DOL.GS.MapFog
                     Log.Error($"Failed to save map fog {key}", ex);
                     // Keep it for the next pass; a newer save wins, but keeps this one's reset and claim.
                     Pending.AddOrUpdate(key, write,
-                        (_, newer) => newer with { Replace = newer.Replace || write.Replace, CompletionRewarded = newer.CompletionRewarded || write.CompletionRewarded });
+                        (_, newer) => newer with { Replace = newer.Replace || write.Replace, CompletionRewarded = newer.CompletionRewarded || write.CompletionRewarded, HalfwayRewarded = newer.HalfwayRewarded || write.HalfwayRewarded });
                     return;
                 }
             }

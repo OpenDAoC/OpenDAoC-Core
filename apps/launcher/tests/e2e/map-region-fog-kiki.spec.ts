@@ -203,11 +203,22 @@ test("live Kiki BT Map region fog", async ({ page }) => {
       await expect(charted).toContainText(
         live.completionRewarded
           ? "Completion reward received."
-          : "Reward for charting the zone",
+          : "Rewards for charting the zone",
       );
       await page.mouse.move(0, 0);
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${shots}/zone-${zoneId}-panel.png` });
+
+      // The Veil Dust in the reward explains itself on mouseover.
+      if (!live.completionRewarded && live.bonus?.veilDust) {
+        await page.locator("[data-map-charted-dust]").hover();
+        await expect(
+          page.locator("[data-map-charted-dust-tooltip]"),
+        ).toContainText(`${live.bonus.veilDust} for charting every territory`);
+        await page.waitForTimeout(500); // the tooltip fades in
+        await page.screenshot({ path: `${shots}/zone-${zoneId}-dust.png` });
+        await page.mouse.move(0, 0);
+      }
     }
   }
 });

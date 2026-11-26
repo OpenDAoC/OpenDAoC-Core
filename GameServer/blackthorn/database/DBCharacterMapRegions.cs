@@ -21,9 +21,16 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public long Revealed { get; set; }
 
-        /// <summary>True once the zone completion bonus was paid (it survives a GM reset of the fog).</summary>
+        /// <summary>True once the Veil Dust for charting every region was paid (it survives a GM reset of the fog).</summary>
         [DataElement(AllowDbNull = false)]
         public bool CompletionRewarded { get; set; }
+
+        /// <summary>
+        /// True once the experience and money for charting half the regions were paid. Rows from before
+        /// the split have only CompletionRewarded, which also counts as paid here.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public bool HalfwayRewarded { get; set; }
 
         [DataElement(AllowDbNull = false)]
         public DateTime Updated { get; set; }

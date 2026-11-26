@@ -14,6 +14,7 @@ namespace DOL.GS.MapFog
         private readonly Dictionary<ushort, ulong> _revealed = new();
         private readonly HashSet<ushort> _dirty = new();
         private readonly HashSet<ushort> _completionRewarded = new();
+        private readonly HashSet<ushort> _halfwayRewarded = new();
         // Zones fogged again since the last save: their stored mask is replaced, not merged.
         private readonly HashSet<ushort> _cleared = new();
         private ushort _lastZoneId;
@@ -124,6 +125,43 @@ namespace DOL.GS.MapFog
             }
         }
 
+        /// <summary>Regions to reveal for the halfway bonus: half the zone, rounded up.</summary>
+        public static int HalfwayCount(MapRegions.ZoneRegions regions) => (regions.Regions.Length + 1) / 2;
+
+        /// <summary>
+        /// True exactly once per zone: when at least half its regions are revealed and the halfway bonus
+        /// was not paid before (a zone completed before the split counts as paid).
+        /// </summary>
+        public bool TryClaimHalfway(ushort zoneId)
+        {
+            MapRegions.ZoneRegions regions = MapRegions.Get(zoneId);
+            if (regions == null || regions.AllMask == 0)
+            {
+                return false;
+            }
+
+            lock (_lock)
+            {
+                _revealed.TryGetValue(zoneId, out ulong mask);
+                if (System.Numerics.BitOperations.PopCount(mask & regions.AllMask) < HalfwayCount(regions)
+                    || _completionRewarded.Contains(zoneId) || !_halfwayRewarded.Add(zoneId))
+                {
+                    return false;
+                }
+
+                _dirty.Add(zoneId);
+                return true;
+            }
+        }
+
+        public bool IsHalfwayRewarded(ushort zoneId)
+        {
+            lock (_lock)
+            {
+                return _halfwayRewarded.Contains(zoneId) || _completionRewarded.Contains(zoneId);
+            }
+        }
+
         public bool IsCompletionRewarded(ushort zoneId)
         {
             lock (_lock)
@@ -186,13 +224,18 @@ namespace DOL.GS.MapFog
                     {
                         _completionRewarded.Add(row.ZoneID);
                     }
+
+                    if (row.HalfwayRewarded)
+                    {
+                        _halfwayRewarded.Add(row.ZoneID);
+                    }
                 }
             }
         }
 
         /// <summary>
-        /// Fogs a zone again (GM and test use). The empty mask is saved like any other change; a paid
-        /// completion bonus stays paid.
+        /// Fogs a zone again (GM and test use). The empty mask is saved like any other change; paid
+        /// bonuses stay paid.
         /// </summary>
         public void ClearZone(ushort zoneId)
         {
@@ -211,7 +254,7 @@ namespace DOL.GS.MapFog
         /// never loses regions the database holds (say, after a failed load); Replace is set only for a
         /// zone fogged again with <see cref="ClearZone"/>.
         /// </summary>
-        public List<(ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool Replace)> TakeDirty()
+        public List<(ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool HalfwayRewarded, bool Replace)> TakeDirty()
         {
             lock (_lock)
             {
@@ -220,10 +263,10 @@ namespace DOL.GS.MapFog
                     return null;
                 }
 
-                var result = new List<(ushort, ulong, bool, bool)>(_dirty.Count);
+                var result = new List<(ushort, ulong, bool, bool, bool)>(_dirty.Count);
                 foreach (ushort zoneId in _dirty)
                 {
-                    result.Add((zoneId, _revealed.TryGetValue(zoneId, out ulong mask) ? mask : 0, _completionRewarded.Contains(zoneId), _cleared.Contains(zoneId)));
+                    result.Add((zoneId, _revealed.TryGetValue(zoneId, out ulong mask) ? mask : 0, _completionRewarded.Contains(zoneId), _halfwayRewarded.Contains(zoneId), _cleared.Contains(zoneId)));
                 }
 
                 _dirty.Clear();

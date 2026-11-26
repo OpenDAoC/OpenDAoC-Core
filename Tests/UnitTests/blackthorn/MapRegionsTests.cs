@@ -115,6 +115,33 @@ public sealed class MapRegionsTests
     }
 
     [Fact]
+    public void HalfwayIsClaimedAtHalfTheRegionsOnce()
+    {
+        var fog = new PlayerMapFog("test");
+        var regions = MapRegions.Get(100);
+        int half = PlayerMapFog.HalfwayCount(regions);
+        Assert.Equal((regions.Regions.Length + 1) / 2, half);
+        foreach (var region in regions.Regions.Take(half - 1)) fog.Reveal(100, region.Id);
+        Assert.False(fog.TryClaimHalfway(100)); // one short of half
+        fog.Reveal(100, regions.Regions[half - 1].Id);
+        Assert.True(fog.TryClaimHalfway(100));
+        Assert.False(fog.TryClaimHalfway(100));
+        Assert.False(fog.TryClaimCompletion(100)); // the Veil Dust waits for every region
+        Assert.True(fog.TakeDirty().Single(d => d.ZoneId == 100).HalfwayRewarded);
+
+        // A zone paid in full before the split has only CompletionRewarded: no second experience payout.
+        var old = new PlayerMapFog("test");
+        old.Load(new[] { new DOL.Database.DBCharacterMapRegions { ZoneID = 100, Revealed = unchecked((long)regions.AllMask), CompletionRewarded = true } });
+        Assert.True(old.IsHalfwayRewarded(100));
+        Assert.False(old.TryClaimHalfway(100));
+
+        var reloaded = new PlayerMapFog("test");
+        reloaded.Load(new[] { new DOL.Database.DBCharacterMapRegions { ZoneID = 100, Revealed = unchecked((long)regions.AllMask), HalfwayRewarded = true } });
+        Assert.False(reloaded.TryClaimHalfway(100));
+        Assert.True(reloaded.TryClaimCompletion(100));
+    }
+
+    [Fact]
     public void CompletionIsClaimedOnceAndSurvivesAReset()
     {
         var fog = new PlayerMapFog("test");
@@ -156,5 +183,17 @@ public sealed class MapRegionsTests
         long span30 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(30) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(29);
         Assert.Equal((long)(span30 * 0.4), mid.Experience);
         Assert.True(mid.Money > 0);
+
+        // A level 23 in a 10-30 zone (its 90th percentile monster around 28) is paid at 23: 4 bubbles.
+        var silvermine = MapFogRewards.Price(23, 28, 1);
+        long span23 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(23) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(22);
+        Assert.Equal(23, silvermine.Level);
+        Assert.Equal((long)(span23 * 0.4), silvermine.Experience);
+
+        // Veil Dust falls with level, like every dust source.
+        Assert.Equal(20, low.VeilDust);
+        Assert.Equal(20, farmer.VeilDust);
+        Assert.Equal(15, mid.VeilDust);
+        Assert.Equal(10, MapFogRewards.Price(50, 48, 1).VeilDust);
     }
 }

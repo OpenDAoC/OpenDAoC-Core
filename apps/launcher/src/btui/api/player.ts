@@ -537,15 +537,21 @@ export interface MapFogResponse {
   regions?: MapFogRegion[];
   /** Hover info per territory for this character. */
   territories?: MapFogTerritoryInfo[];
-  /** True once this character was paid for charting the whole zone. */
+  /** Territories to chart for the experience and money (half the zone). */
+  halfwayAt?: number;
+  /** True once the experience and money for half the zone were paid. */
+  halfwayRewarded?: boolean;
+  /** True once the Veil Dust for charting the whole zone was paid. */
   completionRewarded?: boolean;
-  /** What charting the whole zone pays this character (experience 0 at level 50). */
+  /** Experience and money at halfwayAt, Veil Dust at every territory (experience 0 at level 50). */
   bonus?: {
     experience: number;
     /** The experience as a percent of the player's current level. */
     experiencePercent: number;
     money: number;
     moneyText: string;
+    /** Veil Dust paid (0 while downlevelled). */
+    veilDust?: number;
   };
 }
 

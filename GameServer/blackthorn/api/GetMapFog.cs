@@ -73,9 +73,13 @@ namespace DOL.GS
                 // Share of the player's own level, as quest rewards show it (ExperienceBar).
                 int spanLevel = Math.Min((int)Player.Level, GamePlayer.MAX_LEVEL - 1);
                 long span = GamePlayer.GetExperienceAmountForLevel(spanLevel) - GamePlayer.GetExperienceAmountForLevel(spanLevel - 1);
+                int veilDust = VeilDustLootGen.CanEarnVeilDust(Player) ? bonus.VeilDust : 0;
                 double experiencePercent = span > 0 ? Math.Round(100.0 * experience / span, 1) : 0;
-                json.Append(",\"completionRewarded\":").Append(fog.IsCompletionRewarded(zone.ID) ? "true" : "false")
-                    .Append(",\"bonus\":").Append(JsonConvert.SerializeObject(new { experience, experiencePercent, money = bonus.Money, moneyText = Money.GetString(bonus.Money) }));
+                // Experience and money at half the territories (halfwayAt), Veil Dust at all of them.
+                json.Append(",\"halfwayAt\":").Append(PlayerMapFog.HalfwayCount(regions))
+                    .Append(",\"halfwayRewarded\":").Append(fog.IsHalfwayRewarded(zone.ID) ? "true" : "false")
+                    .Append(",\"completionRewarded\":").Append(fog.IsCompletionRewarded(zone.ID) ? "true" : "false")
+                    .Append(",\"bonus\":").Append(JsonConvert.SerializeObject(new { experience, experiencePercent, money = bonus.Money, moneyText = Money.GetString(bonus.Money), veilDust }));
                 // Hover info per territory: places and nameds found, monster threat for this player.
                 json.Append(",\"territories\":").Append(JsonConvert.SerializeObject(MapTerritoryInfo.For(Player, zone, regions)));
             }

@@ -192,7 +192,7 @@ namespace DOL.GS
         private const string StoredItemOwnerPrefix = "keep_reforge:";
         private const string LocalResourceOwnerPrefix = "keep_reforge_resource:";
         public const string SharedResourceMarker = "keep_reforge_resource";
-        private const string GatherResourceCreator = "frontier_supply_resource";
+        internal const string GatherResourceCreator = "frontier_supply_resource";
         private const string StorageTypeKeep = "keep";
         private const string StorageTypeCamp = "camp";
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
