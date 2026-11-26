@@ -1320,7 +1320,8 @@ namespace DOL.GS.Keeps
 
         protected virtual void SetAggression()
         {
-            SetAggression(99, IsPortalKeepGuard ? 2000 : 1000);
+            // Normal guards should also have 2000 range
+            SetAggression(99, IsPortalKeepGuard ? 2000 : 2000);
         }
 
         protected void SetAggression(int aggroLevel, int aggroRange)
