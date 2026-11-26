@@ -9,6 +9,7 @@ namespace DOL.Database
 	[DataTable(TableName = "DOLCharacters")]
 	public class DbCoreCharacter : DataObject
 	{
+		// Old per-character bestiary bits, only read to seed DbAccountBestiary (the bestiary is account wide).
 		private byte[] m_bestiary;
 		[DataElement(AllowDbNull = true)]
 		public byte[] Bestiary

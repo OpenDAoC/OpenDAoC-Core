@@ -1,150 +1,103 @@
-import { getMapFog } from "../api/player";
+import {
+  getMapFog,
+  MapFogRegion,
+  MapFogResponse,
+  MapFogTerritoryInfo,
+} from "../api/player";
 
 /**
- * BT Map fog of war grid. Mirrors GameServer/blackthorn/mapfog/MapFogGrid.cs: keep the two identical.
- *
- * A zone is a fixed 128 x 128 grid of cells, one bit each. Cell index = cellY * GRID + cellX,
- * byte = index >> 3, bit = index & 7 (least significant first). A reveal marks every cell whose centre
- * lies within the reveal radius of the centre of the cell the player stands in, so the launcher can
- * predict the server's reveal exactly from the player position alone.
+ * BT Map fog of war: each overworld zone is cut into 25-30 static regions
+ * (made once by tools/map-regions/generate_map_regions.py); the server reveals
+ * a region when the character walks into it and asks an open map to refetch.
  */
-export const FOG_GRID = 128;
-export const FOG_BYTES = (FOG_GRID * FOG_GRID) / 8;
-export const DEFAULT_REVEAL_RADIUS = 4000;
-
 export interface MapFogState {
   zoneId: number;
-  zoneWidth: number;
-  zoneHeight: number;
-  revealRadius: number;
-  /** False when the server keeps no fog for this player (the zone shows fully revealed). */
+  /** False when the zone has no fog (dungeon, city) or the character is a bot. */
   enabled: boolean;
-  cells: Uint8Array;
+  regions: MapFogRegion[];
+  revealed: Set<number>;
+  completionRewarded: boolean;
+  bonus?: MapFogResponse["bonus"];
+  territories: Map<number, MapFogTerritoryInfo>;
 }
 
-export function decodeFogCells(base64: string | undefined): Uint8Array {
-  const cells = new Uint8Array(FOG_BYTES);
-  if (!base64) return cells;
-  try {
-    const raw = atob(base64);
-    const n = Math.min(raw.length, FOG_BYTES);
-    for (let i = 0; i < n; i++) cells[i] = raw.charCodeAt(i);
-  } catch {
-    // Corrupt payload: treat as fully fogged.
-  }
-  return cells;
+// Region shapes never change, so each zone's are fetched once per session.
+const regionsByZone = new Map<number, MapFogRegion[]>();
+// Whether the server keeps fog for a zone (false: city, housing, bot), from its last reply.
+const fogEnabledByZone = new Map<number, boolean>();
+
+/** True or false once the server answered for this zone this session, undefined before. */
+export function knownFogEnabled(zoneId: number): boolean | undefined {
+  return fogEnabledByZone.get(zoneId);
 }
 
-export function isCellRevealed(cells: Uint8Array, index: number): boolean {
-  return (cells[index >> 3] & (1 << (index & 7))) !== 0;
-}
-
-export function fogCellIndex(
-  zoneX: number,
-  zoneY: number,
-  zoneWidth: number,
-  zoneHeight: number,
-): number {
-  if (
-    zoneWidth <= 0 ||
-    zoneHeight <= 0 ||
-    zoneX < 0 ||
-    zoneY < 0 ||
-    zoneX >= zoneWidth ||
-    zoneY >= zoneHeight
-  )
-    return -1;
-  const cx = Math.floor((Math.floor(zoneX) * FOG_GRID) / zoneWidth);
-  const cy = Math.floor((Math.floor(zoneY) * FOG_GRID) / zoneHeight);
-  return cy * FOG_GRID + cx;
-}
-
-interface RevealDisc {
-  rows: number;
-  halfWidths: number[];
-}
-
-const discCache = new Map<string, RevealDisc>();
-
-function getDisc(zoneWidth: number, zoneHeight: number, radius: number) {
-  const key = `${zoneWidth}x${zoneHeight}r${radius}`;
-  let disc = discCache.get(key);
-  if (disc) return disc;
-  const cellW = Math.max(1, zoneWidth) / FOG_GRID;
-  const cellH = Math.max(1, zoneHeight) / FOG_GRID;
-  const r2 = radius * radius;
-  const rows = Math.floor(radius / cellH);
-  const halfWidths: number[] = [];
-  for (let dy = -rows; dy <= rows; dy++) {
-    const y = dy * cellH;
-    const rest = r2 - y * y;
-    halfWidths.push(rest < 0 ? -1 : Math.floor(Math.sqrt(rest) / cellW + 1e-9));
-  }
-  disc = { rows, halfWidths };
-  discCache.set(key, disc);
-  return disc;
-}
-
-/** Reveals the disc around a cell in place. Returns true when a cell was newly revealed. */
-export function stampFog(
-  cells: Uint8Array,
-  cellIndex: number,
-  zoneWidth: number,
-  zoneHeight: number,
-  radius: number,
-): boolean {
-  if (cellIndex < 0) return false;
-  const disc = getDisc(zoneWidth, zoneHeight, radius);
-  const cx = cellIndex % FOG_GRID;
-  const cy = Math.floor(cellIndex / FOG_GRID);
-  let changed = false;
-  for (let dy = -disc.rows; dy <= disc.rows; dy++) {
-    const y = cy + dy;
-    const half = disc.halfWidths[dy + disc.rows];
-    if (half < 0 || y < 0 || y >= FOG_GRID) continue;
-    const x0 = Math.max(0, cx - half);
-    const x1 = Math.min(FOG_GRID - 1, cx + half);
-    for (let x = x0; x <= x1; x++) {
-      const i = y * FOG_GRID + x;
-      const bit = 1 << (i & 7);
-      if ((cells[i >> 3] & bit) === 0) {
-        cells[i >> 3] |= bit;
-        changed = true;
-      }
-    }
-  }
-  return changed;
-}
-
-export function mergeFogCells(target: Uint8Array, source: Uint8Array): void {
-  const n = Math.min(target.length, source.length);
-  for (let i = 0; i < n; i++) target[i] |= source[i];
-}
-
-export function countRevealedCells(cells: Uint8Array): number {
-  let count = 0;
-  for (let i = 0; i < cells.length; i++) {
-    let b = cells[i];
-    while (b) {
-      b &= b - 1;
-      count++;
-    }
-  }
-  return count;
-}
-
-export async function fetchMapFog(
-  zoneId: number,
-): Promise<MapFogState | "dungeon" | null> {
-  const data = await getMapFog(zoneId);
+export async function fetchMapFog(zoneId: number): Promise<MapFogState | null> {
+  const known = regionsByZone.get(zoneId);
+  let data = await getMapFog(zoneId, !known);
   if (!data?.success) return null;
-  if (data.dungeon) return "dungeon";
+  if (data.enabled !== false && !known && !data.regions) return null;
+  if (data.regions) regionsByZone.set(zoneId, data.regions);
+  let regions = data.regions ?? known ?? [];
+  // A server restarted with regenerated regions: take the new shapes.
+  if (
+    data.enabled !== false &&
+    data.regionCount != null &&
+    data.regionCount !== regions.length
+  ) {
+    data = await getMapFog(zoneId, true);
+    if (!data?.success) return null;
+    regions = data.regions ?? [];
+    regionsByZone.set(zoneId, regions);
+  }
+  const enabled = data.enabled !== false && regions.length > 0;
+  fogEnabledByZone.set(zoneId, enabled);
   return {
     zoneId,
-    zoneWidth: data.zoneWidth || 65536,
-    zoneHeight: data.zoneHeight || 65536,
-    revealRadius: data.revealRadius || DEFAULT_REVEAL_RADIUS,
-    enabled: data.enabled !== false,
-    cells: decodeFogCells(data.cells),
+    enabled,
+    regions,
+    revealed: new Set(data.revealed ?? []),
+    completionRewarded: !!data.completionRewarded,
+    bonus: data.bonus,
+    territories: new Map((data.territories ?? []).map((t) => [t.id, t])),
   };
+}
+
+// The fog the map is showing, for other BT Map panels (the Exploration tab).
+let shown: MapFogState | null = null;
+const listeners = new Set<() => void>();
+
+export function publishShownFog(state: MapFogState | null): void {
+  if (shown === state) return;
+  shown = state;
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeShownFog(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function getShownFog(): MapFogState | null {
+  return shown;
+}
+
+/** SVG path data of a region's rings (draw with fill-rule evenodd so holes stay open). */
+export function regionPath(
+  region: MapFogRegion,
+  project: (x: number, y: number) => { x: number; y: number },
+): string {
+  let d = "";
+  for (const ring of region.rings) {
+    ring.forEach(([x, y], i) => {
+      const p = project(x, y);
+      d += `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    });
+    d += "Z";
+  }
+  return d;
+}
+
+export function clearMapFogCache(): void {
+  regionsByZone.clear();
+  fogEnabledByZone.clear();
 }

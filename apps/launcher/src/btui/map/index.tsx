@@ -40,6 +40,7 @@ import {
   ADJACENT_ZONE_IDS_BY_ZONE_ID,
 } from "./MapConstants";
 import { useMapWebsocket } from "./useMapWebsocket";
+import TerritoryHoverCard from "./TerritoryHoverCard";
 import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapMarkers } from "./useMapMarkers";
 import { useTomeRedeemerMarker } from "./useTomeRedeemerMarker";
@@ -1754,6 +1755,7 @@ function Map() {
                     />
                   </Suspense>
                 )}
+                {showMonsterThreat && <TerritoryHoverCard />}
                 {hoveredFogArea && showMonsterThreat && (
                   <div className="pointer-events-none absolute left-0 right-0 top-0 z-[9999] border-b border-[#4a4540]/45 bg-black px-3 py-2">
                     <div className="ysabeauBold mb-1.5 truncate text-sm leading-tight text-btgold">

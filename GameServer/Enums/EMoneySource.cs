@@ -29,5 +29,6 @@ public enum EMoneySource
     TradeRefund = 25,
     BountyEscrow = 26,
     RealmTransfer = 27,
+    Mentorship = 28,
     Unknown = 100
 }

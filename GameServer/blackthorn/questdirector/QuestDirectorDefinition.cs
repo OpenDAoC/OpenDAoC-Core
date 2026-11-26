@@ -920,6 +920,10 @@ public sealed class QuestDirectorRuntimeState
             // Signals raised by game systems rather than typed commands get their own wording.
             "use-command" when objective.Target.Equals("enhance item", StringComparison.OrdinalIgnoreCase) => $"Get one of your items enhanced{count}.",
             "use-command" when objective.Target.Equals("enhance other", StringComparison.OrdinalIgnoreCase) => $"Enhance another player's item{count}.",
+            "use-command" when objective.Target.Equals("mentorship pupil", StringComparison.OrdinalIgnoreCase) => $"Group and sync with a player at least 10 levels below you{count}.",
+            "use-command" when objective.Target.Equals("mentorship start", StringComparison.OrdinalIgnoreCase) => $"Start earning mentorship gold{count}.",
+            "use-command" when objective.Target.Equals("mentorship travel", StringComparison.OrdinalIgnoreCase) => $"Explore somewhere new with your pupil while mentoring{count}.",
+            "use-command" when objective.Target.Equals("mentorship gold", StringComparison.OrdinalIgnoreCase) => $"Earn gold by mentoring{count}.",
             "use-command" => $"Use /{objective.Target}{count}.",
             "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",

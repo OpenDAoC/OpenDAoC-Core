@@ -11,8 +11,19 @@ import {
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
+import {
+  fetchMapFog,
+  knownFogEnabled,
+  MapFogState,
+  publishShownFog,
+  regionPath,
+} from "./mapFog";
 
 const MAP_PX = 588;
+/** Hovered territory details (or null), for the map window's hover card. */
+export const TERRITORY_HOVER_EVENT = "territory-hover";
+/** Cursor position while hovering a territory, so the card can follow it. */
+export const TERRITORY_HOVER_MOVE_EVENT = "territory-hover-move";
 const POLYGON_FETCH_RETRY_MS = 3000;
 const CATCH_UP_FETCH_COOLDOWN_MS = 2000;
 
@@ -143,7 +154,7 @@ interface MonsterCompositionSegment {
   percent: number;
 }
 
-function getMonsterComposition(
+export function getMonsterComposition(
   monsters: ExplorationPolygon["tooltip"]["monsters"],
 ): {
   total: number;
@@ -257,6 +268,41 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
   const lastCatchUpFetchRef = useRef(0);
 
+  // ------------------------------------------------------------ region fog
+  const [fog, setFog] = useState<MapFogState | null>(null);
+  const fogRequestRef = useRef(0);
+  // The Exploration tab shows the charted count and the completion bonus.
+  useEffect(() => {
+    publishShownFog(fog?.enabled ? fog : null);
+  }, [fog]);
+  useEffect(() => () => publishShownFog(null), []);
+  const fogRetryRef = useRef<number | null>(null);
+  const fetchFog = (zoneId: number) => {
+    const request = ++fogRequestRef.current;
+    const retry = () => {
+      if (fogRetryRef.current != null) window.clearTimeout(fogRetryRef.current);
+      fogRetryRef.current = window.setTimeout(() => {
+        fogRetryRef.current = null;
+        if (currentZoneRef.current === zoneId) fetchFog(zoneId);
+      }, POLYGON_FETCH_RETRY_MS);
+    };
+    fetchMapFog(zoneId)
+      .then((next) => {
+        if (request !== fogRequestRef.current) return;
+        if (currentZoneRef.current !== zoneId) return;
+        if (next == null) {
+          console.warn(`[Map] No map fog reply for zone ${zoneId}; retrying`);
+          retry();
+          return;
+        }
+        setFog(next);
+      })
+      .catch((error) => {
+        console.error(`[Map] Failed to load map fog for zone ${zoneId}`, error);
+        if (request === fogRequestRef.current) retry();
+      });
+  };
+
   const hoverColor = getPolygonHoverColor();
   const highlightedPolygonIdSet = useMemo(
     () => new Set(highlightedPolygonIds),
@@ -321,6 +367,88 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     dispatchAreaHover(polygon);
   };
 
+  // ------------------------------------------------------------ hover territories
+  // Zones with territories hover those (the shapes the fog uses); dungeons and
+  // cities keep the exploration cells above.
+  const [hoveredTerritory, setHoveredTerritory] = useState<number | null>(null);
+  const hoveredTerritoryRef = useRef<number | null>(null);
+  const territoryHideRef = useRef<number | null>(null);
+
+  const territoryDetail = (id: number) => {
+    const region = fog?.regions.find((r) => r.id === id);
+    if (!fog || !region) return null;
+    const info = fog.territories.get(id);
+    const threat = info?.threat ?? [0, 0, 0, 0, 0, 0, 0];
+    return {
+      kind: "territory",
+      name: region.name,
+      charted: fog.revealed.has(id),
+      places: info ? { current: info.places[0], max: info.places[1] } : null,
+      nameds: info ? { current: info.nameds[0], max: info.nameds[1] } : null,
+      composition: getMonsterComposition({
+        greyCount: threat[0],
+        greenCount: threat[1],
+        blueCount: threat[2],
+        yellowCount: threat[3],
+        orangeCount: threat[4],
+        redCount: threat[5],
+        purpleCount: threat[6],
+        namedCount: 0,
+        namedDiscoveredCount: 0,
+      }),
+    };
+  };
+
+  const hoverTerritory = (event: React.MouseEvent, id: number) => {
+    if (territoryHideRef.current != null) {
+      window.clearTimeout(territoryHideRef.current);
+      territoryHideRef.current = null;
+    }
+    window.dispatchEvent(
+      new CustomEvent(TERRITORY_HOVER_MOVE_EVENT, {
+        detail: { x: event.clientX, y: event.clientY },
+      }),
+    );
+    if (hoveredTerritoryRef.current === id) return;
+    hoveredTerritoryRef.current = id;
+    setHoveredTerritory(id);
+    window.dispatchEvent(
+      new CustomEvent(TERRITORY_HOVER_EVENT, { detail: territoryDetail(id) }),
+    );
+  };
+
+  const leaveTerritory = () => {
+    if (territoryHideRef.current != null)
+      window.clearTimeout(territoryHideRef.current);
+    territoryHideRef.current = window.setTimeout(() => {
+      territoryHideRef.current = null;
+      hoveredTerritoryRef.current = null;
+      setHoveredTerritory(null);
+      window.dispatchEvent(
+        new CustomEvent(TERRITORY_HOVER_EVENT, { detail: null }),
+      );
+    }, 90);
+  };
+
+  // A refetch (a new reveal) or another zone: refresh or drop the card.
+  useEffect(() => {
+    const id = hoveredTerritoryRef.current;
+    if (id == null) return;
+    window.dispatchEvent(
+      new CustomEvent(TERRITORY_HOVER_EVENT, { detail: territoryDetail(id) }),
+    );
+  }, [fog]);
+  useEffect(
+    () => () => {
+      if (territoryHideRef.current != null)
+        window.clearTimeout(territoryHideRef.current);
+      window.dispatchEvent(
+        new CustomEvent(TERRITORY_HOVER_EVENT, { detail: null }),
+      );
+    },
+    [],
+  );
+
   // ------------------------------------------------------------ hover areas
 
   const schedulePolygonRetry = (zoneId: number): void => {
@@ -372,7 +500,9 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     currentZoneRef.current = zoneId;
     hideTooltip();
     setPolygons(polygonsByZoneRef.current.get(zoneId) ?? []);
+    setFog((prev) => (prev?.zoneId === zoneId ? prev : null));
     fetchPolygons(zoneId, force ? { force: true } : undefined);
+    fetchFog(zoneId);
   };
 
   useEffect(() => {
@@ -381,6 +511,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       currentZoneRef.current = currentMap.ZoneID;
       hideTooltip();
       setPolygons([]);
+      setFog(null);
       return;
     }
     showZone(currentMap.ZoneID, false);
@@ -424,6 +555,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     if (now - lastCatchUpFetchRef.current < CATCH_UP_FETCH_COOLDOWN_MS) return;
     lastCatchUpFetchRef.current = now;
     fetchPolygons(zoneId, { force: true });
+    fetchFog(zoneId);
   };
 
   useEffect(() => {
@@ -447,6 +579,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       clearHideTooltipTimeout();
       if (polygonRetryRef.current != null)
         window.clearTimeout(polygonRetryRef.current);
+      if (fogRetryRef.current != null) window.clearTimeout(fogRetryRef.current);
     };
   }, []);
 
@@ -458,6 +591,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     polygonFetchesRef.current.delete(zoneId);
     polygonsByZoneRef.current.delete(zoneId);
     fetchPolygons(zoneId, { force: true });
+    // Also sent when the character walks into a new fog region.
+    fetchFog(zoneId);
   });
 
   const atlas = useContext(AtlasContext);
@@ -499,8 +634,82 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
   if (!currentMap) return null;
 
+  // The fog SVG is padded beyond the map bounds so the blur doesn't eat into
+  // the visible area; the blur feathers the fog edge without touching the map.
+  const PAD = 24;
+  const TOTAL = MAP_PX + PAD * 2;
+  const showFog =
+    !isDungeonZone && fog?.enabled && fog.zoneId === currentMap.ZoneID;
+  // Until this zone's fog arrives (or after a failed fetch) draw it fully fogged,
+  // so a slow or rate-limited reply never shows the whole map. Zones the server
+  // already said have no fog (cities, bots) skip this.
+  const loadingFog =
+    !isDungeonZone &&
+    !(fog && fog.zoneId === currentMap.ZoneID) &&
+    knownFogEnabled(currentMap.ZoneID) !== false;
+  const maskId = `fog-mask-${currentMap.ZoneID}`;
+  const territoryHover = !!showFog && fog!.regions.length > 0;
+
   return (
     <>
+      {(showFog || loadingFog) && (
+        <svg
+          data-map-fog=""
+          data-fog-loading={loadingFog ? "" : undefined}
+          data-fog-revealed={showFog ? fog.revealed.size : 0}
+          data-fog-regions={showFog ? fog.regions.length : 0}
+          viewBox={`${-PAD} ${-PAD} ${TOTAL} ${TOTAL}`}
+          width={TOTAL}
+          height={TOTAL}
+          style={{
+            position: "absolute",
+            top: -PAD,
+            left: -PAD,
+            pointerEvents: "none",
+            zIndex: 80,
+            filter: "blur(14px)",
+          }}
+        >
+          <defs>
+            <mask
+              id={maskId}
+              maskUnits="userSpaceOnUse"
+              x={-PAD}
+              y={-PAD}
+              width={TOTAL}
+              height={TOTAL}
+            >
+              {/* White = fog; black = revealed region */}
+              <rect
+                x={-PAD}
+                y={-PAD}
+                width={TOTAL}
+                height={TOTAL}
+                fill="white"
+              />
+              {(showFog ? fog.regions : [])
+                .filter((region) => fog!.revealed.has(region.id))
+                .map((region) => (
+                  <path
+                    key={region.id}
+                    data-region={region.id}
+                    d={regionPath(region, projectHabitat)}
+                    fill="black"
+                    fillRule="evenodd"
+                  />
+                ))}
+            </mask>
+          </defs>
+          <rect
+            x={-PAD}
+            y={-PAD}
+            width={TOTAL}
+            height={TOTAL}
+            fill="rgba(0,0,0,0.8)"
+            mask={`url(#${maskId})`}
+          />
+        </svg>
+      )}
       {atlas.habitats.length > 0 && (
         <BestiaryHeatmap spots={atlas.habitats} project={projectHabitat} />
       )}
@@ -515,79 +724,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           zIndex: 81,
         }}
       >
-        <defs>
-          <filter
-            id="atlas-clouds"
-            x="0"
-            y="0"
-            width={MAP_PX}
-            height={MAP_PX}
-            filterUnits="userSpaceOnUse"
-            colorInterpolationFilters="sRGB"
-          >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency=".015 .027"
-              numOctaves="4"
-              seed="17"
-              result="wind"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="wind"
-              scale="104"
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="banks"
-            />
-            <feColorMatrix
-              in="wind"
-              type="matrix"
-              values="0 0 0 0 .89  0 0 0 0 .91  0 0 0 0 .87  2.3 0 0 0 -.67"
-              result="vapor"
-            />
-            <feComposite in="vapor" in2="banks" operator="in" result="wisps" />
-            <feMerge>
-              <feMergeNode in="banks" />
-              <feMergeNode in="wisps" />
-            </feMerge>
-          </filter>
-          <radialGradient id="atlas-mist">
-            <stop stopColor="#879e9d" stopOpacity=".77" />
-            <stop offset=".45" stopColor="#80999a" stopOpacity=".68" />
-            <stop offset=".76" stopColor="#657c83" stopOpacity=".36" />
-            <stop offset="1" stopColor="#536971" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        {atlas.points.length > 0 && (
-          <g filter="url(#atlas-clouds)">
-            {atlas.points.map((p) => {
-              const pixel = gameToPixel(
-                p.x,
-                p.y,
-                currentMap,
-                playerZoneWidth,
-                playerZoneHeight,
-                playerMapAreaX,
-                playerMapAreaY,
-                playerMapAreaWidth,
-                playerMapAreaHeight,
-              );
-              return (
-                <ellipse
-                  data-fog-bank=""
-                  key={p.x + "/" + p.y}
-                  cx={Math.max(0, Math.min(MAP_PX, pixel.x))}
-                  cy={Math.max(0, Math.min(MAP_PX, pixel.y))}
-                  rx={136}
-                  ry={90}
-                  transform={`rotate(-16 ${Math.max(0, Math.min(MAP_PX, pixel.x))} ${Math.max(0, Math.min(MAP_PX, pixel.y))})`}
-                  fill="url(#atlas-mist)"
-                />
-              );
-            })}
-          </g>
-        )}
         {polygons
           .filter((poly) => highlightedPolygonIdSet.has(poly.npcId))
           .map((poly) => (
@@ -602,7 +738,21 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
               strokeLinecap="round"
             />
           ))}
-        {hoveredPolygon?.polygon && (
+        {territoryHover && hoveredTerritory != null && (
+          <path
+            data-territory-hover={hoveredTerritory}
+            d={regionPath(
+              fog!.regions.find((r) => r.id === hoveredTerritory)!,
+              projectHabitat,
+            )}
+            fill={hoverColor.fill}
+            fillRule="evenodd"
+            stroke={hoverColor.stroke}
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        )}
+        {!territoryHover && hoveredPolygon?.polygon && (
           <polygon
             points={toSvgPoints(hoveredPolygon.polygon.points)}
             fill={hoverColor.fill}
@@ -626,18 +776,34 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         }}
         onMouseLeave={scheduleHideTooltip}
       >
-        {polygons.map((poly, i) => (
-          <polygon
-            key={`hover-${poly.npcId}-${i}`}
-            points={toSvgPoints(poly.points)}
-            fill="rgba(255,255,255,0.01)"
-            stroke="none"
-            style={{ pointerEvents: "all" }}
-            onMouseEnter={(event) => setTooltipFromEvent(event, poly)}
-            onMouseMove={(event) => setTooltipFromEvent(event, poly)}
-            onMouseLeave={scheduleHideTooltip}
-          />
-        ))}
+        {territoryHover &&
+          fog!.regions.map((region) => (
+            <path
+              key={`territory-${region.id}`}
+              data-territory={region.id}
+              d={regionPath(region, projectHabitat)}
+              fill="rgba(255,255,255,0.01)"
+              fillRule="evenodd"
+              stroke="none"
+              style={{ pointerEvents: "all" }}
+              onMouseEnter={(event) => hoverTerritory(event, region.id)}
+              onMouseMove={(event) => hoverTerritory(event, region.id)}
+              onMouseLeave={leaveTerritory}
+            />
+          ))}
+        {!territoryHover &&
+          polygons.map((poly, i) => (
+            <polygon
+              key={`hover-${poly.npcId}-${i}`}
+              points={toSvgPoints(poly.points)}
+              fill="rgba(255,255,255,0.01)"
+              stroke="none"
+              style={{ pointerEvents: "all" }}
+              onMouseEnter={(event) => setTooltipFromEvent(event, poly)}
+              onMouseMove={(event) => setTooltipFromEvent(event, poly)}
+              onMouseLeave={scheduleHideTooltip}
+            />
+          ))}
       </svg>
     </>
   );

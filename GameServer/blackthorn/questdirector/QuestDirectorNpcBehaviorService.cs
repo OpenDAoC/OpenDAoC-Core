@@ -559,6 +559,7 @@ public static class QuestDirectorNpcBehaviorService
     {
         if (player == null || signal == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return false;
         bool matched = false;
+        bool changed = false;
         using (bindings.Gate.Enter())
         {
             if (bindings.Suspended) return false;
@@ -573,6 +574,7 @@ public static class QuestDirectorNpcBehaviorService
                     actions => QuestDirectorActionExecutor.CanDeliverProtectedItems(player, actions));
                 matched |= result.Matched;
                 if (!result.Changed) continue;
+                changed = true;
                 if (deferIntermediatePersistence && !result.ObjectiveCompleted)
                 {
                     if (result.Actions.Count > 0)
@@ -607,6 +609,8 @@ public static class QuestDirectorNpcBehaviorService
                 }
             }
         }
+        if (changed && !DOL.GS.Mentorship.MentorshipService.IsOwnSignal(signal))
+            DOL.GS.Mentorship.MentorshipService.RecordQuestProgress(player);
         return matched;
     }
 

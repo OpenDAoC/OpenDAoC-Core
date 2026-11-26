@@ -1,19 +1,21 @@
-using System;
 using System.Collections.Generic;
 using DOL.Database;
 
 namespace DOL.GS.MapFog
 {
     /// <summary>
-    /// One character's BT Map fog of war: a reveal grid per visited zone. Movement only costs a cell index
-    /// compare until the player crosses into another cell, so this is safe on every position update.
-    /// The fog is independent of exploration points; it never grants a discovery.
+    /// One character's BT Map fog of war: which static map regions (see <see cref="MapRegions"/>) they have
+    /// entered, as a bit mask per zone. Movement only costs a lookup cell compare until the player crosses
+    /// into another cell, so this is safe on every position update. It never grants an exploration discovery.
     /// </summary>
     public sealed class PlayerMapFog
     {
         private readonly object _lock = new();
-        private readonly Dictionary<ushort, byte[]> _grids = new();
+        private readonly Dictionary<ushort, ulong> _revealed = new();
         private readonly HashSet<ushort> _dirty = new();
+        private readonly HashSet<ushort> _completionRewarded = new();
+        // Zones fogged again since the last save: their stored mask is replaced, not merged.
+        private readonly HashSet<ushort> _cleared = new();
         private ushort _lastZoneId;
         private int _lastCell = -1;
 
@@ -24,38 +26,95 @@ namespace DOL.GS.MapFog
             CharacterId = characterId;
         }
 
-        /// <summary>Called on every player move. Cheap unless the player entered a new cell.</summary>
-        public void OnMove(Zone zone, int x, int y)
+        /// <summary>Called on every player move. Returns the newly revealed region id, or 0.</summary>
+        public int OnMove(Zone zone, int x, int y)
         {
             if (zone == null || zone.IsDungeon)
             {
-                return;
+                return 0;
             }
 
-            OnMove(zone.ID, x - zone.XOffset, y - zone.YOffset, zone.Width, zone.Height);
+            return OnMove(zone.ID, x - zone.XOffset, y - zone.YOffset, zone.Width, zone.Height);
         }
 
-        /// <summary>Zone-local form of <see cref="OnMove(Zone, int, int)"/>. Returns true when a cell was newly revealed.</summary>
-        public bool OnMove(ushort zoneId, int zoneX, int zoneY, int zoneWidth, int zoneHeight)
+        /// <summary>Zone-local form of <see cref="OnMove(Zone, int, int)"/>.</summary>
+        public int OnMove(ushort zoneId, int zoneX, int zoneY, int zoneWidth, int zoneHeight)
         {
-            int cell = MapFogGrid.CellIndex(zoneX, zoneY, zoneWidth, zoneHeight);
+            int cell = MapRegions.CellIndex(zoneX, zoneY, zoneWidth, zoneHeight);
             if (cell < 0 || (cell == _lastCell && zoneId == _lastZoneId))
             {
-                return false;
+                return 0;
             }
 
             _lastCell = cell;
             _lastZoneId = zoneId;
-            MapFogGrid.RevealDisc disc = MapFogGrid.GetDisc(zoneWidth, zoneHeight);
+            MapRegions.ZoneRegions regions = MapRegions.Get(zoneId);
+            if (regions == null)
+            {
+                return 0;
+            }
+
+            int regionId = regions.Lookup[cell];
+            return Reveal(zoneId, regionId) ? regionId : 0;
+        }
+
+        /// <summary>Reveals one region. True when it was hidden before.</summary>
+        public bool Reveal(ushort zoneId, int regionId)
+        {
+            ulong bit = MapRegions.Bit(regionId);
+            if (bit == 0)
+            {
+                return false;
+            }
+
             lock (_lock)
             {
-                if (!_grids.TryGetValue(zoneId, out byte[] grid))
+                _revealed.TryGetValue(zoneId, out ulong mask);
+                if ((mask & bit) != 0)
                 {
-                    grid = new byte[MapFogGrid.ByteCount];
-                    _grids[zoneId] = grid;
+                    return false;
                 }
 
-                if (!MapFogGrid.Stamp(grid, cell, disc))
+                _revealed[zoneId] = mask | bit;
+                _dirty.Add(zoneId);
+                return true;
+            }
+        }
+
+        /// <summary>Reveals every region of a zone (GM use). True when something changed.</summary>
+        public bool RevealAll(ushort zoneId)
+        {
+            ulong all = MapRegions.Get(zoneId)?.AllMask ?? 0;
+            lock (_lock)
+            {
+                _revealed.TryGetValue(zoneId, out ulong mask);
+                if ((mask | all) == mask)
+                {
+                    return false;
+                }
+
+                _revealed[zoneId] = mask | all;
+                _dirty.Add(zoneId);
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// True exactly once per zone: when every region of it is revealed and the completion bonus
+        /// was not paid before. The claim is saved with the zone, so it is never paid twice.
+        /// </summary>
+        public bool TryClaimCompletion(ushort zoneId)
+        {
+            MapRegions.ZoneRegions regions = MapRegions.Get(zoneId);
+            if (regions == null || regions.AllMask == 0)
+            {
+                return false;
+            }
+
+            lock (_lock)
+            {
+                _revealed.TryGetValue(zoneId, out ulong mask);
+                if ((mask & regions.AllMask) != regions.AllMask || !_completionRewarded.Add(zoneId))
                 {
                     return false;
                 }
@@ -65,47 +124,25 @@ namespace DOL.GS.MapFog
             }
         }
 
-        /// <summary>Forgets the last cell so the next move reveals again (after a teleport or zone change).</summary>
+        public bool IsCompletionRewarded(ushort zoneId)
+        {
+            lock (_lock)
+            {
+                return _completionRewarded.Contains(zoneId);
+            }
+        }
+
+        /// <summary>Forgets the last cell so the next move checks again (after a reset).</summary>
         public void ResetLastCell()
         {
             _lastCell = -1;
         }
 
-        /// <summary>Copy of a zone's grid for the API, or null when nothing in it is revealed.</summary>
-        public byte[] CopyGrid(ushort zoneId)
+        public ulong GetRevealed(ushort zoneId)
         {
             lock (_lock)
             {
-                return _grids.TryGetValue(zoneId, out byte[] grid) ? (byte[])grid.Clone() : null;
-            }
-        }
-
-        /// <summary>Loads stored rows. Rows OR into the grids, so reveals made before the load are kept.</summary>
-        public void Load(IEnumerable<DBCharacterMapFog> rows)
-        {
-            if (rows == null)
-            {
-                return;
-            }
-
-            lock (_lock)
-            {
-                foreach (DBCharacterMapFog row in rows)
-                {
-                    if (row == null)
-                    {
-                        continue;
-                    }
-
-                    byte[] stored = MapFogGrid.Unpack(row.Cells);
-                    // Reveals made before the rows arrived still need saving.
-                    if (_grids.TryGetValue(row.ZoneID, out byte[] grid) && MapFogGrid.Merge(stored, grid))
-                    {
-                        _dirty.Add(row.ZoneID);
-                    }
-
-                    _grids[row.ZoneID] = stored;
-                }
+                return _revealed.TryGetValue(zoneId, out ulong mask) ? mask : 0;
             }
         }
 
@@ -115,55 +152,66 @@ namespace DOL.GS.MapFog
             {
                 lock (_lock)
                 {
-                    return _grids.Count > 0;
+                    return _revealed.Count > 0;
                 }
             }
         }
 
-        /// <summary>Reveals cells that an earlier system already showed (used once, for migration).</summary>
-        public void RevealCells(ushort zoneId, IEnumerable<int> cells)
+        /// <summary>Loads stored rows. Rows OR into what is there, so reveals made before the load are kept.</summary>
+        public void Load(IEnumerable<DBCharacterMapRegions> rows)
         {
+            if (rows == null)
+            {
+                return;
+            }
+
             lock (_lock)
             {
-                if (!_grids.TryGetValue(zoneId, out byte[] grid))
+                foreach (DBCharacterMapRegions row in rows)
                 {
-                    grid = new byte[MapFogGrid.ByteCount];
-                    _grids[zoneId] = grid;
-                }
-
-                bool changed = false;
-                foreach (int cell in cells)
-                {
-                    if (cell < 0 || cell >= MapFogGrid.GridSize * MapFogGrid.GridSize || MapFogGrid.IsSet(grid, cell))
+                    if (row == null)
                     {
                         continue;
                     }
 
-                    MapFogGrid.Set(grid, cell);
-                    changed = true;
-                }
+                    ulong stored = unchecked((ulong)row.Revealed);
+                    if (_revealed.TryGetValue(row.ZoneID, out ulong mask) && (mask | stored) != stored)
+                    {
+                        // Reveals made before the rows arrived still need saving.
+                        _dirty.Add(row.ZoneID);
+                    }
 
-                if (changed)
-                {
-                    _dirty.Add(zoneId);
+                    _revealed[row.ZoneID] = mask | stored;
+                    if (row.CompletionRewarded)
+                    {
+                        _completionRewarded.Add(row.ZoneID);
+                    }
                 }
             }
         }
 
-        /// <summary>Fogs a zone again (GM and test use). The empty grid is saved like any other change.</summary>
+        /// <summary>
+        /// Fogs a zone again (GM and test use). The empty mask is saved like any other change; a paid
+        /// completion bonus stays paid.
+        /// </summary>
         public void ClearZone(ushort zoneId)
         {
             lock (_lock)
             {
-                _grids[zoneId] = new byte[MapFogGrid.ByteCount];
+                _revealed[zoneId] = 0;
                 _dirty.Add(zoneId);
+                _cleared.Add(zoneId);
             }
 
             _lastCell = -1;
         }
 
-        /// <summary>Takes the zones changed since the last save, packed for storage.</summary>
-        public List<(ushort ZoneId, string Cells)> TakeDirty()
+        /// <summary>
+        /// Takes the zones changed since the last save. Stored masks are OR-merged with these, so a save
+        /// never loses regions the database holds (say, after a failed load); Replace is set only for a
+        /// zone fogged again with <see cref="ClearZone"/>.
+        /// </summary>
+        public List<(ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool Replace)> TakeDirty()
         {
             lock (_lock)
             {
@@ -172,16 +220,14 @@ namespace DOL.GS.MapFog
                     return null;
                 }
 
-                var result = new List<(ushort, string)>(_dirty.Count);
+                var result = new List<(ushort, ulong, bool, bool)>(_dirty.Count);
                 foreach (ushort zoneId in _dirty)
                 {
-                    if (_grids.TryGetValue(zoneId, out byte[] grid))
-                    {
-                        result.Add((zoneId, MapFogGrid.Pack(grid)));
-                    }
+                    result.Add((zoneId, _revealed.TryGetValue(zoneId, out ulong mask) ? mask : 0, _completionRewarded.Contains(zoneId), _cleared.Contains(zoneId)));
                 }
 
                 _dirty.Clear();
+                _cleared.Clear();
                 return result;
             }
         }

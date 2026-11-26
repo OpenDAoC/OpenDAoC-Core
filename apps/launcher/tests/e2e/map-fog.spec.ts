@@ -69,13 +69,14 @@ test("Exploration fog and Tome bestiary", async ({ page }) => {
   await page.goto("/btui/map?mock=1&btuiHost=cef", {
     waitUntil: "domcontentloaded",
   });
-  const toggle = page.getByRole("button", { name: "Discovery fog" });
-  await expect(toggle).toBeVisible({ timeout: 60000 });
-  const mist = page.locator('[data-fog-bank]');
-  await expect(mist).toHaveCount(3);
-  await toggle.click();
-  await expect(mist).toHaveCount(0);
-  await page.getByRole("button", { name: /Exploration/ }).click();
+  // The white discovery-hint mist is gone, and so is its toggle.
+  await page
+    .getByRole("button", { name: /Exploration/ })
+    .click({ timeout: 60000 });
+  await expect(page.locator("[data-fog-bank]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Discovery fog" })).toHaveCount(
+    0,
+  );
   await expect(
     page.getByText("Undiscovered nameds").locator("..").getByText("1"),
   ).toBeVisible();
@@ -112,7 +113,7 @@ test("Exploration fog and Tome bestiary", async ({ page }) => {
   );
   await expect(page.getByAltText("Quest available")).toHaveCount(2);
   await page.getByLabel("Creature").selectOption("Water beetle");
-  await expect(mist).toHaveCount(1);
+  await expect(page.locator("[data-bestiary-heatmap]")).toBeVisible();
   await page.getByRole("button", { name: "Amber", exact: true }).click();
   await page.getByRole("button", { name: "Marsh beetle", exact: true }).click();
   await expect(page.getByLabel("Creature")).toHaveValue("Marsh beetle");

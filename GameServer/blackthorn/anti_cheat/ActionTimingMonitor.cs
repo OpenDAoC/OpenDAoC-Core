@@ -98,6 +98,7 @@ namespace DOL.GS.AntiCheat
                             $"bursts={assessment.BurstCount} tight={assessment.TightRate:P0} " +
                             $"topOrder={assessment.DominantOrderShare:P0} coverage={assessment.Coverage:P0} synthetic={assessment.SyntheticShare:P0} " +
                             $"meanSpanMs={assessment.MeanSpanMs:F1} model={ActionTimingBurstModel.Version}");
+                        DOL.GS.Mentorship.MentorshipService.RecordMacroBurst(client.Player);
                     }
                 }
                 state.BurstEvidence.Count(sample);

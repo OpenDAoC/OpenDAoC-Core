@@ -9,16 +9,20 @@ using DOL.Events;
 namespace DOL.GS.MapFog
 {
     /// <summary>
-    /// Loads and saves character_map_fog rows. Saves go through one background writer so the game loop
+    /// Loads and saves character_map_regions rows. Saves go through one background writer so the game loop
     /// never waits on the database; a zone is written at most once per player save, not per reveal.
     /// </summary>
     public static class MapFogStorage
     {
         private static readonly Logging.Logger Log = Logging.LoggerManager.Create(typeof(MapFogStorage));
 
-        private sealed record PendingWrite(string CharacterId, ushort ZoneId, string Cells);
+        /// <summary>Replace: write Revealed as is (a GM reset); otherwise it is OR-merged into the stored mask.</summary>
+        private sealed record PendingWrite(string CharacterId, ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool Replace);
 
-        // Latest packed grid per row; a newer save of the same zone replaces an unwritten older one.
+        private static long MergeMask(long stored, ulong revealed, bool replace) =>
+            replace ? unchecked((long)revealed) : stored | unchecked((long)revealed);
+
+        // Latest mask per row; a newer save of the same zone replaces an unwritten older one.
         private static readonly ConcurrentDictionary<string, PendingWrite> Pending = new(StringComparer.Ordinal);
         private static readonly AutoResetEvent Signal = new(false);
         private static readonly object LifecycleLock = new();
@@ -26,17 +30,18 @@ namespace DOL.GS.MapFog
         private static volatile bool _stopping;
         private static int _writing;
 
-        public static List<DBCharacterMapFog> LoadRows(string characterId)
+        /// <summary>The character's rows, or null when the database could not be read (callers must not treat that as "no rows").</summary>
+        public static List<DBCharacterMapRegions> LoadRows(string characterId)
         {
             if (string.IsNullOrEmpty(characterId))
             {
-                return new List<DBCharacterMapFog>();
+                return new List<DBCharacterMapRegions>();
             }
 
             try
             {
-                List<DBCharacterMapFog> rows = GameServer.Database
-                    .SelectObjects<DBCharacterMapFog>(DB.Column("CharacterID").IsEqualTo(characterId))
+                List<DBCharacterMapRegions> rows = GameServer.Database
+                    .SelectObjects<DBCharacterMapRegions>(DB.Column("CharacterID").IsEqualTo(characterId))
                     .ToList();
 
                 // A save still queued is newer than the row in the database.
@@ -47,14 +52,15 @@ namespace DOL.GS.MapFog
                         continue;
                     }
 
-                    DBCharacterMapFog row = rows.FirstOrDefault(r => r.ZoneID == pending.ZoneId);
+                    DBCharacterMapRegions row = rows.FirstOrDefault(r => r.ZoneID == pending.ZoneId);
                     if (row == null)
                     {
-                        rows.Add(new DBCharacterMapFog { CharacterID = characterId, ZoneID = pending.ZoneId, Cells = pending.Cells });
+                        rows.Add(new DBCharacterMapRegions { CharacterID = characterId, ZoneID = pending.ZoneId, Revealed = unchecked((long)pending.Revealed), CompletionRewarded = pending.CompletionRewarded });
                     }
                     else
                     {
-                        row.Cells = pending.Cells;
+                        row.Revealed = MergeMask(row.Revealed, pending.Revealed, pending.Replace);
+                        row.CompletionRewarded |= pending.CompletionRewarded;
                     }
                 }
 
@@ -63,21 +69,25 @@ namespace DOL.GS.MapFog
             catch (Exception ex)
             {
                 Log.Error($"Failed to load map fog for character {characterId}", ex);
-                return new List<DBCharacterMapFog>();
+                return null;
             }
         }
 
         public static void Save(PlayerMapFog fog)
         {
-            List<(ushort ZoneId, string Cells)> dirty = fog?.TakeDirty();
+            List<(ushort ZoneId, ulong Revealed, bool CompletionRewarded, bool Replace)> dirty = fog?.TakeDirty();
             if (dirty == null)
             {
                 return;
             }
 
-            foreach ((ushort zoneId, string cells) in dirty)
+            foreach ((ushort zoneId, ulong revealed, bool rewarded, bool replace) in dirty)
             {
-                Pending[DBCharacterMapFog.MakeKey(fog.CharacterId, zoneId)] = new PendingWrite(fog.CharacterId, zoneId, cells);
+                var write = new PendingWrite(fog.CharacterId, zoneId, revealed, rewarded, replace);
+                // The new mask is the player's whole current state, so it supersedes an unwritten one,
+                // but a reset still queued must still replace the stored row.
+                Pending.AddOrUpdate(DBCharacterMapRegions.MakeKey(fog.CharacterId, zoneId), write,
+                    (_, older) => write with { Replace = write.Replace || older.Replace, CompletionRewarded = write.CompletionRewarded || older.CompletionRewarded });
             }
 
             EnsureWriter();
@@ -140,14 +150,15 @@ namespace DOL.GS.MapFog
 
                 try
                 {
-                    DBCharacterMapFog row = GameServer.Database.FindObjectByKey<DBCharacterMapFog>(key);
+                    DBCharacterMapRegions row = GameServer.Database.FindObjectByKey<DBCharacterMapRegions>(key);
                     if (row == null)
                     {
-                        row = new DBCharacterMapFog
+                        row = new DBCharacterMapRegions
                         {
                             CharacterID = write.CharacterId,
                             ZoneID = write.ZoneId,
-                            Cells = write.Cells,
+                            Revealed = unchecked((long)write.Revealed),
+                            CompletionRewarded = write.CompletionRewarded,
                             Updated = DateTime.UtcNow
                         };
                         row.ObjectId = key;
@@ -155,7 +166,8 @@ namespace DOL.GS.MapFog
                     }
                     else
                     {
-                        row.Cells = write.Cells;
+                        row.Revealed = MergeMask(row.Revealed, write.Revealed, write.Replace);
+                        row.CompletionRewarded |= write.CompletionRewarded;
                         row.Updated = DateTime.UtcNow;
                         row.Dirty = true;
                         GameServer.Database.SaveObject(row);
@@ -164,8 +176,9 @@ namespace DOL.GS.MapFog
                 catch (Exception ex)
                 {
                     Log.Error($"Failed to save map fog {key}", ex);
-                    // Keep it for the next pass unless a newer save already replaced it.
-                    Pending.TryAdd(key, write);
+                    // Keep it for the next pass; a newer save wins, but keeps this one's reset and claim.
+                    Pending.AddOrUpdate(key, write,
+                        (_, newer) => newer with { Replace = newer.Replace || write.Replace, CompletionRewarded = newer.CompletionRewarded || write.CompletionRewarded });
                     return;
                 }
             }

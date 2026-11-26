@@ -24,13 +24,13 @@ namespace DOL.GS
             else
             {
                 // The dates are a database read: keep it off the game loop.
-                Dictionary<string, DateTime> dates = Bestiary.GetDiscoveryDates(Player.DBCharacter.ObjectId);
+                Dictionary<string, DateTime> dates = Bestiary.GetDiscoveryDates(Player.DBCharacter.AccountName);
                 result = await RunOnGameLoop(Player, player => new
                 {
                     success = true,
                     data = BestiaryBook.Build(new BestiaryBook.Input
                     {
-                        Discovered = Bestiary.GetDiscoveries(player.DBCharacter),
+                        Discovered = Bestiary.GetDiscoveries(player),
                         DiscoveredAt = dates,
                         TomeZones = ExplorationProgressService.GetUnlockedZoneTomeIds(player),
                         CurrentZoneId = player.CurrentZone?.ID,

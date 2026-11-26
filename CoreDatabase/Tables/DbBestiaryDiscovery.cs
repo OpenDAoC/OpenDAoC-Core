@@ -4,7 +4,7 @@ using DOL.Database.Attributes;
 namespace DOL.Database
 {
     /// <summary>
-    /// When a character dug up a species (the bit itself lives in DbCoreCharacter.Bestiary). One row per
+    /// When a character dug up a species (the bit itself lives in its account's DbAccountBestiary). One row per
     /// discovery, written once; discoveries made before this table existed simply have no date.
     /// </summary>
     [DataTable(TableName = "BestiaryDiscovery")]
