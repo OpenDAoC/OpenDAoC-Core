@@ -14,9 +14,11 @@ import { MessageType } from "../../websockets/MessageType";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import {
   BestiaryBook,
+  BestiaryHabitats,
   BestiarySpecies,
   BestiaryZone,
   getBestiary,
+  getBestiaryHabitats,
 } from "../api/bestiary";
 import {
   BestiaryFilters,
@@ -35,7 +37,7 @@ import {
 } from "./bestiaryModel";
 import HabitatPreview from "./HabitatPreview";
 import { bestiaryCreaturePayload, itemSearchPayload } from "./bestiaryLinks";
-import { MOCK_BESTIARY } from "./mockBestiary";
+import { MOCK_BESTIARY, mockHabitats } from "./mockBestiary";
 import "../shared.css";
 
 const SIZE = { Width: 900, Height: 600 };
@@ -48,6 +50,14 @@ export const BESTIARY_QUERY_KEY = ["bestiary"];
 function canUseMockData() {
   const search = new URLSearchParams(window.location.search);
   return search.get("mock") === "1" || (!isBTUIRuntime && import.meta.env.DEV);
+}
+
+async function loadHabitats(name: string): Promise<BestiaryHabitats[]> {
+  if (canUseMockData()) return mockHabitats(name) ?? [];
+  const result = await getBestiaryHabitats(name);
+  if (!result?.success || !result.data)
+    throw new Error(result?.error || "Where it lives could not be loaded.");
+  return result.data;
 }
 
 async function loadBestiary(): Promise<BestiaryBook> {
@@ -238,6 +248,15 @@ function SpeciesDetail({
   }, [preferredZoneId]);
   const home = homes.find((h) => h.zoneId === homeId) ?? homes[0];
   const homeZone = home ? zones.get(home.zoneId) : undefined;
+  // Where it lives comes per species, and only for one dug up: the book itself carries no habitat cells.
+  const { data: habitats } = useQuery({
+    queryKey: ["bestiary-habitats", species.name],
+    queryFn: () => loadHabitats(species.name),
+    enabled: species.discovered,
+    staleTime: Infinity,
+  });
+  const homeHabitats =
+    habitats?.find((h) => h.zoneId === home?.zoneId)?.habitats ?? [];
   const tomeZones = homes
     .map((h) => zones.get(h.zoneId))
     .filter((zone) => zone?.tome);
@@ -261,13 +280,22 @@ function SpeciesDetail({
       </div>
 
       <Section title="Habitat">
-        {home && homeZone ? (
+        {!species.discovered && homes.length ? (
+          <div data-testid="bestiary-unlocated">
+            <div className="text-sm text-neutral-300">
+              {homes.map((h) => zones.get(h.zoneId)!.name).join(", ")}
+            </div>
+            <div className="mt-1 text-[13px] text-neutral-500">
+              Dig one up to see where it lives.
+            </div>
+          </div>
+        ) : home && homeZone ? (
           <div className="flex gap-4">
             <HabitatPreview
               zoneId={home.zoneId}
               zoneWidth={homeZone.width}
               zoneHeight={homeZone.height}
-              habitats={home.habitats}
+              habitats={homeHabitats}
               size={PREVIEW_PX}
             />
             <div className="flex min-w-0 flex-1 flex-col">

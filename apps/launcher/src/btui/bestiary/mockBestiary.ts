@@ -1,10 +1,21 @@
-import type { BestiaryBook } from "../api/bestiary";
+import type {
+  BestiaryBook,
+  BestiaryHabitat,
+  BestiaryHabitats,
+  BestiaryHome,
+  BestiarySpecies,
+} from "../api/bestiary";
+
+type MockBook = Omit<BestiaryBook, "species"> & {
+  species: (Omit<BestiarySpecies, "homes"> & {
+    homes: (BestiaryHome & { habitats: BestiaryHabitat[] })[];
+  })[];
+};
 
 const spots = (...cells: [number, number, number][]) =>
   cells.map(([x, y, count]) => ({ x, y, count }));
 
-/** Browser-preview data (?mock=1), shaped like GET /bestiary. */
-export const MOCK_BESTIARY: BestiaryBook = {
+const MOCK: MockBook = {
   currentZoneId: 4,
   discovered: 4,
   zones: [
@@ -128,10 +139,21 @@ export const MOCK_BESTIARY: BestiaryBook = {
           minLevel: 1,
           maxLevel: 3,
           spawns: 9,
-          habitats: spots([22528, 43008, 6], [26624, 43008, 3]),
+          // Only dug species carry where they live.
+          habitats: [],
         },
       ],
       drops: ["sow hide"],
     },
   ],
 };
+
+/** Browser-preview data (?mock=1), shaped like GET /bestiary. */
+export const MOCK_BESTIARY: BestiaryBook = MOCK;
+
+/** Shaped like GET /bestiary/habitats: only species dug up have them. */
+export function mockHabitats(name: string): BestiaryHabitats[] | undefined {
+  const species = MOCK.species.find((s) => s.name === name);
+  if (!species?.discovered) return undefined;
+  return species.homes.map((h) => ({ zoneId: h.zoneId, habitats: h.habitats }));
+}
