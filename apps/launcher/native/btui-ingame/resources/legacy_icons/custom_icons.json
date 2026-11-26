@@ -80,42 +80,50 @@
   {
     "spellId": 2881,
     "name": "Tenacious Warrior Spirit",
-    "icon": 2881
+    "icon": 2881,
+    "si164Picture": 2179
   },
   {
     "spellId": 2883,
     "name": "Spirit of Melee",
-    "icon": 2883
+    "icon": 2883,
+    "si164Picture": 2171
   },
   {
     "spellId": 2884,
     "name": "Spirit of Attack",
-    "icon": 2884
+    "icon": 2884,
+    "si164Picture": 2171
   },
   {
     "spellId": 2885,
     "name": "Spirit of Combat",
-    "icon": 2885
+    "icon": 2885,
+    "si164Picture": 2171
   },
   {
     "spellId": 2886,
     "name": "Spirit of Battle",
-    "icon": 2886
+    "icon": 2886,
+    "si164Picture": 2172
   },
   {
     "spellId": 2887,
     "name": "Spirit of War",
-    "icon": 2887
+    "icon": 2887,
+    "si164Picture": 2173
   },
   {
     "spellId": 2888,
     "name": "Spirit of Strife",
-    "icon": 2888
+    "icon": 2888,
+    "si164Picture": 2174
   },
   {
     "spellId": 2889,
     "name": "Hinder Prey",
-    "icon": 2889
+    "icon": 2889,
+    "si164Picture": 2182
   },
   {
     "spellId": 2893,
@@ -1111,5 +1119,227 @@
     "name": "Storm of Insanity",
     "icon": 4445,
     "si164Picture": 1114
+  },
+  {
+    "spellId": 581,
+    "name": "Puncture Spirit",
+    "icon": 581,
+    "si164Picture": 1385
+  },
+  {
+    "spellId": 582,
+    "name": "Perforate Spirit",
+    "icon": 582,
+    "si164Picture": 1386
+  },
+  {
+    "spellId": 583,
+    "name": "Bore Spirit",
+    "icon": 583,
+    "si164Picture": 1387
+  },
+  {
+    "spellId": 584,
+    "name": "Drill Spirit",
+    "icon": 584,
+    "si164Picture": 1388
+  },
+  {
+    "spellId": 585,
+    "name": "Lance Spirit",
+    "icon": 585,
+    "si164Picture": 1389
+  },
+  {
+    "spellId": 2861,
+    "name": "Zest of Valhalla",
+    "icon": 2861,
+    "si164Picture": 1181
+  },
+  {
+    "spellId": 2862,
+    "name": "Energy of Valhalla",
+    "icon": 2862,
+    "si164Picture": 1181
+  },
+  {
+    "spellId": 2863,
+    "name": "Vitality of Valhalla",
+    "icon": 2863,
+    "si164Picture": 1182
+  },
+  {
+    "spellId": 2864,
+    "name": "Might of Valhalla",
+    "icon": 2864,
+    "si164Picture": 1183
+  },
+  {
+    "spellId": 2865,
+    "name": "Force of Valhalla",
+    "icon": 2865,
+    "si164Picture": 1184
+  },
+  {
+    "spellId": 2871,
+    "name": "Valkyrie's Vigilance",
+    "icon": 2871,
+    "si164Picture": 1192
+  },
+  {
+    "spellId": 2872,
+    "name": "Valkyrie's Haste",
+    "icon": 2872,
+    "si164Picture": 1193
+  },
+  {
+    "spellId": 2875,
+    "name": "Blessing of the Fallen",
+    "icon": 2875,
+    "si164Picture": 1401
+  },
+  {
+    "spellId": 2890,
+    "name": "Snaring Blow",
+    "icon": 2890,
+    "si164Picture": 2173
+  },
+  {
+    "spellId": 2891,
+    "name": "Hunter's Trap",
+    "icon": 2891,
+    "si164Picture": 2184
+  },
+  {
+    "spellId": 9601,
+    "name": "Aura of Foreboding",
+    "icon": 9601,
+    "si164Picture": 2080
+  },
+  {
+    "spellId": 9602,
+    "name": "Aura of Darkness",
+    "icon": 9602,
+    "si164Picture": 2081
+  },
+  {
+    "spellId": 9603,
+    "name": "Aura of Destiny",
+    "icon": 9603,
+    "si164Picture": 2081
+  },
+  {
+    "spellId": 9604,
+    "name": "Aura of Fate",
+    "icon": 9604,
+    "si164Picture": 2082
+  },
+  {
+    "spellId": 9605,
+    "name": "Aura of Death",
+    "icon": 9605,
+    "si164Picture": 2083
+  },
+  {
+    "spellId": 9606,
+    "name": "Aura of the Inevitable",
+    "icon": 9606,
+    "si164Picture": 2084
+  },
+  {
+    "spellId": 9612,
+    "name": "Puissance Siphon",
+    "icon": 9612,
+    "si164Picture": 2010
+  },
+  {
+    "spellId": 9651,
+    "name": "Surge of Infliction",
+    "icon": 9651,
+    "si164Picture": 30
+  },
+  {
+    "spellId": 9652,
+    "name": "Surge of Destruction",
+    "icon": 9652,
+    "si164Picture": 30
+  },
+  {
+    "spellId": 9653,
+    "name": "Surge of Mutilation",
+    "icon": 9653,
+    "si164Picture": 31
+  },
+  {
+    "spellId": 9654,
+    "name": "Surge of Maiming",
+    "icon": 9654,
+    "si164Picture": 32
+  },
+  {
+    "spellId": 9655,
+    "name": "Surge of Ruin",
+    "icon": 9655,
+    "si164Picture": 32
+  },
+  {
+    "spellId": 9656,
+    "name": "Surge of Wrecking",
+    "icon": 9656,
+    "si164Picture": 33
+  },
+  {
+    "spellId": 9657,
+    "name": "Surge of Cataclysm",
+    "icon": 9657,
+    "si164Picture": 34
+  },
+  {
+    "spellId": 9669,
+    "name": "Spirit Ill",
+    "icon": 9669,
+    "si164Picture": 2010
+  },
+  {
+    "spellId": 9670,
+    "name": "Spirit Rot",
+    "icon": 9670,
+    "si164Picture": 2011
+  },
+  {
+    "spellId": 9671,
+    "name": "Spirit Decay",
+    "icon": 9671,
+    "si164Picture": 2011
+  },
+  {
+    "spellId": 9672,
+    "name": "Soul Toxin",
+    "icon": 9672,
+    "si164Picture": 2011
+  },
+  {
+    "spellId": 9673,
+    "name": "Soul Blight",
+    "icon": 9673,
+    "si164Picture": 2012
+  },
+  {
+    "spellId": 9674,
+    "name": "Soul Venom",
+    "icon": 9674,
+    "si164Picture": 2013
+  },
+  {
+    "spellId": 9675,
+    "name": "Soul Poison",
+    "icon": 9675,
+    "si164Picture": 2014
+  },
+  {
+    "spellId": 9676,
+    "name": "Soul Bane",
+    "icon": 9676,
+    "si164Picture": 2014
   }
 ]

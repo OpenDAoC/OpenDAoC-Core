@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-10"
-       version="2"
+       version="5"
        name="The Barrow of Alainn Bin"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Chieftess Dana's mothers are buried in the barrow just north of Alainn Bin, at the edge of the Bog of Cullen. Someone has opened it and taken the grave-goods. Rois, who tends the barrow, knows who: three of Alainn Bin's own people, now living with the outlaws in Donal's camp out in the bog.</summary>
     <story>Every chieftess of Alainn Bin has gone into the same barrow with the things she valued most, so that she would not arrive among her mothers empty-handed. Dana's grandmother took her torc, her mother a silver bracelet and the horn she drank from at the midwinter feast. Last month Jannet, Manius and Deniela left the village for Donal's camp in the bog, and the barrow was found open the morning after. Dana does not want vengeance. She wants her mothers' things back where they belong, and she wants it done properly.</story>
-    <notes>Local Tales, Hibernia 10 (L48). Alainn Bin, Bog of Cullen. Kills: Jannet, Manius and Deniela (L48 named, neutral human outlaws) at Donal's camp ~6.5k north of Alainn Bin. Donal (L50) and Ide (L52) stand in the same camp and are only mentioned, not targets. Existing NPCs: Chieftess Dana (giver), Rois (both Alainn Bin). Object: tale-hib-10-barrow ~1.1k from the village on the camp side. Vigil timer at the barrow.</notes>
+    <notes>Local Tales, Hibernia 10 (L48). Alainn Bin, Bog of Cullen. Kills: Jannet, Manius and Deniela (L48 named, neutral human outlaws) at Donal's camp ~6.5k north of Alainn Bin. Donal (L50) and Ide (L52) stand in the same camp and are only mentioned, not targets. Also siabra waterwalker (L49-52, 75; 11 within 10k of the camp, mostly west of it); lhiannan-sidhe (L49, 51; main cluster ~20k north of Alainn Bin) and bog crawler (L46-47, 36; 18 within 20k of the camp); all Bog of Cullen spawns. Existing NPCs: Chieftess Dana (giver), Rois (both Alainn Bin). Object: tale-hib-10-barrow ~1.1k from the village on the camp side. Vigil timer at the barrow.</notes>
     <items>
         <item id="tale_hib_10_torc"
               name="Torc of the Grandmother"
@@ -109,6 +109,19 @@
                              prompt="Rois tends the barrow and saw the footprints. Ask her about [the barrow]." />
             </objectives>
         </step>
+        <step id="the-watchers">
+            <title>Eyes on the Bog</title>
+            <description>Donal pays the siabra to watch the bog for him. The waterwalkers in the pools around his camp will raise it the moment they see you coming. Deal with sixteen of them, then go in where no one expects you.</description>
+            <goal>Defeat 16 siabra waterwalkers in the pools around Donal's camp, Bog of Cullen.</goal>
+            <objectives>
+                <kill target="siabra waterwalker"
+                      match="name"
+                      count="16" />
+            </objectives>
+            <on-complete>
+                <message>No one is left to raise the camp. Donal's fires are close now, and three figures you were told to look for sit beside them.</message>
+            </on-complete>
+        </step>
         <step id="donals-camp">
             <title>Donal's Camp</title>
             <description>Go into the bog north of Alainn Bin to Donal's camp and take back the grave-goods from Jannet, Manius and Deniela.</description>
@@ -146,6 +159,22 @@
                 <remove-item itemId="tale_hib_10_horn"
                              count="1" />
                 <message>You lay the torc, the bracelet and the horn back on the stone shelf inside the barrow, where the dust still shows their shapes, and roll the door-stones closed.</message>
+            </on-complete>
+        </step>
+        <step id="drawn-to-the-door">
+            <title>Drawn to the Open Door</title>
+            <description>A barrow that has been opened calls to things in the bog. Lhiannan-sidhe have been drifting down from the north since the door-stones were rolled back, and bog crawlers have come nosing after the smell of old earth. Clear twelve of the sidhe and ten crawlers before the keen is sung.</description>
+            <goal>Defeat 12 lhiannan-sidhe and 10 bog crawlers north of Alainn Bin, Bog of Cullen.</goal>
+            <objectives>
+                <kill target="lhiannan-sidhe"
+                      match="name"
+                      count="12" />
+                <kill target="bog crawler"
+                      match="name"
+                      count="10" />
+            </objectives>
+            <on-complete>
+                <message>The bog is clear of them. When the keen begins, nothing will come to it but the dead it is sung for.</message>
             </on-complete>
         </step>
         <step id="the-keen">

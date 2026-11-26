@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-06"
-       version="9"
+       version="11"
        name="The Gnawing at the Root VI: The Fire That Waits"
        category="Journal"
        storyline="Realm Chronicles"
@@ -116,11 +116,11 @@
         <step id="lookouts">
             <title>Blind the Lookouts</title>
             <description>Kill fire giant lookouts on the heights of eastern Muspelheim, around Fire Giant Lookout Highpoint, so they cannot signal the fire-folk when the stone is attacked.</description>
-            <goal>Kill 5 fire giant lookouts around Fire Giant Lookout Highpoint, Muspelheim.</goal>
+            <goal>Kill 8 fire giant lookouts around Fire Giant Lookout Highpoint, Muspelheim.</goal>
             <objectives>
                 <kill target="fire giant lookout"
                       match="name"
-                      count="5" />
+                      count="8" />
             </objectives>
             <on-complete>
                 <message>The heights fall silent. Below to the south-west, on the lava flats west of the raukomaz fields, one small figure in a dark cloak stands with her back to a tall grey stone.</message>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-05"
-       version="2"
+       version="4"
        name="The Flayers' Banner"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>When the dead first rose in the Cursed Tomb, the troll flayers who held its door fell there, and their banner went down into the dark. Flayer Rosil swore as a young troll to bring it back. Go down for him.</summary>
     <story>Before the Cursed Tomb had its name it was a barrow like any other in eastern Gotar, and a company of troll flayers stood guard at its door. When the draugr woke, the flayers went in after them and did not come out. The draugr commander who leads the dead in there now carries their banner as a trophy. Rosil was the youngest flayer left at the outpost that night, too young to go in. He swore he would bring the banner home. He is old now, and he has never been allowed to leave his post.</story>
-    <notes>Local Tales, Midgard 5 (L23). Gotar: the troll flayer outpost west of the Cursed Tomb (Flayer Rosil, Dalla) and the Cursed Tomb dungeon (region 128). Kind of play: a dungeon delve to recover a trophy. Rosil and Dalla are existing NPCs at the outpost. Kill targets inside the Cursed Tomb only: draugr warrior (L22-25) and Draugr Commander (L23). No spawns or objects in the dungeon.</notes>
+    <notes>Local Tales, Midgard 5 (L23). Gotar: the troll flayer outpost west of the Cursed Tomb (Flayer Rosil, Dalla) and the Cursed Tomb dungeon (region 128). Kind of play: a dungeon delve to recover a trophy. Rosil and Dalla are existing NPCs at the outpost. Kill targets inside the Cursed Tomb only: draugr warrior (L22-25, 31 spawns), draugr hound (L22-24, 17 spawns) and Draugr Commander (L23). No spawns or objects in the dungeon.</notes>
     <items>
         <item id="tale_mid_05_flayers_banner"
               name="Torn Flayers' Banner"
@@ -113,12 +113,15 @@
         </step>
         <step id="the-halls">
             <title>The Long Halls</title>
-            <description>Draugr warriors hold the halls of the Cursed Tomb, east of the troll outpost in Gotar. Break through them.</description>
-            <goal>Kill 6 draugr warriors in the Cursed Tomb, Gotar.</goal>
+            <description>Draugr warriors and their hounds hold the halls of the Cursed Tomb, east of the troll outpost in Gotar. Break through them.</description>
+            <goal>Kill 20 draugr warriors and 5 draugr hounds in the Cursed Tomb, Gotar.</goal>
             <objectives>
                 <kill target="draugr warrior"
                       match="name"
-                      count="6" />
+                      count="20" />
+                <kill target="draugr hound"
+                      match="name"
+                      count="5" />
             </objectives>
             <on-complete>
                 <message>One of the fallen draugr wears a rusted flayer's helm, too big for its skull. The troll flayers did not all fall in the first hall.</message>

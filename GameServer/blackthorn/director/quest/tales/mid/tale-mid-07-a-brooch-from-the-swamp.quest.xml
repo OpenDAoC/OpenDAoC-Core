@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-07"
-       version="2"
+       version="5"
        name="A Brooch from the Swamp"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Thora of Huginfel is to be married, and her foster-father Ugal will not leave his post at the Vanern Swamp encampment to see it. Go to him, and come back with something of his for her to wear.</summary>
     <story>Thora was fostered at the Vanern Swamp encampment, the way children are, and the man who raised her there is Ugal, who has watched the swamp's edge for longer than anyone remembers. She went home to Huginfel at sixteen. Now she is to be married, and Ugal has sent word that he cannot come: the black orms are breeding north of the camp, and he will not leave the camp unwatched. Thora understands. She would still like something of his on the day.</story>
-    <notes>Local Tales, Midgard 7 (L33). West Svealand (Huginfel: Thora) and Vanern Swamp (the encampment: Ugal, Freljor; small black orms north of it). Kind of play: gather and craft, then carry the result home. All four talk targets are existing NPCs (Freljor is an arrow merchant; interacting also opens his window). Kill target: small black orm (L35, Vanern Swamp only, about 679500, 900500); each kill gives one scale via on-progress, and the delivery to Freljor counts four hand-ins.</notes>
+    <notes>Local Tales, Midgard 7 (L33). West Svealand (Huginfel: Thora) and Vanern Swamp (the encampment: Ugal, Freljor; small black orms north of it). Kind of play: gather and craft, then carry the result home. All four talk targets are existing NPCs (Freljor is an arrow merchant; interacting also opens his window). Kill target: small black orm (L35, Vanern Swamp only, about 679500, 900500); each kill gives one scale via on-progress, and the delivery to Freljor counts four hand-ins. Step the-bank (no items): small black orm (L35, 24 spawns near camp) and mud crab (L35, 24 spawns), 670000-685000, 900000-919000.</notes>
     <items>
         <item id="tale_mid_07_orm_scale"
               name="Black Orm Scale"
@@ -130,6 +130,22 @@
                 <give-item itemId="tale_mid_07_orm_scale"
                            count="1" />
             </on-progress>
+        </step>
+        <step id="the-bank">
+            <title>Up the Bank at Night</title>
+            <description>Ugal will not leave the Vanern Swamp encampment to the orms, and the mud crabs come up the bank with them. Thin them out on the bank north of the camp before you take the scales to Freljor.</description>
+            <goal>Kill 12 small black orms and 10 mud crabs in Vanern Swamp.</goal>
+            <objectives>
+                <kill target="small black orm"
+                      match="name"
+                      count="12" />
+                <kill target="mud crab"
+                      match="name"
+                      count="10" />
+            </objectives>
+            <on-complete>
+                <message>The bank north of the camp is quiet for the first time in weeks. Tonight, for once, Ugal will be able to sit by the fire without watching the water.</message>
+            </on-complete>
         </step>
         <step id="freljor">
             <title>Freljor's Work</title>

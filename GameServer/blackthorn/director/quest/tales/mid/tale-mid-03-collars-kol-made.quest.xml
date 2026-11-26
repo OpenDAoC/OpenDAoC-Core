@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-03"
-       version="2"
+       version="4"
        name="The Collars Kol Made"
        category="Journal"
        storyline="Local Tales"
@@ -11,12 +11,12 @@
        repeatLimit="1">
     <summary>The blodfelag thralldrivers north of Huginfel took Samlauf Kolsson's younger brother. Break the drivers' hold, take their keys, and learn from Kol the smith which one opens Kolbein's collar.</summary>
     <story>The blodfelag are outlaws who swore a blood-fellowship to each other and to nobody else. North of Huginfel their thralldrivers keep a road camp, and anyone who walks that road alone may wake up in an iron collar. Kolbein Kolsson walked it alone a week ago, taking his father's ironwork to market. His brother Samlauf has not slept since. What Samlauf does not know yet is that the collars on that road came from his own father's forge.</story>
-    <notes>Local Tales, Midgard 3 (L13). West Svealand, Huginfel. Kind of play: a whispered confession, a fight to free captives, and a smith's recognition (deliver). Giver Samlauf Kolsson, witness Barkeep Alaka and Kol Smithir are existing Huginfel NPCs (Kol is a Blacksmith class NPC; Blacksmith.ReceiveItem routes Director deliveries). Kill target: blodfelag thralldriver (L14-15, the road camp north of Huginfel, about 708000, 772500).</notes>
+    <notes>Local Tales, Midgard 3 (L13). West Svealand, Huginfel. Kind of play: a whispered confession, a fight to free captives, and a smith's recognition (deliver). Giver Samlauf Kolsson, witness Barkeep Alaka and Kol Smithir are existing Huginfel NPCs (Kol is a Blacksmith class NPC; Blacksmith.ReceiveItem routes Director deliveries). Kill target: blodfelag thralldriver (L14-15, 9 spawns, the road camp north of Huginfel, about 708000, 772500).</notes>
     <items>
         <item id="tale_mid_03_collar_keys"
               name="Ring of Collar Keys"
               model="584"
-              description="Six iron keys on a thong, each one filed with a different pattern of notches. They were all cut at the same forge." />
+              description="Nine iron keys on a thong, each one filed with a different pattern of notches. They were all cut at the same forge." />
         <item id="tale_mid_03_reward_acu"
               name="Kol's Unmade Collar"
               model="624"
@@ -121,16 +121,16 @@
         <step id="the-drivers">
             <title>The Drivers' Keys</title>
             <description>The blodfelag thralldrivers keep their camp on the road north of Huginfel, and each carries the keys to his own string of thralls. Kill them and take the keys.</description>
-            <goal>Kill 6 blodfelag thralldrivers on the road north of Huginfel, West Svealand.</goal>
+            <goal>Kill 9 blodfelag thralldrivers on the road north of Huginfel, West Svealand.</goal>
             <objectives>
                 <kill target="blodfelag thralldriver"
                       match="name"
-                      count="6" />
+                      count="9" />
             </objectives>
             <on-complete>
                 <give-item itemId="tale_mid_03_collar_keys"
                            count="1" />
-                <message>You gather six iron keys onto one thong. The thralls are still chained together in the trees; none of the keys you try opens a collar on the first turn, and some of the thralls are too frightened to hold still. Somebody who knows these locks has to say which key is which.</message>
+                <message>You gather the drivers' keys onto one thong. The thralls are still chained together in the trees; none of the keys you try opens a collar on the first turn, and some of the thralls are too frightened to hold still. Somebody who knows these locks has to say which key is which.</message>
             </on-complete>
         </step>
         <step id="kol">

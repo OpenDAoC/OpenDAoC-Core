@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-06"
-       version="2"
+       version="4"
        name="The West Road from Druim Cain"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Meagane keeps the peace on the roads around Druim Cain. Siog seekers have been robbing travellers on the south-west road into the Valley of Bri Leith, and the drovers have started going the long way round. She wants the road open again before the autumn fairs.</summary>
     <story>The siog are a thieving kind of faerie, and the seekers are the boldest of them. They wait in the long grass south-west of Druim Cain until a traveller stops to rest, then they come all at once, and by the time the traveller has his sword out his purse is gone. Old Goraidh, who walked that road as a warden for thirty years, says the trick is to stand still and let them come to you. Their leader Nymir keeps what they take.</story>
-    <notes>Local Tales, Hibernia 6 (L28). Druim Cain, Valley of Bri Leith (all spawns used are y &gt; 483328, inside Bri Leith, not Mount Collory). Kills: siog seeker (L28-31) and Nymir (L27 named, siog model) south-west of Druim Cain. Existing NPCs: Meagane (giver), Goraidh (both Druim Cain). Timed hold step: timer + kill in one step.</notes>
+    <notes>Local Tales, Hibernia 6 (L28). Druim Cain, Valley of Bri Leith (all spawns used are y &gt; 483328, inside Bri Leith, not Mount Collory). Kills: siog seeker (L28-31, 72 spawns in Bri Leith; 12 in the hold + 16 after Nymir) and Nymir (L27 named, siog model) south-west of Druim Cain. Existing NPCs: Meagane (giver), Goraidh (both Druim Cain). Timed hold step: timer + kill in one step.</notes>
     <items>
         <item id="tale_hib_06_purses"
               name="Bundle of Stolen Purses"
@@ -99,13 +99,13 @@
         </step>
         <step id="stand-on-the-road">
             <title>A Tired Drover</title>
-            <description>Walk out along the road south-west of Druim Cain and stand your ground among the siog seekers. Hold for two minutes and defeat four of them.</description>
-            <goal>Hold the road south-west of Druim Cain 2 minutes; defeat 4 siog seekers, Valley of Bri Leith.</goal>
+            <description>Walk out along the road south-west of Druim Cain and stand your ground among the siog seekers. Hold for two minutes and defeat twelve of them.</description>
+            <goal>Hold the road south-west of Druim Cain 2 minutes; defeat 12 siog seekers, Bri Leith.</goal>
             <objectives>
                 <timer duration="00:02:00" />
                 <kill target="siog seeker"
                       match="name"
-                      count="4" />
+                      count="12" />
             </objectives>
             <on-complete>
                 <message>The grass goes still around you. Then, further along the road, something in a patched green coat sits up on a stone and stares at you with open dislike. Nymir has come to see why his seekers keep failing.</message>
@@ -123,6 +123,19 @@
                 <give-item itemId="tale_hib_06_purses"
                            count="1" />
                 <message>Tied under Nymir's coat is a bundle of purses, a dozen at least, some with drovers' initials stitched on them.</message>
+            </on-complete>
+        </step>
+        <step id="the-scattered-band">
+            <title>The Scattered Band</title>
+            <description>With Nymir gone, the rest of his seekers have scattered into the long grass along the west road. Left alone they will find a new leader by the fair. Hunt down sixteen more before you go back.</description>
+            <goal>Defeat 16 more siog seekers along the west road, Valley of Bri Leith.</goal>
+            <objectives>
+                <kill target="siog seeker"
+                      match="name"
+                      count="16" />
+            </objectives>
+            <on-complete>
+                <message>The last of Nymir's seekers bolt west into the hills, and none of them looks back. The west road is open.</message>
             </on-complete>
         </step>
         <step id="return-purses">

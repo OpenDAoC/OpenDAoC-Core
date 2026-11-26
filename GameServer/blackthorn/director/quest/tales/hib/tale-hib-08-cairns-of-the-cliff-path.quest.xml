@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-08"
-       version="2"
+       version="5"
        name="The Cairns of the Cliff Path"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Lomond keeps the cairns on the high path of the Cliffs of Moher, one for every traveller the cliffs have taken. The cliff dweller hunters have been pulling them down to fill their slings, and three lie scattered beside his post. He cannot rebuild them and fight at the same time.</summary>
     <story>The path along the Cliffs of Moher is old and the drop beside it is long. When someone goes over, the folk of Tir Urphost carry a stone up and add it to a cairn beside the path, and the name goes with the stone. Lomond has kept those cairns for longer than he will say. This season the cliff dwellers have taken to the high ground, and their hunters find a cairn of round stones very convenient.</story>
-    <notes>Local Tales, Hibernia 8 (L38). Cliffs of Moher, high path ~14k south of Tir Urphost. Kills: cliff dweller hunter (L37-38), north-west of Lomond's post. Existing NPCs: Lomond (giver), Doran (north of Lomond, 6k south of Tir Urphost). Objects: three cairns tale-hib-08-cairn-north / -east / -west, 500-900 from Lomond (no other spawns within 2500; z from Lomond's row).</notes>
+    <notes>Local Tales, Hibernia 8 (L38). Cliffs of Moher, high path ~14k south of Tir Urphost. Kills: cliff dweller hunter (L37-38, 25 spawns), north-west of Lomond's post; cliff dweller (L36-38, 140+ along the high path) and cliff dweller spearman (L38-40, 24); vehement guardian (L40-41, 26 at the ring ~13k south-west of Lomond). Existing NPCs: Lomond (giver), Doran (north of Lomond, 6k south of Tir Urphost). Objects: three cairns tale-hib-08-cairn-north / -east / -west, 500-900 from Lomond (no other spawns within 2500; z from Lomond's row).</notes>
     <items>
         <item id="tale_hib_08_name_stone"
               name="Siomha's Name-Stone"
@@ -75,15 +75,44 @@
     <steps>
         <step id="slingers">
             <title>Stones for Slings</title>
-            <description>The cliff dweller hunters north-west of Lomond's post on the Cliffs of Moher have been taking the cairn stones for their slings. Drive four of them off.</description>
-            <goal>Defeat 4 cliff dweller hunters north-west of Lomond's post, Cliffs of Moher.</goal>
+            <description>The cliff dweller hunters north-west of Lomond's post on the Cliffs of Moher have been taking the cairn stones for their slings. Drive eight of them off.</description>
+            <goal>Defeat 8 cliff dweller hunters north-west of Lomond's post, Cliffs of Moher.</goal>
             <objectives>
                 <kill target="cliff dweller hunter"
+                      match="name"
+                      count="8" />
+            </objectives>
+            <on-complete>
+                <message>The hunters' pouches are full of smooth round stones, the kind people carry up from the beach. Some have letters scratched on them.</message>
+            </on-complete>
+        </step>
+        <step id="the-high-ground">
+            <title>Off the High Ground</title>
+            <description>The hunters were only the ones with slings. The rest of the cliff dwellers have settled along the high path west of Lomond's post, and while they are there nobody will carry a stone up to any cairn. Drive off twelve of them and four of their spearmen.</description>
+            <goal>Defeat 12 cliff dwellers and 4 spearmen on the high path, Cliffs of Moher.</goal>
+            <objectives>
+                <kill target="cliff dweller"
+                      match="name"
+                      count="12" />
+                <kill target="cliff dweller spearman"
                       match="name"
                       count="4" />
             </objectives>
             <on-complete>
-                <message>The hunters' pouches are full of smooth round stones, the kind people carry up from the beach. Some have letters scratched on them.</message>
+                <message>The cliff dwellers pull back down toward the shore. The high path is empty again, as it should be.</message>
+            </on-complete>
+        </step>
+        <step id="the-ring-stones">
+            <title>Flat Stones</title>
+            <description>Many of the cairn stones went over the edge, and round beach stones will not hold a cairn up on their own. The only flat stones on the high ground lie in the old ring south-west of Lomond's post, and the vehement guardians there let nobody touch them. Defeat fourteen guardians and take what you need.</description>
+            <goal>Defeat 14 vehement guardians at the old ring, Cliffs of Moher.</goal>
+            <objectives>
+                <kill target="vehement guardian"
+                      match="name"
+                      count="14" />
+            </objectives>
+            <on-complete>
+                <message>The guardians are still. You lift a few flat grey stones from the edge of the ring. They are heavier than they look, and they are enough.</message>
             </on-complete>
         </step>
         <step id="rebuild">
@@ -98,7 +127,7 @@
             <on-complete>
                 <give-item itemId="tale_hib_08_name_stone"
                            count="1" />
-                <message>The last cairn takes shape under your hands. One flat stone does not sit right on any of them; it has a name scratched on it: SIOMHA. Lomond will know where it belongs.</message>
+                <message>The last cairn takes shape under your hands. One round stone does not sit right on any of them; it has a name scratched on it: SIOMHA. Lomond will know where it belongs.</message>
             </on-complete>
         </step>
         <step id="the-names">

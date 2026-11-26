@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-07"
-       version="2"
+       version="4"
        name="The Aldar Yew"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Iohannes Aldar went down into the Catacombs of Cardova and came out with a Roman sword-cut that will not close. He went for his great-grandfather's bow, and he left it behind.</summary>
     <story>The Aldars have made arrows at Cornwall Station for five generations. The first of them, Gerens Aldar, led the Cornish archers into the Catacombs of Cardova when the Roman dead first walked there, and never came out. Every year on the day he went in, Iohannes leaves an arrow at the catacomb gate. This year he went past the gate. In the centurions' hall he found a yew bow on a Roman weapon rack, with the Aldar mark burned into the grip, and he took it down. Then the centurions woke.</story>
-    <notes>Local Tales, Albion 7. Cornwall Station (Aldar family of arrow merchants and the healer), then the Catacombs of Cardova (region 23, entrance east of Yarley's Farm, Cornwall). Existing NPCs: Heylyn Aldar (giver), Eva Aldar (Healer), Iohannes Aldar. Kills: centurio pilus posterior (L31), centurio princeps praetorii (L32-35), both only in Cardova.</notes>
+    <notes>Local Tales, Albion 7. Cornwall Station (Aldar family of arrow merchants and the healer), then the Catacombs of Cardova (region 23, entrance east of Yarley's Farm, Cornwall). Existing NPCs: Heylyn Aldar (giver), Eva Aldar (Healer), Iohannes Aldar. Kills: centurio pilus posterior (L31), centurio primus ordines (L31), praetorian guard (L33), centurio princeps praetorii (L32-35), crypt snake (L29-32), all only in Cardova.</notes>
     <items>
         <item id="tale_alb_07_aldar_yew"
               name="The Aldar Yew"
@@ -122,18 +122,28 @@
         </step>
         <step id="the-pilus-ranks">
             <title>The Pilus Ranks</title>
-            <description>The centurions of the pilus posterior hold the halls between the catacomb gate and the praetorians. Break through them.</description>
-            <goal>Defeat 4 centurio pilus posterior in the Catacombs of Cardova.</goal>
+            <description>The centurions of the pilus posterior and the primus ordines hold the halls between the catacomb gate and the praetorians. Break through them.</description>
+            <goal>Defeat 14 centurio pilus posterior and 8 centurio primus ordines in Cardova.</goal>
             <objectives>
-                <kill target="centurio pilus posterior" match="name" count="4" />
+                <kill target="centurio pilus posterior" match="name" count="14" />
+                <kill target="centurio primus ordines" match="name" count="8" />
+            </objectives>
+        </step>
+        <step id="the-praetorians">
+            <title>The Praetorian Guard</title>
+            <description>Past the pilus ranks the praetorian guard still stands its watch, as it did when Gerens Aldar led the Cornish archers in. Cut through the guard to reach the deep halls.</description>
+            <goal>Defeat 10 praetorian guards in the Catacombs of Cardova.</goal>
+            <objectives>
+                <kill target="praetorian guard" match="name" count="10" />
             </objectives>
         </step>
         <step id="the-princeps">
             <title>The Princeps' Rack</title>
-            <description>A centurio princeps praetorii in the deep halls of Cardova took the Aldar yew back. Take it from him.</description>
-            <goal>Defeat a centurio princeps praetorii in the deep halls of the Catacombs of Cardova.</goal>
+            <description>The centurio princeps praetorii hold the deep halls of Cardova, where crypt snakes nest in the old tombs, and one of them took the Aldar yew back. Fight through until you find it.</description>
+            <goal>Defeat 9 centurio princeps praetorii and 8 crypt snakes in the deep halls of Cardova.</goal>
             <objectives>
-                <kill target="centurio princeps praetorii" match="name" />
+                <kill target="centurio princeps praetorii" match="name" count="9" />
+                <kill target="crypt snake" match="name" count="8" />
             </objectives>
             <on-complete>
                 <give-item itemId="tale_alb_07_aldar_yew" count="1" />

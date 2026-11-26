@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-03"
-       version="2"
+       version="4"
        name="Maud O'Riley's Bracelet"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Tomb raiders have opened the graves on the downs east of West Downs. Larson O'Riley's wife Maud was buried there last spring with the silver bracelet he gave her on their wedding day.</summary>
     <story>The tomb raiders of Salisbury Plains came for the old kings' barrows, and when the barrows were guarded they turned to easier ground: the village graves on the open downs east of West Downs, where farmers bury their dead with a little silver for the road. Larson O'Riley does not care about the silver. He cares that Maud lies with her grave open to the sky.</story>
-    <notes>Local Tales, Albion 3. West Downs, Salisbury Plains. Existing NPCs: Larson O'Riley (giver), Guard Cynon, Lillian Brydger (Smith). Kill: tomb raider scout (L13-15, downs south-east of West Downs). Object: tale-alb-03-maud-grave.</notes>
+    <notes>Local Tales, Albion 3. West Downs, Salisbury Plains. Existing NPCs: Larson O'Riley (giver), Guard Cynon, Lillian Brydger (Smith). Kills: tomb raider scout (L13-15), tomb raider (L16-17), both on the downs south-east of West Downs. Object: tale-alb-03-maud-grave.</notes>
     <items>
         <item id="tale_alb_03_bent_bracelet"
               name="Bent Silver Bracelet"
@@ -114,14 +114,15 @@
         </step>
         <step id="raider-scouts">
             <title>The Raiders' Scouts</title>
-            <description>The tomb raider scouts camp on the downs south-east of West Downs. One of them took Maud's bracelet.</description>
-            <goal>Defeat 4 tomb raider scouts south-east of West Downs, Salisbury Plains.</goal>
+            <description>The tomb raiders and their scouts camp on the downs south-east of West Downs. One of them took Maud's bracelet, and the rest have a taste for village graves now.</description>
+            <goal>Defeat 4 tomb raider scouts and 3 tomb raiders south-east of West Downs.</goal>
             <objectives>
                 <kill target="tomb raider scout" match="name" count="4" />
+                <kill target="tomb raider" match="name" count="3" />
             </objectives>
             <on-complete>
                 <give-item itemId="tale_alb_03_bent_bracelet" count="1" />
-                <message>The last scout has a string of grave silver round his neck. Among the rings and pins is a plain bracelet, bent where it was forced from a wrist. Inside: L. to M., for always.</message>
+                <message>The last of them has a string of grave silver round his neck. Among the rings and pins is a plain bracelet, bent where it was forced from a wrist. Inside: L. to M., for always.</message>
             </on-complete>
         </step>
         <step id="the-smith">

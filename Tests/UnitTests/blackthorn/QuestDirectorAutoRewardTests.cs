@@ -43,10 +43,10 @@ public sealed class QuestDirectorAutoRewardTests
 
         double units = result.WorkUnits + result.TravelUnits;
         Assert.True(units > 0);
-        // Per unit: the larger of 1.5 mobs (150) and 1.25% of the level (1,250); cap 60% of the level at level 5,
+        // Per unit: 1.5 mobs (150); cap 60% of the level at level 5,
         // scaled by how much of the quest is fighting.
         long cap = (long)(LevelSpan * 0.60 * QuestDirectorRewardCalculator.FightCapShare(result.FightUnits));
-        long expected = Math.Min((long)(units * (result.Group ? QuestDirectorRewardCalculator.GroupMultiplier : 1) * 1_250), cap);
+        long expected = Math.Min((long)(units * (result.Group ? QuestDirectorRewardCalculator.GroupMultiplier : 1) * 150), cap);
         Assert.Equal(expected, result.Experience);
         Assert.Equal(result.Experience, rewards.Experience);
         Assert.True(rewards.Money > 0);
@@ -94,7 +94,7 @@ public sealed class QuestDirectorAutoRewardTests
         Assert.Equal(60_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 6, 10, _ => MobExperience, _ => LevelSpan));
         Assert.Equal(20_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 0, 30, _ => MobExperience, _ => LevelSpan));
         Assert.Equal(30_000, QuestDirectorRewardCalculator.PriceExperience(1_000, 3, 30, _ => MobExperience, _ => LevelSpan));
-        Assert.Equal(6_250, QuestDirectorRewardCalculator.PriceExperience(5, 0, 30, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(750, QuestDirectorRewardCalculator.PriceExperience(5, 0, 30, _ => MobExperience, _ => LevelSpan));
         Assert.Equal(0, QuestDirectorRewardCalculator.PriceExperience(0, 6, 30, _ => MobExperience, _ => LevelSpan));
     }
 
@@ -111,7 +111,12 @@ public sealed class QuestDirectorAutoRewardTests
     [Fact]
     public void TalkOnlyQuestGetsHalfTheCapAndAnOptionalFightIsNotAGroupFight()
     {
-        // Sea Folk's Toll: talking and deliveries only, plus "pay the toll or kill the Castellan".
+        // A quest with no fighting gets half the cap.
+        Assert.Equal((long)(LevelSpan * 0.40 * 0.5),
+            QuestDirectorRewardCalculator.PriceExperience(1_000, 0, 20, _ => MobExperience, _ => LevelSpan));
+
+        // Sea Folk's Toll: 6 required toads, plus "pay the toll or kill the Castellan". The player
+        // can skip the Castellan, so it neither counts as fighting nor makes it a group quest.
         QuestDirectorDefinition quest = Load("lore-hib", "lore-hib-04-sea-folks-toll");
         QuestDirectorRewardCalculator.Result result = QuestDirectorRewardCalculator.Calculate(
             quest,
@@ -122,12 +127,10 @@ public sealed class QuestDirectorAutoRewardTests
             _ => LevelSpan,
             moneyDrop: 1);
 
-        Assert.Equal(0, result.FightUnits);
+        Assert.Equal(6, result.FightUnits, 6);
         Assert.False(result.Group);
         Assert.Equal(result.WorkUnits + result.TravelUnits, result.Units, 6);
-        Assert.Equal(Math.Min((long)(result.Units * 1_250), (long)(LevelSpan * 0.40 * 0.5)), result.Experience);
-        Assert.Equal((long)(LevelSpan * 0.40 * 0.5),
-            QuestDirectorRewardCalculator.PriceExperience(100, result.FightUnits, quest.MinLevel, _ => MobExperience, _ => LevelSpan));
+        Assert.Equal(Math.Min((long)(result.Units * 150), (long)(LevelSpan * 0.40)), result.Experience);
     }
 
     [Fact]
@@ -264,5 +267,57 @@ public sealed class QuestDirectorAutoRewardTests
         while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest")))
             directory = directory.Parent;
         return directory?.FullName ?? throw new DirectoryNotFoundException("Could not find repository root.");
+    }
+    private static QuestDirectorRewardCalculator.Target Mob(string name, int level, bool named = false, ushort region = 1) =>
+        new(name, level, named, 1, region, 0, 0, Array.Empty<(string, int)>());
+
+    [Fact]
+    public void ZoneTaskIsItsKillsPlusTravelFromTheGiverWithNoWalkBack()
+    {
+        int legs = 0;
+        QuestDirectorRewardCalculator.TaskPrice price = QuestDirectorRewardCalculator.PriceTask(30,
+            Mob("giver", 30),
+            new[] { (Mob("camp", 30), 8), (Mob("tougher camp", 32), 6), (Mob("boss", 30, named: true), 1) },
+            realm: 1,
+            (_, _, _) => { legs++; return 90; });
+
+        Assert.Equal(3, legs);
+        Assert.Equal(8 + 6 * 1.24 + 3, price.FightUnits, 6);
+        Assert.Equal(3 * 90 / QuestDirectorRewardCalculator.TravelSecondsPerUnit, price.TravelUnits, 6);
+        Assert.Equal(270, price.TravelSeconds, 6);
+        Assert.False(price.Group);
+        Assert.Equal(price.FightUnits + price.TravelUnits, price.Units, 6);
+    }
+
+    [Fact]
+    public void AreaTaskStartsAtItsFirstCampAndAFarHigherCampMakesItAGroupTask()
+    {
+        int legs = 0;
+        QuestDirectorRewardCalculator.TaskPrice price = QuestDirectorRewardCalculator.PriceTask(20,
+            giver: null,
+            new[] { (Mob("camp", 20), 10), (Mob("giants", 25), 5) },
+            realm: 2,
+            (_, _, _) => { legs++; return 45; });
+
+        Assert.Equal(1, legs);
+        Assert.True(price.Group);
+        Assert.Equal((10 + 5 * 1.6 + 45 / QuestDirectorRewardCalculator.TravelSecondsPerUnit) * QuestDirectorRewardCalculator.GroupMultiplier, price.Units, 6);
+    }
+
+    [Fact]
+    public void ZoneTaskExperienceUsesTheLowerLevelAndTheAutoCapAtThePlayersLevel()
+    {
+        Func<int, long> mob = level => level * 10;
+        Func<int, long> span = level => level * 10_000;
+
+        // At the task's level: 20 units x 1.5 mobs.
+        Assert.Equal(20 * 300 * 15 / 10, QuestDirectorRewardCalculator.TaskExperience(20, 20, 30, 30, mob, span));
+        // Over-level players get the task's price; under-level players their own level's.
+        Assert.Equal(20 * 300 * 15 / 10, QuestDirectorRewardCalculator.TaskExperience(20, 20, 30, 34, mob, span));
+        Assert.Equal(20 * 270 * 15 / 10, QuestDirectorRewardCalculator.TaskExperience(20, 20, 30, 27, mob, span));
+        // Capped at 40% of the player's level, half of that with no fighting.
+        Assert.Equal(120_000, QuestDirectorRewardCalculator.TaskExperience(1_000, 20, 30, 30, mob, span));
+        Assert.Equal(60_000, QuestDirectorRewardCalculator.TaskExperience(1_000, 0, 30, 30, mob, span));
+        Assert.Equal(0, QuestDirectorRewardCalculator.TaskExperience(0, 0, 30, 30, mob, span));
     }
 }

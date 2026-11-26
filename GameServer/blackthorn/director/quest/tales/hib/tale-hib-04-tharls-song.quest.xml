@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-04"
-       version="2"
+       version="5"
        name="What the Curmudgeons Sang"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Rolney of Mardagh will not ask for help, so Scryer Muwn is asking for him. Curmudgeons robbed his house in the spring and took his late wife's silver brooch, and now the curmudgeons east of the lough have a song about it.</summary>
     <story>Rolney was a soldier, and his wife Aine kept the house in Mardagh through every one of his campaigns. When she died he kept the house the way she had left it. In the spring the curmudgeons of the eastern shore came through the village by night, as they do, and when Rolney came home the brooch she wore on feast days was gone. He said nothing to anyone. Scryer Muwn, who shares his tower and his silences, has been listening to the curmudgeons sing.</story>
-    <notes>Local Tales, Hibernia 4 (L18). Mardagh, Lough Derg. Kills: singing curmudgeon (L17) and Tharl (L19 named, curmudgeon model) at the curmudgeon camp ~20k east of Mardagh. Existing NPCs: Scryer Muwn (giver), Rolney (both Mardagh tower). Object: tale-hib-04-curmudgeon-stash on the shore path ~3k east of Mardagh.</notes>
+    <notes>Local Tales, Hibernia 4 (L18). Mardagh, Lough Derg. Kills: dew sheerie (L16-19, hollows 2-6k south-west of the camp), singing curmudgeon (L17), curmudgeon fighter (L16-18, 8 at the camp) and Tharl (L19 named, curmudgeon model) at the curmudgeon camp ~20k east of Mardagh. Existing NPCs: Scryer Muwn (giver), Rolney (both Mardagh tower). Object: tale-hib-04-curmudgeon-stash on the shore path ~3k east of Mardagh.</notes>
     <items>
         <item id="tale_hib_04_scrying_pebble"
               name="Muwn's Scrying Pebble"
@@ -105,14 +105,27 @@
                              prompt="Rolney will not raise it himself. Ask him about [the brooch]." />
             </objectives>
         </step>
+        <step id="the-sheeries">
+            <title>Lookouts in the Dew</title>
+            <description>The dew sheeries in the hollows south-west of the curmudgeon camp dance over anyone who comes along the shore, and the singers listen for their shrieks. Clear five of them before you go in.</description>
+            <goal>Defeat 5 dew sheeries south-west of the curmudgeon camp, Lough Derg.</goal>
+            <objectives>
+                <kill target="dew sheerie"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <message>The hollows go quiet. From the shore below comes a rough chorus, and a word in it you know: brooch.</message>
+            </on-complete>
+        </step>
         <step id="the-singers">
             <title>The Singers on the Shore</title>
-            <description>Travel east along the shore of Lough Derg to the curmudgeon camp and silence four of the singing curmudgeons.</description>
-            <goal>Defeat 4 singing curmudgeons at the camp east of Mardagh, Lough Derg.</goal>
+            <description>Travel east along the shore of Lough Derg to the curmudgeon camp and silence six of the singing curmudgeons.</description>
+            <goal>Defeat 6 singing curmudgeons at the camp east of Mardagh, Lough Derg.</goal>
             <objectives>
                 <kill target="singing curmudgeon"
                       match="name"
-                      count="4" />
+                      count="6" />
             </objectives>
             <on-complete>
                 <message>The song was crude: a soldier's widow-bird with one green eye, and the joke of who would buy it. The last verse said the bird was "under the stones on the shore road, till the trader comes." Tharl, their leader, made the song.</message>
@@ -120,9 +133,12 @@
         </step>
         <step id="tharl">
             <title>The Song's Maker</title>
-            <description>Tharl leads the curmudgeons at the camp east of Mardagh. Defeat him.</description>
-            <goal>Defeat Tharl at the curmudgeon camp east of Mardagh, Lough Derg.</goal>
+            <description>Tharl leads the curmudgeons at the camp east of Mardagh, and his fighters stand around him. Defeat four of the fighters, and Tharl himself.</description>
+            <goal>Defeat 4 curmudgeon fighters and Tharl at the camp east of Mardagh, Lough Derg.</goal>
             <objectives>
+                <kill target="curmudgeon fighter"
+                      match="name"
+                      count="4" />
                 <kill target="Tharl"
                       match="name" />
             </objectives>

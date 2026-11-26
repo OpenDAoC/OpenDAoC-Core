@@ -733,6 +733,14 @@ public static class QuestDirectorRegistry
                 QuestDirectorRewardCalculator.Result result = QuestDirectorRewardCalculator.Calculate(definition);
                 loaded[definition.Id] = definition with { Rewards = QuestDirectorRewardCalculator.Apply(definition, result) };
                 TryLogInfo($"Quest Director '{definition.Id}' auto rewards: {result.Lines.LastOrDefault(line => line.StartsWith("total")) ?? result.Lines[^1]}");
+                if (definition.Rewards.AutoExperience)
+                {
+                    int level = Math.Clamp(definition.MinLevel, 1, 50);
+                    double units = result.Units;
+                    if (units < QuestDirectorRewardCalculator.MinUnitsPerLevel * level || units > QuestDirectorRewardCalculator.MaxUnitsPerLevel * level)
+                        TryLogWarn($"Quest Director '{definition.Id}' has {units:0.#} units; a level {level} quest should have " +
+                            $"{QuestDirectorRewardCalculator.MinUnitsPerLevel * level:0.#}-{QuestDirectorRewardCalculator.MaxUnitsPerLevel * level:0.#}.");
+                }
             }
             catch (Exception exception)
             {
@@ -742,6 +750,7 @@ public static class QuestDirectorRegistry
     }
 
     private static void TryLogInfo(string message) { try { Log.Info(message); } catch { /* Logger services are absent in parser-only unit tests. */ } }
+    private static void TryLogWarn(string message) { try { Log.Warn(message); } catch { /* Logger services are absent in parser-only unit tests. */ } }
     private static void TryLogError(string message, Exception exception) { try { Log.Error(message, exception); } catch { /* Logger services are absent in parser-only unit tests. */ } }
 
     public static bool TryGet(string id, out QuestDirectorDefinition definition) => _byId.TryGetValue(id, out definition);

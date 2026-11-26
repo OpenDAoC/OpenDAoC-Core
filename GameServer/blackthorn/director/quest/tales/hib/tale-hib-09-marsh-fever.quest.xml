@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-hib-09"
-       version="2"
+       version="4"
        name="Marsh-Fever in Siopa"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Kerwin, the healer of Siopa in the Bog of Cullen, has a patient he cannot cure with what is on his shelves. Murchadh the trader took a siabra wayguard's dart in the leg on the bog road, and the wound has turned to marsh-fever. Kerwin knows the old remedy, but it is made from the very things that hunt the bog.</summary>
     <story>Siopa is the last market before the deep bog, and Murchadh has run goods along the causeway from it for twenty years. Three days ago a siabra wayguard put a dart in him from the reeds. He got home on his own feet, and that night the fever came. The bog-healers of old Cullen treated dart-fever with leech-bile drawn from the morass leeches and the poison of the dart itself, boiled down until one cancels the other. Kerwin has the recipe and the pot. He does not have the bog.</story>
-    <notes>Local Tales, Hibernia 9 (L43). Siopa, Bog of Cullen. Kills: morass leech (L41-43) and siabra wayguard (L44-46) around Siopa (both 2-7k from the village). Existing NPCs: Kerwin (healer, giver), Murchadh (merchant), both Siopa. Collect-drop steps, double delivery, brewing timer, final delivery.</notes>
+    <notes>Local Tales, Hibernia 9 (L43). Siopa, Bog of Cullen. Kills: morass leech (L41-43) and siabra wayguard (L44-46) around Siopa (both 2-7k from the village); bog creeper (L42-44, 50 spawns) and swamp hopper (L43-44, 31) on the causeway, all Bog of Cullen. Existing NPCs: Kerwin (healer, giver), Murchadh (merchant), both Siopa. Collect-drop steps, double delivery, brewing timer, final delivery.</notes>
     <items>
         <item id="tale_hib_09_leech_bile"
               name="Morass Leech Bile"
@@ -74,54 +74,70 @@
         <completed>Murchadh is back on the causeway with his cart. He has a new rule: he does not stop to look at anything in the reeds. I approve.</completed>
     </giver-replies>
     <on-accept>
-        <message>Kerwin is already clearing a space on his table. "Four galls of leech-bile and three of their darts. Mind you carry the darts point down."</message>
+        <message>Kerwin is already clearing a space on his table. "Eight galls of leech-bile and eight of their darts. Mind you carry the darts point down."</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="tale_hib_09_leech_bile"
-                     count="4" />
+                     count="8" />
         <remove-item itemId="tale_hib_09_siabra_dart"
-                     count="3" />
+                     count="8" />
         <remove-item itemId="tale_hib_09_draught"
                      count="1" />
     </on-abandon>
     <steps>
         <step id="leech-bile">
             <title>Leech-Bile</title>
-            <description>The morass leeches of the Bog of Cullen lie in the pools east and south of Siopa. Kill four and draw the bile from them.</description>
-            <goal>Defeat 4 morass leeches around Siopa, Bog of Cullen.</goal>
+            <description>The morass leeches of the Bog of Cullen lie in the pools east and south of Siopa. Kill eight and draw the bile from them.</description>
+            <goal>Defeat 8 morass leeches around Siopa, Bog of Cullen.</goal>
             <objectives>
                 <kill target="morass leech"
                       match="name"
-                      count="4" />
+                      count="8" />
             </objectives>
             <on-progress>
                 <give-item itemId="tale_hib_09_leech_bile"
                            count="1" />
             </on-progress>
             <on-complete>
-                <message>Four black galls of leech-bile, wrapped in moss so they do not burst.</message>
+                <message>Eight black galls of leech-bile, wrapped in moss so they do not burst.</message>
             </on-complete>
         </step>
         <step id="wayguard-darts">
             <title>The Poison in the Wound</title>
-            <description>The siabra wayguards keep watch over the bog roads south-east of Siopa. Defeat three and take the darts they carry. The poison on them is half the cure.</description>
-            <goal>Defeat 3 siabra wayguards near Siopa, Bog of Cullen.</goal>
+            <description>The siabra wayguards keep watch over the bog roads south-east of Siopa. Defeat eight and take the darts they carry. The poison on them is half the cure.</description>
+            <goal>Defeat 8 siabra wayguards near Siopa, Bog of Cullen.</goal>
             <objectives>
                 <kill target="siabra wayguard"
                       match="name"
-                      count="3" />
+                      count="8" />
             </objectives>
             <on-progress>
                 <give-item itemId="tale_hib_09_siabra_dart"
                            count="1" />
             </on-progress>
             <on-complete>
-                <message>Three darts of black wood, the tips stained green. You wrap them point down, as Kerwin told you.</message>
+                <message>Eight darts of black wood, the tips stained green. You wrap them point down, as Kerwin told you.</message>
+            </on-complete>
+        </step>
+        <step id="murchadhs-cart">
+            <title>The Cart in the Reeds</title>
+            <description>Murchadh's cart still stands on the causeway east of Siopa where he left it, and the bog creepers and swamp hoppers have crept all over it. Clear eight creepers and eight hoppers so the cart can be brought in.</description>
+            <goal>Defeat 8 bog creepers and 8 swamp hoppers on the causeway, Bog of Cullen.</goal>
+            <objectives>
+                <kill target="bog creeper"
+                      match="name"
+                      count="8" />
+                <kill target="swamp hopper"
+                      match="name"
+                      count="8" />
+            </objectives>
+            <on-complete>
+                <message>The causeway is clear. Murchadh's cart is muddy to the axles but whole, and his goods are still roped down under the cover.</message>
             </on-complete>
         </step>
         <step id="to-kerwin">
             <title>The Healer's Table</title>
-            <description>Bring the four Morass Leech Biles and the three Siabra Wayguard Darts to Kerwin in Siopa.</description>
+            <description>Bring the eight Morass Leech Biles and the eight Siabra Wayguard Darts to Kerwin in Siopa.</description>
             <goal>Give the leech-bile and the darts to Kerwin in Siopa, Bog of Cullen.</goal>
             <npc-behaviors>
                 <npc npcId="d37af460-ea9d-4210-882d-c126921b9eaf">
@@ -135,10 +151,10 @@
             <objectives>
                 <deliver-item npcId="d37af460-ea9d-4210-882d-c126921b9eaf"
                               itemId="tale_hib_09_leech_bile"
-                              count="4" />
+                              count="8" />
                 <deliver-item npcId="d37af460-ea9d-4210-882d-c126921b9eaf"
                               itemId="tale_hib_09_siabra_dart"
-                              count="3" />
+                              count="8" />
             </objectives>
             <on-complete>
                 <say npcId="d37af460-ea9d-4210-882d-c126921b9eaf">Good. The bile first, then the tips of the darts scraped into it, then down to a third over a slow fire. The old bog-healers said the leech teaches the poison to let go. I do not know about teaching. I know it works. Stay; it will not take long.</say>

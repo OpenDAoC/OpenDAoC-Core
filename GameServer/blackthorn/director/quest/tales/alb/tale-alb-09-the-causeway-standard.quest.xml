@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-09"
-       version="2"
+       version="5"
        name="The Causeway Standard"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Veteran Guardsman Esmond leaves the Cornwall Station guard at midsummer. The Guardian Sergeant, who learned the spear from him, wants to give him back the company standard he lost in Lyonesse twenty years ago.</summary>
     <story>Twenty years ago the Cornwall Station guard kept a palisade camp on the old causeway into Lyonesse, to watch the drowned country. One autumn night the pygmy goblins came up out of the marsh in their hundreds and the camp fell. Esmond carried three wounded men back to the station on his own and left the company standard on the palisade. He has never asked anyone to fetch it. The Guardian Sergeant thinks it is time someone did without being asked.</story>
-    <notes>Local Tales, Albion 9. Cornwall Station, then the old causeway camp at the eastern edge of Lyonesse. Existing NPCs: Guardian Sergeant (giver), Veteran Guardsman Esmond. Kills: pygmy goblin (L43), footman (L45), both Lyonesse only. Object: tale-alb-09-broken-palisade.</notes>
+    <notes>Local Tales, Albion 9. Cornwall Station, then the old causeway camp at the eastern edge of Lyonesse. Existing NPCs: Guardian Sergeant (giver), Veteran Guardsman Esmond. Kills: pygmy goblin (L43), pygmy goblin tangler (L45), footman (L45), pikeman (L44-50), all Lyonesse only. Eight tags: the twelve of the company minus Esmond and the three wounded he carried home. Object: tale-alb-09-broken-palisade.</notes>
     <items>
         <item id="tale_alb_09_company_tag"
               name="Causeway Company Tag"
@@ -73,7 +73,7 @@
         <message>The Guardian Sergeant lowers his voice. "Do not tell him what you are about. Ask him about the causeway, and let him talk."</message>
     </on-accept>
     <on-abandon>
-        <remove-item itemId="tale_alb_09_company_tag" count="4" />
+        <remove-item itemId="tale_alb_09_company_tag" count="8" />
         <remove-item itemId="tale_alb_09_company_standard" count="1" />
     </on-abandon>
     <steps>
@@ -119,28 +119,37 @@
                 <message>Grey stakes lean out of the grass, scorched at the tips. At the centre, the socket where a standard pole stood is empty, and the ground around it is printed with small bare feet, hundreds of them, gone west.</message>
             </on-complete>
         </step>
+        <step id="the-tanglers">
+            <title>The Tanglers</title>
+            <description>The pygmy goblin tanglers guard the warbands that carry the company's tags, and they will not let you near while they stand. Cut through them first.</description>
+            <goal>Defeat 8 pygmy goblin tanglers in Lyonesse.</goal>
+            <objectives>
+                <kill target="pygmy goblin tangler" match="name" count="8" />
+            </objectives>
+        </step>
         <step id="the-tags">
             <title>Trophies</title>
-            <description>The pygmy goblins of Lyonesse still wear the causeway company's tags. Take four of them back.</description>
-            <goal>Defeat 4 pygmy goblins in Lyonesse.</goal>
+            <description>With the tanglers down, the pygmy goblins of Lyonesse are yours to find. They still wear the tags of the eight who fell at the causeway. Take all eight back.</description>
+            <goal>Defeat 8 pygmy goblins in Lyonesse.</goal>
             <objectives>
-                <kill target="pygmy goblin" match="name" count="4" />
+                <kill target="pygmy goblin" match="name" count="8" />
             </objectives>
             <on-progress>
                 <give-item itemId="tale_alb_09_company_tag" count="1" />
-                <message>Among the fish bones on the pygmy goblin's necklace is a brass tag stamped with the tower of Cornwall Station.</message>
+                <message>Among the fish bones on a pygmy goblin's necklace is a brass tag stamped with the tower of Cornwall Station.</message>
             </on-progress>
         </step>
         <step id="the-standard">
             <title>A Drowned Soldier's Standard</title>
-            <description>The drowned footmen of Lyonesse carry the causeway company's standard as their own. Take it back.</description>
-            <goal>Defeat a footman in Lyonesse and recover the company standard.</goal>
+            <description>The drowned soldiers of Lyonesse, footmen and pikemen, carry the causeway company's standard as their own. Break their ranks and take it back.</description>
+            <goal>Defeat 13 footmen and 6 pikemen in Lyonesse to recover the standard.</goal>
             <objectives>
-                <kill target="footman" match="name" />
+                <kill target="footman" match="name" count="13" />
+                <kill target="pikeman" match="name" count="6" />
             </objectives>
             <on-complete>
                 <give-item itemId="tale_alb_09_company_standard" count="1" />
-                <message>The footman falls, and the standard he carried falls with him: faded blue, a white tower, the pole cut down to fit a drowned man's grip.</message>
+                <message>A footman falls, and the standard he carried falls with him: faded blue, a white tower, the pole cut down to fit a drowned man's grip.</message>
             </on-complete>
         </step>
         <step id="the-company-returns">
@@ -161,7 +170,7 @@
                               itemId="tale_alb_09_company_standard" />
             </objectives>
             <on-complete>
-                <remove-item itemId="tale_alb_09_company_tag" count="4" />
+                <remove-item itemId="tale_alb_09_company_tag" count="8" />
                 <say npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">That is our standard. That is Tomas's tag, and Jenifer's, and young Peder's. They cut the pole down. Of course they did; the drowned men are shorter than we were. I left this on the palisade and carried three men home, and I would do it again. But I am glad, more glad than I can say, that I do not have to choose any more. The sergeant put you up to this. Tell him he is a sentimental fool, and that I said thank you.</say>
             </on-complete>
         </step>

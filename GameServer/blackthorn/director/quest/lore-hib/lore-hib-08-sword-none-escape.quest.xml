@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-hib-08"
-       version="7"
+       version="10"
        name="The Four Treasures VIII: The Sword That None Escape"
        category="Journal"
        storyline="Realm Chronicles"
@@ -139,15 +139,15 @@
         </step>
         <step id="follow-the-keening">
             <title>Follow the Keening</title>
-            <description>The elder tidal sheeries of Tidal Sheerie Cove, west of Druim Ligen, have keened since the riders passed with the sea-witch's bundle. Cut down four of them to follow the Sword's trail.</description>
-            <goal>Defeat 4 elder tidal sheeries at Tidal Sheerie Cove, west of Druim Ligen, Connacht.</goal>
+            <description>The elder tidal sheeries of Tidal Sheerie Cove, west of Druim Ligen, have keened since the riders passed with the sea-witch's bundle. Cut down ten of them to follow the Sword's trail.</description>
+            <goal>Defeat 10 elder tidal sheeries at Tidal Sheerie Cove, west of Druim Ligen, Connacht.</goal>
             <objectives>
                 <kill target="elder tidal sheerie"
                       match="name"
-                      count="4" />
+                      count="10" />
             </objectives>
             <on-complete>
-                <message>The fourth sheerie dies with its face turned west, toward Parthanan Farm. The riders passed this way.</message>
+                <message>The last sheerie dies with its face turned west, toward Parthanan Farm. The riders passed this way.</message>
             </on-complete>
         </step>
         <step id="the-speaker-of-findias">
@@ -239,7 +239,23 @@
                              prompt="Cethlenn's vision is waiting for your question. Ask her about [Balor]." />
             </objectives>
             <on-complete>
-                <message>The vision folds in on itself like a wave going back out, and the ground where she stood is suddenly, briefly, soaked.</message>
+                <message>The vision folds in on itself like a wave going back out, and the ground where she stood is suddenly, briefly, soaked. Hoofprints that are not quite there lead west from the hollow, toward the sea: the fourth rider's trail.</message>
+            </on-complete>
+        </step>
+        <step id="the-fourth-rider">
+            <title>The Rider Who Went to the Sea</title>
+            <description>The fourth Siabra rider went on alone toward the sea, and his trail leads west out of Connacht onto the Cliffs of Moher. The vehement guardians and the cliff dweller spearmen on the cliffs have taken Fomorian pearls to carry his word down to the water. Defeat fourteen vehement guardians and fourteen cliff dweller spearmen before the rider's word reaches the Fomorians in the deep.</description>
+            <goal>Defeat 14 vehement guardians and 14 cliff dweller spearmen on the Cliffs of Moher.</goal>
+            <objectives>
+                <kill target="vehement guardian"
+                      match="name"
+                      count="14" />
+                <kill target="cliff dweller spearman"
+                      match="name"
+                      count="14" />
+            </objectives>
+            <on-complete>
+                <message>Black pearls spill from the pouches of the dead, wet as if they came out of the sea this morning. Whatever word the rider left on the cliffs, it will go no further by these hands. Carry the Sword back to Guardian Selta.</message>
             </on-complete>
         </step>
         <step id="the-hilt-to-selta">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-alb-04"
-       version="2"
+       version="4"
        name="The Squire's Errand"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>Sir Edmun's squire Hywel slipped out of the Avalon Marsh camp on some errand of his own and crawled back at dawn with his mail torn open. He will not say where he went.</summary>
     <story>Sir Edmun keeps the road at the Avalon Marsh camp with Sir Baldric, and has kept it since his elder brother Sir Cadan rode west into the marsh eleven years ago and did not come back. The ghoul knights of the western marsh were men once. Edmun has never let anyone go after his brother. His squire Hywel went anyway.</story>
-    <notes>Local Tales, Albion 4. Avalon Marsh camp (Visur Acolyte "Avalon Marsh"), Avalon Marsh. Existing NPCs: Sir Edmun (giver), Erstal Furlan (Smith), Sir Baldric. Kill: ghoul knight (L18, western Avalon Marsh). Object: tale-alb-04-cold-campfire. Choice: give the badge to Sir Edmun yourself, or to Sir Baldric so Hywel can present it; transitions use near-npc on Sir Baldric (5800 units from Sir Edmun).</notes>
+    <notes>Local Tales, Albion 4. Avalon Marsh camp (Visur Acolyte "Avalon Marsh"), Avalon Marsh. Existing NPCs: Sir Edmun (giver), Erstal Furlan (Smith), Sir Baldric. Kills: ghoul knight (L18), ghoul lord (L19), both western Avalon Marsh. Object: tale-alb-04-cold-campfire. Choice: give the badge to Sir Edmun yourself, or to Sir Baldric so Hywel can present it; transitions use near-npc on Sir Baldric (5800 units from Sir Edmun).</notes>
     <items>
         <item id="tale_alb_04_cadans_badge"
               name="Sir Cadan's Shield Badge"
@@ -117,14 +117,15 @@
         </step>
         <step id="ghoul-knights">
             <title>The Dead Keep What They Take</title>
-            <description>The ghoul knights of the western marsh hold what they took from the men they killed. Finish Hywel's errand.</description>
-            <goal>Defeat 5 ghoul knights in western Avalon Marsh.</goal>
+            <description>The ghoul knights of the western marsh, and the ghoul lords who lead them, hold what they took from the men they killed. Finish Hywel's errand.</description>
+            <goal>Defeat 9 ghoul knights and 4 ghoul lords in western Avalon Marsh.</goal>
             <objectives>
-                <kill target="ghoul knight" match="name" count="5" />
+                <kill target="ghoul knight" match="name" count="9" />
+                <kill target="ghoul lord" match="name" count="4" />
             </objectives>
             <on-complete>
                 <give-item itemId="tale_alb_04_cadans_badge" count="1" />
-                <message>The last ghoul knight goes down in the reeds. Around its neck, on a rotten cord, hangs a bronze shield badge: a white tower on a field that was once blue.</message>
+                <message>The last of the dead goes down in the reeds. Around its neck, on a rotten cord, hangs a bronze shield badge: a white tower on a field that was once blue.</message>
             </on-complete>
         </step>
         <step id="whose-hands"

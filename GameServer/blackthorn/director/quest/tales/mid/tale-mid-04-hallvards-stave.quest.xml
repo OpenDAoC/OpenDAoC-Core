@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="tale-mid-04"
-       version="2"
+       version="4"
        name="Hallvard's Stave"
        category="Journal"
        storyline="Local Tales"
@@ -11,7 +11,7 @@
        repeatLimit="1">
     <summary>The scout Hallvard died in the arachite camp in Myrkwood, and his rune-stave, cut with his maps of their tunnels, is in their priest's hands. Take it back, then decide who gets it: the watch that needs the maps or the sworn brother who wants to burn it with him.</summary>
     <story>For twelve years Hallvard walked the edge of the arachite camp in north-western Myrkwood and cut what he saw into a rune-stave: every new burrow, every web-road, every place the spider-folk came up near the Spindelhalla road. Mordin Caas, who keeps the watch-post on the Myrkwood road, built his patrols on that stave. A week ago the arachites took Hallvard. His body came back. The stave did not.</story>
-    <notes>Local Tales, Midgard 4 (L18). Myrkwood Forest, the watch-post on the north-west road (Mordin Caas, Sentry Stonefist) and the Spindelhalla entrance (Yric Tiu). Kind of play: a recovery that ends in a choice with a branch. All three people are existing NPCs; Mordin and Yric stand about 14000 units apart, so the branch uses near-npc on Mordin with radius 3000. Kill targets: great tingler (L16-18) and Priest Thaxtix (L18), both at the arachite camp about 763000, 897000 (death spider was avoided: it also spawns in Thidranki).</notes>
+    <notes>Local Tales, Midgard 4 (L18). Myrkwood Forest, the watch-post on the north-west road (Mordin Caas, Sentry Stonefist) and the Spindelhalla entrance (Yric Tiu). Kind of play: a recovery that ends in a choice with a branch. All three people are existing NPCs; Mordin and Yric stand about 14000 units apart, so the branch uses near-npc on Mordin with radius 3000. Kill targets: great tingler (L16-18, 49 spawns) and Priest Thaxtix (L18), both at the arachite camp about 763000, 897000 (death spider was avoided: it also spawns in Thidranki).</notes>
     <items>
         <item id="tale_mid_04_rune_stave"
               name="Hallvard's Rune-Stave"
@@ -114,11 +114,11 @@
         <step id="the-tinglers">
             <title>Silk on the Road</title>
             <description>Great tinglers guard the arachite camp south of the watch-post in Myrkwood. Cut your way through to the priest.</description>
-            <goal>Kill 5 great tinglers at the arachite camp in Myrkwood Forest.</goal>
+            <goal>Kill 9 great tinglers at the arachite camp in Myrkwood Forest.</goal>
             <objectives>
                 <kill target="great tingler"
                       match="name"
-                      count="5" />
+                      count="9" />
             </objectives>
         </step>
         <step id="thaxtix">

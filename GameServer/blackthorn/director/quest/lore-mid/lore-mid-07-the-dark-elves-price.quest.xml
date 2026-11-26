@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-07"
-       version="9"
+       version="11"
        name="The Gnawing at the Root VII: The Dark Elves' Price"
        category="Journal"
        storyline="Realm Chronicles"
@@ -155,18 +155,18 @@
         </step>
         <step id="impossible-things">
             <title>Things That Should Not Be</title>
-            <description>Gather the svartalf's price in the western half of Skona Ravine: the pads of a timber cat, the breath of a green orm and the sinews of a wolverine. Wolverines roam the north-western hills, timber cats prowl the western slopes, and green orms keep to the water along the ravine's western edge.</description>
-            <goal>Kill 4 timber cats, 4 green orms and 4 wolverines in western Skona Ravine.</goal>
+            <description>Gather the svartalf's price in the western half of Skona Ravine: the pads of a timber cat, the breath of a green orm and the sinews of a wolverine. Wolverines roam the north-western hills, timber cats prowl the western slopes, and green orms keep to the water along the ravine's western edge. Few beasts die well enough to give them up whole, so it will take many.</description>
+            <goal>Kill 8 timber cats, 8 green orms and 8 wolverines in western Skona Ravine.</goal>
             <objectives>
                 <kill target="timber cat"
                       match="name"
-                      count="4" />
+                      count="8" />
                 <kill target="green orm"
                       match="name"
-                      count="4" />
+                      count="8" />
                 <kill target="wolverine"
                       match="name"
-                      count="4" />
+                      count="8" />
             </objectives>
             <on-complete>
                 <give-item itemId="lore_mid_cat_pads"

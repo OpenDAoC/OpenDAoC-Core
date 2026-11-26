@@ -125,12 +125,12 @@ units, one unit being a kill of an even-level, non-named mob:
 - talk (interact) 0.5, a whispered answer 1, every foe the quest spawns as a kill, deliver 1, use or equip an item 0.5, each collected item 1,
   enter an area 2, a timer 1 per minute; an "any N of M" step counts its cheapest N objectives;
 - travel: each leg between steps (and back to the giver) is the quickest `/travel` route for the giver's realm
-  with every teleport unlocked (walking, teleporters, horse routes, dungeon doors), 1 unit per 45 seconds, at most 10
+  with every teleport unlocked (walking, teleporters, horse routes, dungeon doors), 1 unit per 30 seconds, at most 10
   minutes a leg, or 3 units when no route exists; a summoned encounter with no fixed spawn adds no leg;
 - x1.25 when any fight the player does is 5+ levels above `minLevel` or has `healthMultiplier` 4 or more (group);
   a fight in an "any N of M" step the player can skip does not count.
 
-Experience is units x the larger of (one mob's experience x 1.5) and (1.25% of the level), capped at 40%
+Experience is units x one mob's experience x 1.5 (no share-of-a-level floor: a mob is 0.09% of a level at 50), capped at 40%
 of the level (60% up to level 15, sliding to 40% by level 20: early levels are only 15-25 kills, and
 zone tasks there pay about twice grinding) and by how much of the quest is fighting (the whole cap at
 6+ units of kills and quest-spawned foes, half for a quest with none, so a talk-only quest never reaches what a fight-heavy one reaches), where the level is the player's own when they finish, clamped to `minLevel`..`minLevel`+4
@@ -139,6 +139,18 @@ sliver of a level for anyone a few levels over; generated zone tasks are always 
 level and offered up to 4 over). Money is
 units x one mob's coin drop at `minLevel` x `MONEY_DROP` x 2. `/questdirector rewards <quest id>`
 prints the step-by-step breakdown; the load log prints each auto quest's total.
+
+Every quest should come to **1.3 to 2.2 units per level** of its `minLevel` (a level 45 quest 58-99
+units): add kills and steps rather than raising the rate, and no step asks for more than 20 kills of one
+mob. The load log warns about an auto quest outside the range.
+
+ZoneTaskGen tasks are priced the same way: each camp's kills against the task's level, plus the
+`/travel` time from the giver to the first camp and between camps (area tasks start at their camp, and
+no walk back: a task finishes anywhere). Camp kill counts are raised, one kill at a time to the camp
+asked for the fewest, until the task reaches 1.3 units per level, never past 2 clears of a camp's spawns
+or 20 kills; a task over 2.2 units per level loses kills from its biggest camp.
+A task pays at the player's level or its own, whichever is lower, under the same cap; the units are
+stored on the task (`Metadata.AutoUnits`, `AutoFightUnits`), and tasks made before that keep their old price.
 
 ## Condition blocks
 

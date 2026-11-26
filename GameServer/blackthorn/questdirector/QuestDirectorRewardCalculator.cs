@@ -20,16 +20,16 @@ namespace Blackthorn.GS.QuestDirector;
 /// teleport unlocked, one unit per <see cref="TravelSecondsPerUnit"/> seconds), and group-sized
 /// fights scale the total up. Units are then priced at the quest's minimum level:
 ///
-///   experience = units x the larger of (XP for one mob of minLevel x <see cref="ExperiencePerUnit"/>)
-///                and (<see cref="MinLevelSharePerUnit"/> of minLevel's experience span),
+///   experience = units x XP for one mob of minLevel x <see cref="ExperiencePerUnit"/>,
 ///                capped at <see cref="MaxShareOfLevelAt"/> of that span (40%, more below level 20)
 ///   money      = units x one mob's coin drop at minLevel x <see cref="MoneyPerUnit"/>
 ///
 /// The rates are low enough that most quests from level 20 up stay under the cap, so the reward
 /// follows how many monsters the quest asks for and how long its journeys take (4 mobs a unit put
-/// nearly every quest below 35 on the cap, whatever it asked). On this server's curve a mob is
-/// worth less of a level the higher it is (about 1.2% at 40, 0.4% at 48), so the per-unit level
-/// share carries the higher levels, near the 20-35% of a level docs/epic-quest-rewards.md budgets.
+/// nearly every quest below 35 on the cap, whatever it asked). Work is paid in mob kills only:
+/// a level share per unit (1.25% of a level) was dropped because a mob kill is a shrinking share
+/// of a level (0.3% at 40, 0.09% at 50), so it paid level 45-50 quests up to 14 kills a unit and
+/// put nearly all of them on the cap.
 ///
 /// The units are kept on the rewards and experience is priced again for the player's level when
 /// they finish, from minLevel up to <see cref="AutoLevelWindow"/> levels above it: each level needs
@@ -120,8 +120,10 @@ internal static class QuestDirectorRewardCalculator
     public const double NoFightCapShare = 0.5;
     public const int LowLevelCapFullUntil = 15;
     public const int LowLevelCapEndsAt = 20;
-    public const double MinLevelSharePerUnit = 0.0125;
     public const double GroupMultiplier = 1.25;
+    /// <summary>Design rule: a quest (or generated task) has between these many units per level of its minimum level.</summary>
+    public const double MinUnitsPerLevel = 1.3;
+    public const double MaxUnitsPerLevel = 2.2;
     /// <summary>Levels above minLevel that auto experience still follows (ZoneTaskGen offers its tasks up to 4 over).</summary>
     public const int AutoLevelWindow = 4;
 
@@ -132,7 +134,7 @@ internal static class QuestDirectorRewardCalculator
     private const int GroupLevelGap = 5;
     private const int GroupHealthMultiplier = 4;
     /// <summary>Seconds of travel worth one unit: about one kill with its downtime.</summary>
-    public const double TravelSecondsPerUnit = 45;
+    public const double TravelSecondsPerUnit = 30;
     /// <summary>One leg counts at most this many units (10 minutes): a trip that long has a quicker way the planner missed.</summary>
     private const double MaxTravelUnitsPerLeg = 600 / TravelSecondsPerUnit;
     /// <summary>A leg the travel planner finds no way for (another region nothing leads to).</summary>
@@ -284,6 +286,54 @@ internal static class QuestDirectorRewardCalculator
         };
     }
 
+    /// <summary>A generated zone task's work: its kill stages in order, and the journey to each.</summary>
+    public sealed record TaskPrice(double Units, double FightUnits, double TravelUnits, double TravelSeconds, bool Group);
+
+    /// <summary>
+    /// Prices a ZoneTaskGen task the way auto quests are priced: each stage's kills weighed against
+    /// <paramref name="level"/>, plus the /travel time from <paramref name="giver"/> to the first stage
+    /// and between stages (none back: a task finishes with a button anywhere). An area task has no
+    /// giver and starts at its first stage.
+    /// </summary>
+    public static TaskPrice PriceTask(int level, Target giver, IReadOnlyList<(Target Target, int Kills)> stages, int realm,
+        TravelTime travelTime = null)
+    {
+        travelTime ??= WorldTravelTime;
+        level = Math.Clamp(level, 1, 50);
+        double fight = 0, travel = 0, seconds = 0;
+        bool group = false;
+        Target previous = giver;
+        foreach ((Target target, int kills) in stages)
+        {
+            if (target == null) continue;
+            fight += Math.Max(1, kills) * KillWeight(target, level, (_, _) => null, ref group);
+            if (previous != null) travel += Leg(previous, target, realm, travelTime, ref seconds);
+            previous = target;
+        }
+        double units = (fight + travel) * (group ? GroupMultiplier : 1);
+        return new TaskPrice(units, fight, travel, seconds, group);
+    }
+
+    /// <summary>
+    /// A priced task's experience for a player: its units at the player's level or the task's,
+    /// whichever is lower (an over-level player gets the task's price), capped like auto quests at
+    /// the player's level. <paramref name="playerLevel"/> 0 prices it at the task's level.
+    /// </summary>
+    public static long TaskExperience(double units, double fightUnits, int taskLevel, int playerLevel) =>
+        TaskExperience(units, fightUnits, taskLevel, playerLevel, DefaultMobExperience, DefaultLevelSpan);
+
+    public static long TaskExperience(double units, double fightUnits, int taskLevel, int playerLevel,
+        Func<int, long> mobExperience, Func<int, long> levelSpan)
+    {
+        if (units <= 0) return 0;
+        taskLevel = Math.Clamp(taskLevel, 1, 50);
+        int capLevel = playerLevel > 0 ? Math.Clamp(playerLevel, 1, 50) : taskLevel;
+        int priceLevel = Math.Min(capLevel, taskLevel);
+        long experience = (long)(units * mobExperience(priceLevel) * ExperiencePerUnit);
+        long cap = (long)(levelSpan(capLevel) * MaxShareOfLevelAt(capLevel) * FightCapShare(fightUnits));
+        return cap > 0 ? Math.Min(experience, cap) : experience;
+    }
+
     /// <summary>The level auto experience is priced at for a player: their own, within minLevel..minLevel+window.</summary>
     public static int AutoPriceLevel(int minLevel, int playerLevel)
     {
@@ -295,13 +345,13 @@ internal static class QuestDirectorRewardCalculator
     public static double FightCapShare(double fightUnits) =>
         NoFightCapShare + (1 - NoFightCapShare) * Math.Clamp(fightUnits / FullCapFightUnits, 0, 1);
 
-    /// <summary>Units of work priced at a level: the larger of the mob and level-share rates, capped by level and fighting.</summary>
+    /// <summary>Units of work priced at a level: <see cref="ExperiencePerUnit"/> mob kills a unit, capped by level and fighting.</summary>
     public static long PriceExperience(double units, double fightUnits, int level, Func<int, long> mobExperience, Func<int, long> levelSpan)
     {
         if (units <= 0) return 0;
         level = Math.Clamp(level, 1, 50);
         long span = levelSpan(level);
-        double perUnit = Math.Max(mobExperience(level) * ExperiencePerUnit, span * MinLevelSharePerUnit);
+        double perUnit = mobExperience(level) * ExperiencePerUnit;
         long experience = (long)(units * perUnit);
         long cap = (long)(span * MaxShareOfLevelAt(level) * FightCapShare(fightUnits));
         return cap > 0 ? Math.Min(experience, cap) : experience;

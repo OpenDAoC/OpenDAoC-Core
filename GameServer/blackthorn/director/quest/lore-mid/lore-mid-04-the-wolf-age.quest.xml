@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-mid-04"
-       version="9"
+       version="12"
        name="The Gnawing at the Root IV: The Wolf-Age"
        category="Journal"
        storyline="Realm Chronicles"
@@ -13,7 +13,7 @@
        nextQuestId="lore-mid-05">
     <summary>A wolf cult in Myrkwood Forest is calling the wolf-age that comes before Ragnarok. Follow its signs from the Great Worg to Haglion, run down the messenger before he warns the den, and break Baron Falwur's mock-fetter.</summary>
     <story>The seer's reading ended in a howl. In Myrkwood the Galplen watch reports wolves howling at noon, wolf skulls hung in the shrieking willows and werewolves walking together like men going to a Thing. Ulfar Hrafnsson, the one-eyed escort's son, has ridden with the Galplen watch for ten years, and his father's raven has told him what the seeress fears. He knows the old poem as well as any skald: an axe-age, a sword-age, a wind-age and a wolf-age come before the world falls. Somebody in Myrkwood is trying to bring the wolf-age on, and the trail is fresh.</story>
-    <notes>Chapter 4. Kind of play: tracking and a kill sequence with a timed chase. Real mobs: Great Worg (17), Haglion (18), Baron Falwur (22) in Myrkwood Forest. The runner is an NPC Director foe spawned when the chase starts; if the player does not catch him within three minutes he howls and two wolf-coats join him (logic lives in lore-mid-04-runner.npc.xml). Barkeep Yseniver and Wariel are existing Galplen NPCs. Giver Ulfar Hrafnsson (lore-mid-ulfar) is Hrafn's son in the Galplen watch; Hrafn himself stays in Mularn.</notes>
+    <notes>Chapter 4. Kind of play: tracking and a kill sequence with a timed chase. Real mobs: Great Worg (17), Haglion (18), Baron Falwur (22) in Myrkwood Forest, plus dark hounds just south of Haglion. The runner is an NPC Director foe spawned when the chase starts; if the player does not catch him within three minutes he howls and two wolf-coats join him (logic lives in lore-mid-04-runner.npc.xml). Barkeep Yseniver and Wariel are existing Galplen NPCs. Giver Ulfar Hrafnsson (lore-mid-ulfar) is Hrafn's son in the Galplen watch; Hrafn himself stays in Mularn.</notes>
     <items>
         <item id="lore_mid_worg_collar"
               name="Great Worg's Collar"
@@ -149,9 +149,12 @@
         </step>
         <step id="haglion">
             <title>The Priest of the Pack</title>
-            <description>Haglion and his minions camp south of the Mora Forest in Myrkwood. Kill Haglion.</description>
-            <goal>Defeat Haglion at his camp south of the Mora Forest, Myrkwood Forest.</goal>
+            <description>Haglion and his minions camp south of the Mora Forest in Myrkwood, and the dark hounds of the camp are the pack he feeds. Kill 5 of his dark hounds and kill Haglion.</description>
+            <goal>Kill 5 dark hounds and defeat Haglion at his camp south of the Mora Forest, Myrkwood Forest.</goal>
             <objectives>
+                <kill target="dark hound"
+                      match="name"
+                      count="5" />
                 <kill target="Haglion"
                       match="name" />
             </objectives>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="lore-alb-06"
-       version="7"
+       version="10"
        name="The Pendragon Oath VI: The Glass Isle"
        category="Journal"
        storyline="Realm Chronicles"
@@ -13,7 +13,7 @@
        nextQuestId="lore-alb-07">
     <summary>Merlin's charter binds the mages of Avalon to Camelot, and Morwen of the Unmade Word learned her craft on the Glass Isle. Recover the Avalonian charter from the ruins of Avalon Marsh before she can finish unsaying it, and get it out alive.</summary>
     <story>Avalon was the Isle of Apples, the Glass Isle, where Morgana ruled her court of enchantresses and where Arthur was carried to heal after Camlann. Its people, the tall Avalonians, were mages before Camelot was built, and they bound themselves to the realm by a charter Merlin drew up himself: their craft in Albion's defence, Albion's protection for their isle. When the marsh rose, the isle's halls sank with it. The charter lies somewhere in those ruins, and so, Brother Gildas fears, does Morwen. He has written to Sister Lilly, who keeps the healing-house of Caer Witrin, to set you on the road.</story>
-    <notes>Chapter 6 of the Albion Realm Chronicle. Heist/recovery from the ruins, then an ambush by Morwen's agents (spawned lore-alb-unmade-cutthroat x3 around the player) on the way out. Existing NPCs: Sister Lilly (giver, GameHealer, Caer Witrin; Gildas's correspondent), Magus Dimos, Dugan Advien, Enchanter Braesia. Hostiles: Undead Knight Fiedel (named L30, Avalon Marsh Church Ruins), Marsh Lord (named L34, Marsh Lord Ruins). Avalon Marsh is otherwise a low-level zone, so both kills are named mobs at the chapter level.</notes>
+    <notes>Chapter 6 of the Albion Realm Chronicle. Heist/recovery from the ruins, then an ambush by Morwen's agents (spawned lore-alb-unmade-cutthroat x3 around the player) on the way out. Existing NPCs: Sister Lilly (giver, GameHealer, Caer Witrin; Gildas's correspondent), Magus Dimos, Dugan Advien, Enchanter Braesia. Hostiles: Undead Knight Fiedel (named L30, Avalon Marsh Church Ruins), Marsh Lord (named L34, Marsh Lord Ruins). Avalon Marsh is otherwise a low-level zone, so both kills are named mobs at the chapter level; the-rooted-edge hunts giant rooter (L30-34) and elder beech (L24-28) on the Cornwall side of the western marsh edge.</notes>
     <items>
         <item id="lore_alb_avalon_charter"
               name="Avalonian Charter"
@@ -131,6 +131,18 @@
             </objectives>
             <on-complete>
                 <message>Fiedel falls still clutching a seal of green glass stamped with Merlin's sign. Beside his bones, fresh in the mud, are the prints of small boots: someone came for the seal before you and could not take it from him.</message>
+            </on-complete>
+        </step>
+        <step id="the-rooted-edge">
+            <title>The Rooted Edge</title>
+            <description>The Marsh Lord's seat cannot be reached across the open marsh. The way in runs through the Cornwall woods west of Avalon Marsh, south of Cornwall Station, where the sunken hall's outer stones rise among the trees. Giant rooters are tearing at those stones, and the elder beeches that grew through them have woken. Clear the way.</description>
+            <goal>Defeat 10 giant rooters and 5 elder beeches in the woods south of Cornwall Station.</goal>
+            <objectives>
+                <kill target="giant rooter" match="name" count="10" />
+                <kill target="elder beech" match="name" count="5" />
+            </objectives>
+            <on-complete>
+                <message>Among the churned roots lie dressed stones of green-veined marble, the outer wall of the elders' hall. They lead east, under the water, toward the Marsh Lord Ruins.</message>
             </on-complete>
         </step>
         <step id="the-warden-of-the-vault">
