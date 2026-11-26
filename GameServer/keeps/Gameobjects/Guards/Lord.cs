@@ -45,6 +45,11 @@ namespace DOL.GS.Keeps
             return base.GetArmorAbsorb(slot) + 0.05;
         }
 
+        protected override void SetAggression()
+        {
+            SetAggression(99, 300);
+        }
+
         public override int RespawnInterval { get => 1; set => base.RespawnInterval = value; }
         public override int RealmPointsValue
         {
