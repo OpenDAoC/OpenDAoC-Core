@@ -45,6 +45,9 @@ std::atomic<float> g_thunder_mix{1.0f};
 std::atomic<int> g_blocks{};
 std::atomic<float> g_rms{};
 std::atomic<float> g_peak{};
+// The mixer's own rain and wind levels (before the volume and the focus gate).
+std::atomic<float> g_rain_now{};
+std::atomic<float> g_wind_now{};
 
 struct ThunderVoice
 {
@@ -261,6 +264,8 @@ struct Mixer
         }
         g_rms.store(static_cast<float>(std::sqrt(sum / std::max(1, count))));
         g_peak.store(peak);
+        g_rain_now.store(rain_level);
+        g_wind_now.store(wind_level);
         voices.erase(std::remove_if(voices.begin(), voices.end(),
                          [](const ThunderVoice& v) { return v.sample >= v.length; }),
             voices.end());
@@ -377,5 +382,11 @@ void Stats(int* blocks, float* rms, float* peak)
     *blocks = g_blocks.load();
     *rms = g_rms.load();
     *peak = g_peak.load();
+}
+
+void Levels(float* rain, float* wind)
+{
+    *rain = g_rain_now.load();
+    *wind = g_wind_now.load();
 }
 }  // namespace btmod::weather::audio

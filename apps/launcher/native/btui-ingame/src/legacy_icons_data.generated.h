@@ -4642,6 +4642,7 @@ inline constexpr LegacyIcon kLegacyCustomSpellIcons[] = {
     {4301, 2233, "Lesser Powerward"},
     {4302, 2233, "Powerward"},
     {4303, 2233, "Lesser Powerbarrier"},
+    {4304, 2233, "Powerbarrier"},
     {4305, 2234, "Lesser Powerfield"},
     {4306, 2234, "Powerfield"},
     {4307, 2235, "Powershield"},

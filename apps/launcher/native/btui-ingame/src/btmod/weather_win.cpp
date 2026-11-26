@@ -233,6 +233,9 @@ float g_wind_angle{};
 float g_wind_target_angle{};
 double g_next_wind_change{};
 
+// In a dungeon (game thread; read by the tree pass): no weather at all.
+std::atomic<bool> g_in_dungeon{};
+
 // Lightning (game thread).
 double g_next_strike{-1.0};
 // From the server, in the Weather packet's last short (raw network order):
@@ -524,12 +527,23 @@ void ApplyServerSnow(bool enabled)
     }
 }
 
+// A dungeon: the client built a dungeon world (SkyMode 3, set by the dungeon
+// world loader 0x469c0c) or a tiled one (4, 0x46ad55: Catacombs-style). The
+// mode comes from the zone's own world type, so every dungeon has it, whatever
+// the server thinks of its region; the game itself draws no weather in either.
+// No weather of any kind there: no rain, snow, storm haze, mist, fog banks,
+// wet or snowy ground and trees, lightning or weather sound; not the preview.
+bool InDungeonWorld()
+{
+    const std::uint32_t mode = ReadOr<std::uint32_t>(game::Address(sym::SkyMode.va), 0);
+    return mode == 3 || mode == 4;
+}
+
 SkyReading ReadSky()
 {
     SkyReading best;
     if (ReadOr<std::uint32_t>(game::Address(sym::SkyRoot.va), 0) == 0) return best;
-    const std::uint32_t mode = ReadOr<std::uint32_t>(game::Address(sym::SkyMode.va), 0);
-    if (mode == 3 || mode == 4) return best;
+    if (InDungeonWorld()) return best;
     for (const DataSymbol* slot : {&sym::SkyPrimary, &sym::SkySecondary})
     {
         const std::uintptr_t sky = ReadOr<std::uint32_t>(game::Address(slot->va), 0);
@@ -779,6 +793,12 @@ struct DeviceState
     IDirect3DTexture9* mask{};
     IDirect3DPixelShader9* ray_shader{};  // the blur
     IDirect3DPixelShader9* shaft_mask_shader{};
+    // How much of the sun is open sky, eased frame to frame (UpdateSunOpen).
+    IDirect3DTexture9* sun_open{};
+    IDirect3DSurface9* sun_open_surface{};
+    IDirect3DPixelShader9* sun_open_shader{};
+    bool sun_open_failed{};
+    bool sun_open_float{};  // 16-bit float (else 8-bit, which needs bigger steps)
     IDirect3DPixelShader9* wet_shader[2]{};
     IDirect3DPixelShader9* snow_shader[2]{};
     IDirect3DPixelShader9* snow_haze_shader[2]{};
@@ -850,6 +870,11 @@ void FreeDeviceObjects()
     if (d.mask != nullptr) d.mask->Release();
     d.scene = d.rays = d.mask = nullptr;
     d.shaft_sample_time = 0;
+    if (d.sun_open_surface != nullptr) d.sun_open_surface->Release();
+    if (d.sun_open != nullptr) d.sun_open->Release();
+    d.sun_open_surface = nullptr;
+    d.sun_open = nullptr;
+    d.sun_open_failed = false;
     if (d.figure_mask != nullptr) d.figure_mask->Release();
     d.figure_mask = nullptr;
     d3d_queue::SetEffectLayers(nullptr, nullptr);
@@ -1652,6 +1677,131 @@ void SetPointSampler(IDirect3DDevice9* device, DWORD stage)
     device->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
 }
 
+// ---- how much of the sun is open sky ------------------------------------------
+//
+// The fog's and haze's sun glow and the shafts' light used to be drawn toward
+// the sun whatever stood in front of it: a sun behind a hill, a wood, or under
+// the horizon at dawn lit the fog over the ground as if the hill weren't
+// there. A 1x1 target now holds how much of the sun's disc and a ring round it
+// the depth buffer shows as open sky (sun_vis.hlsl), eased frame to frame, and
+// those passes scale their glow by it. Under the horizon there is no glow at
+// all; 1 (open) until the first measure.
+constexpr float kSunOpenRadius = 0.0437f; // tan(2.5 degrees): the outer ring
+float g_sun_open_u{-9.0f}, g_sun_open_v{-9.0f};
+
+void UpdateSunOpen(IDirect3DDevice9* device, const Frame& f, const View& view, bool depth_ready, float far_plane)
+{
+    DeviceState& state = g_device_state;
+    if (state.sun_open_failed) return;
+    if (state.sun_open_shader == nullptr)
+    {
+        state.sun_open_shader = MakeWeatherPixelShader(device, weather_shaders::sun_vis);
+        if (state.sun_open_shader == nullptr)
+        {
+            state.sun_open_failed = true;
+            LogLine(L"sun visibility shader failed: the sun glow ignores hills");
+            return;
+        }
+    }
+    if (state.sun_open == nullptr)
+    {
+        // Eased a little each frame: an 8-bit target can't hold steps under
+        // 1/255, which at a high frame rate stalls the slow ease (a sun just
+        // off the screen stayed hidden). 16-bit float where it can be blended.
+        IDirect3D9* direct3d{};
+        D3DDEVICE_CREATION_PARAMETERS creation{};
+        D3DDISPLAYMODE mode{};
+        state.sun_open_float = SUCCEEDED(device->GetDirect3D(&direct3d)) && direct3d != nullptr &&
+            SUCCEEDED(device->GetCreationParameters(&creation)) && SUCCEEDED(device->GetDisplayMode(0, &mode)) &&
+            SUCCEEDED(direct3d->CheckDeviceFormat(creation.AdapterOrdinal, creation.DeviceType, mode.Format,
+                D3DUSAGE_RENDERTARGET | D3DUSAGE_QUERY_POSTPIXELSHADER_BLENDING, D3DRTYPE_TEXTURE, D3DFMT_A16B16G16R16F));
+        if (direct3d != nullptr) direct3d->Release();
+        const D3DFORMAT format = state.sun_open_float ? D3DFMT_A16B16G16R16F : D3DFMT_A8R8G8B8;
+        if (FAILED(device->CreateTexture(1, 1, 1, D3DUSAGE_RENDERTARGET, format, D3DPOOL_DEFAULT, &state.sun_open, nullptr)) ||
+            FAILED(state.sun_open->GetSurfaceLevel(0, &state.sun_open_surface)))
+        {
+            if (state.sun_open != nullptr) state.sun_open->Release();
+            state.sun_open = nullptr;
+            state.sun_open_failed = true;
+            LogLine(L"no sun visibility target: the sun glow ignores hills");
+            return;
+        }
+        device->ColorFill(state.sun_open_surface, nullptr, 0xFFFFFFFF);
+        LogLine(state.sun_open_float ? L"sun visibility: 16-bit float target" : L"sun visibility: 8-bit target");
+    }
+    if (!depth_ready || !f.have_sun) return;
+    const Vec3 sun{f.sun[0], f.sun[1], f.sun[2]};
+    // Under the horizon the sun lights none of the air we look through: gone by
+    // about 3 degrees below it, whole about 2 degrees above.
+    const float above = Dot(sun, view.world_up);
+    const float t = std::clamp((above + 0.06f) / 0.1f, 0.0f, 1.0f);
+    const float horizon = t * t * (3.0f - 2.0f * t);
+    // Where the sun is on screen (as DrawSunShafts); behind the camera every
+    // tap is off the screen and the value only drifts toward open.
+    const Vec3 far_point = view.eye + sun * 20000.0f;
+    const D3DMATRIX& v = f.view;
+    const D3DMATRIX& p = f.projection;
+    const float vx = far_point.x * v._11 + far_point.y * v._21 + far_point.z * v._31 + v._41;
+    const float vy = far_point.x * v._12 + far_point.y * v._22 + far_point.z * v._32 + v._42;
+    const float vz = far_point.x * v._13 + far_point.y * v._23 + far_point.z * v._33 + v._43;
+    float u = -9.0f, w = -9.0f;
+    if (vz > 1.0f)
+    {
+        u = (vx * p._11 + vz * p._31) / vz * 0.5f + 0.5f;
+        w = -(vy * p._22 + vz * p._32) / vz * 0.5f + 0.5f;
+    }
+    g_sun_open_u = u;
+    g_sun_open_v = w;
+    const float dt = std::clamp(f.dt, 0.0f, 0.25f);
+    // 8-bit: at least ~3 levels a step, or the ease stops short of its target.
+    const float min_step = state.sun_open_float ? 0.0f : 0.012f;
+    const float constants[3][4] = {
+        {u, w, kSunOpenRadius * 0.5f * p._11, kSunOpenRadius * 0.5f * p._22},
+        // Nearer than 450 (your character, a trunk beside you) is open: the air
+        // that glows lies beyond it. Past 90% of the draw distance the world has
+        // faded into the sky, so the sun shows through it. As buffer depths
+        // (z = _33 + _43 / distance); the sky is cleared to 1.
+        {p._33 + p._43 / 450.0f, std::min(0.999999f, p._33 + p._43 / (far_plane * 0.9f)), 0.0f, 0.0f},
+        {std::max(min_step, 1.0f - std::exp(-dt * 5.0f)), std::max(min_step, 1.0f - std::exp(-dt * 0.8f)), horizon, 0.0f},
+    };
+    IDirect3DSurface9* back{};
+    if (FAILED(device->GetRenderTarget(0, &back)) || back == nullptr) return;
+    IDirect3DSurface9* depth_stencil{};
+    device->GetDepthStencilSurface(&depth_stencil);
+    D3DVIEWPORT9 viewport{};
+    device->GetViewport(&viewport);
+    // The target is read by the shaft mask (s2), the fog (s4) and the haze (s7).
+    for (DWORD stage : {2UL, 4UL, 7UL}) device->SetTexture(stage, nullptr);
+    device->SetDepthStencilSurface(nullptr);
+    device->SetRenderTarget(0, state.sun_open_surface);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetTexture(0, state.depth_texture);
+    SetPointSampler(device, 0);
+    device->SetPixelShader(state.sun_open_shader);
+    device->SetPixelShaderConstantF(0, &constants[0][0], 3);
+    DrawScreenQuad(device, 1.0f, 1.0f, 0xFFFFFFFFU);
+    device->SetPixelShader(nullptr);
+    device->SetTexture(0, nullptr);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    device->SetRenderTarget(0, back);
+    back->Release();
+    device->SetViewport(&viewport);
+    device->SetDepthStencilSurface(depth_stencil);
+    if (depth_stencil != nullptr) depth_stencil->Release();
+}
+
+// Binds the sun's openness to a sampler stage (1x1, point).
+void UseSunOpen(IDirect3DDevice9* device, DWORD stage)
+{
+    device->SetTexture(stage, g_device_state.sun_open);
+    SetPointSampler(device, stage);
+}
+
 void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D3DSURFACE_DESC& target)
 {
     // The far plane from the projection (D3D: _33 = f/(f-n), _43 = -n*_33).
@@ -1714,10 +1864,12 @@ void DrawFog(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     device->SetSamplerState(3, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
     device->SetSamplerState(3, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
     device->SetSamplerState(3, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    UseSunOpen(device, 4);
     device->SetPixelShader(state.fog_shader[q]);
     device->SetPixelShaderConstantF(0, &c[0][0], 15);
     DrawScreenQuad(device, static_cast<float>(target.Width), static_cast<float>(target.Height), 0xFFFFFFFFU);
     device->SetPixelShader(nullptr);
+    device->SetTexture(4, nullptr);
     device->SetTexture(0, nullptr);
     device->SetTexture(1, nullptr);
     device->SetTexture(2, nullptr);
@@ -2287,6 +2439,7 @@ bool DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
         }
         device->SetTexture(6, shaft_gain > 0 ? state.mask : nullptr);
         SetLinearClamp(device, 6);
+        UseSunOpen(device, 7);
     }
     device->SetPixelShader(shader);
     device->SetPixelShaderConstantF(0, &c[0][0], 14);
@@ -2297,7 +2450,11 @@ bool DrawWet(IDirect3DDevice9* device, const Frame& f, const View& view, const D
     device->SetTexture(1, nullptr);
     device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     device->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
-    if (layer) device->SetTexture(6, nullptr);
+    if (layer)
+    {
+        device->SetTexture(6, nullptr);
+        device->SetTexture(7, nullptr);
+    }
     return layer;
 }
 
@@ -2455,6 +2612,7 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
     SetLinearClamp(device, 0);
     device->SetTexture(1, state.depth_texture);
     SetPointSampler(device, 1);
+    UseSunOpen(device, 2);
     device->SetPixelShader(state.shaft_mask_shader);
     const float fogginess = std::clamp((f.fog_density - 0.18f) * 1.4f, 0.0f, 0.85f);
     const float mask_constants[6][4] = {
@@ -2468,6 +2626,7 @@ float DrawSunShafts(IDirect3DDevice9* device, const Frame& f, const View& view, 
     device->SetPixelShaderConstantF(1, &mask_constants[0][0], 6);
     DrawWeatherScreen(device, state.rays_width, state.rays_height, ScreenPass::Shafts);
     device->SetTexture(1, nullptr);
+    device->SetTexture(2, nullptr);
 
     // 2. Long blur toward the sun.
     device->SetPixelShader(state.ray_shader);
@@ -3163,6 +3322,9 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
             state.fog_shader_failed[q] = false;
         }
         state.ray_shader = state.shaft_mask_shader = nullptr;
+        if (state.sun_open_shader != nullptr) state.sun_open_shader->Release();
+        state.sun_open_shader = nullptr;
+        state.sun_open_failed = false;
         state.ray_shader_failed = false;
         for (IDirect3DPixelShader9*& shader : state.plate_shader)
         {
@@ -3238,6 +3400,7 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         if (near_plane > 0.0f && candidate > near_plane && candidate < 1e6f) far_plane = candidate;
     }
     UpdateRoof(device, f);
+    UpdateSunOpen(device, f, view, depth_ready, far_plane);
     GpuBegin(device);
     const bool layered = depth_ready && DrawSnowLayers(device, f, view, target, viewport, far_plane);
     if (g_gpu.current >= 0) g_gpu.sets[g_gpu.current].layered = layered;
@@ -3586,10 +3749,29 @@ void __cdecl BeforeUiScene()
         }
     }
 
+    // Into a dungeon: the weather is gone at once (the load screen hid the
+    // way in), not eased out over seconds (the storm) or minutes (wet ground,
+    // settled snow). Back outside it comes in again as it does anywhere.
+    const bool dungeon = InDungeonWorld();
+    if (dungeon != g_in_dungeon.load())
+    {
+        g_in_dungeon.store(dungeon);
+        LogLine(dungeon ? L"in a dungeon: no weather (sky, preview, mist, wet, snow, lightning, sound)"
+                        : L"out of the dungeon: weather follows the sky again");
+    }
+    if (dungeon)
+    {
+        g_rain = g_snow = g_storm = 0.0f;
+        g_wet = g_snow_cover = 0.0f;
+        g_thunder_time = -1.0;
+        g_strike_time = -1000.0;
+        g_next_strike = -1.0;
+    }
+
     float rain_target = 0.0f, snow_target = 0.0f, storm_target = 0.0f;
     ApplyServerSnow(s.enabled);
     bool frontier_clear = false;
-    if (s.enabled)
+    if (s.enabled && !dungeon)
     {
         const SkyReading sky = ReadSky();
         frontier_clear = g_server_snow.load() && !sky.on && s.preview == Preview::kOff;
@@ -3629,7 +3811,8 @@ void __cdecl BeforeUiScene()
     // (the client's own fog amount) and by the storm.
     static float fog_eased = 0.0f;
     float fog_target = 0.0f;
-    if (s.enabled)
+    if (dungeon) fog_eased = 0.0f;
+    if (s.enabled && !dungeon)
     {
         const SkyReading sky = ReadSky();
         // The game's fog amount rises with any storm (it equals the storm's strength
@@ -3712,8 +3895,11 @@ void __cdecl BeforeUiScene()
         g_proj_max[0] = g_proj_max[1] = -1e9f;
         LogLine(counts);
         wchar_t line[320];
-        swprintf_s(line, L"debug: rain %.2f snow %.2f storm %.2f fog %.2f | sun %s %.2f %.2f %.2f | sound blocks %d rms %.4f peak %.3f",
-            g_rain, g_snow, g_storm, fog_eased, have_sun ? L"travels" : L"none", sun[0], sun[1], sun[2], blocks, rms, peak);
+        float sound_rain = 0.0f, sound_wind = 0.0f;
+        audio::Levels(&sound_rain, &sound_wind);
+        swprintf_s(line, L"debug: rain %.2f snow %.2f storm %.2f fog %.2f%s | sun %s %.2f %.2f %.2f | sound blocks %d rms %.4f peak %.3f, mixer rain %.2f wind %.2f",
+            g_rain, g_snow, g_storm, fog_eased, dungeon ? L" (dungeon)" : L"", have_sun ? L"travels" : L"none", sun[0], sun[1], sun[2], blocks, rms, peak,
+            sound_rain, sound_wind);
         LogLine(line);
     }
     const bool active = rain > 0.003f || snow > 0.003f || fog_eased > 0.005f || g_clock - g_strike_time < 1.0;
@@ -3835,7 +4021,7 @@ void __cdecl BeforeUiScene()
     // compass direction. The preview keeps its own strikes, for testing.
     const float thunder_storm = std::min(g_rain, g_storm);
     const int seed = g_server_lightning.load();
-    if (s.lightning && thunder_storm > 0.25f && seed != 0 && s.preview == Preview::kOff)
+    if (s.lightning && !dungeon && thunder_storm > 0.25f && seed != 0 && s.preview == Preview::kOff)
     {
         const float seconds = ReadOr<float>(game::Address(sym::GameClock.va), -1.0f);
         if (std::isfinite(seconds) && seconds >= 0.0f)
@@ -3860,7 +4046,7 @@ void __cdecl BeforeUiScene()
             }
         }
     }
-    else if (s.lightning && s.preview == Preview::kStorm && thunder_storm > 0.4f)
+    else if (s.lightning && !dungeon && s.preview == Preview::kStorm && thunder_storm > 0.4f)
     {
         if (g_next_strike < 0.0) g_next_strike = g_clock + 3.0 + 6.0 * Random();
         if (g_clock >= g_next_strike)
@@ -4112,6 +4298,7 @@ void Status()
         s.enabled ? "on" : "off", s.rain, s.snow, s.haze, s.fog, s.mist, s.shafts, s.lightning ? "on" : "off",
         GameSoundLevel(), PreviewName(s.preview), s.low ? "low" : "high", g_rain, g_snow, g_storm);
     chat::Print(line);
+    if (g_in_dungeon.load()) chat::Print("You are in a dungeon: no weather here (the preview too shows only outside).");
 }
 
 void Command(const std::string& arguments)
@@ -4266,6 +4453,11 @@ void WindNow(float* storm, float* angle, float* rain, float* snow)
 float RainNow()
 {
     return g_settings.enabled ? g_rain * g_settings.rain : 0.0f;
+}
+
+bool InDungeon()
+{
+    return g_in_dungeon.load();
 }
 
 bool LightNow(float fog[3], float sun[3], float toward_sun[3])

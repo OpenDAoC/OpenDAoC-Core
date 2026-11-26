@@ -41,6 +41,8 @@ void WindNow(float* storm, float* angle, float* rain, float* snow);
 // colour the game keeps matched to the sky, the sun's colour (both 0..1) and
 // the direction toward the sun (world space; false when there is no sun).
 float RainNow();
+// In a dungeon (any thread): no weather of any kind there, trees included.
+bool InDungeon();
 bool LightNow(float fog[3], float sun[3], float toward_sun[3]);
 // Focus gate for the independent weather stream: follows the game's process
 // activation even when rendering pauses, and is safe to read from the mixer.
@@ -72,4 +74,6 @@ void SetVolume(float volume);
 void SetMix(float rain, float roof, float wind, float thunder);
 // Blocks handed to the device so far, and the RMS and peak of the last one.
 void Stats(int* blocks, float* rms, float* peak);
+// The mixer's rain and wind levels now (0..1, before the volume and the focus gate).
+void Levels(float* rain, float* wind);
 }  // namespace btmod::weather::audio

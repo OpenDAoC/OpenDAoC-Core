@@ -253,6 +253,25 @@ ring, two offset layers, only on surfaces facing up and within ~1100 units.
 
 `/weatherfx record [name]` saves the next 8 s of the weather sound to `<name>.wav` beside the game.
 
+## No weather in dungeons
+
+A dungeon has no weather of any kind: no rain, snow, storm haze, mist, fog banks, sun shafts,
+wet or snowy ground and trees, lightning or weather sound, and `/weatherfx preview` shows only
+outside. The test is the client's own world type: SkyMode [0x1495824] is 3 when the dungeon world
+loader (0x469c0c, world type [0xabbe10] = 2) built the zone, 4 for the tiled one (0x46ad55); the
+game draws no weather in either. Every dungeon has it whatever the server thinks of its region
+(checked 2026-11-26: Tomb of Mithra, Keltoi Fogou, Coruscating Mine, Darkness Falls, Nisse's Lair,
+Spindelhalla, Tur Suil, Catacombs of Cardova, Hall of the Corrupt: all 3). On the way in everything
+is zeroed at once (the load screen hid the way in); outside it comes back as anywhere (~10 s for
+the storm, settled snow over 45 s). Logs: "in a dungeon: no weather ..." / "out of the dungeon".
+`debug on` lines show "(dungeon)" and the mixer's rain and wind levels (before the volume and the
+focus gate, so a background test client still shows the sound stopping).
+
+Before 2026-11-26 the always-on mist (0.12), sun shafts, the preview and slowly melting snow and
+wet ground carried on in dungeons, and the server sent nothing on entering one (dungeon regions are
+never registered with WeatherManager), so the client kept the last region's fog bank, lightning
+seed and snow bit. Now entering a region without weather sends clear weather.
+
 ## Server-driven: everyone gets the same weather
 
 The server decides it all; clients only draw it. The Weather packet's spare last short (stock
@@ -370,6 +389,19 @@ another 30% the same day (0.196, cap 0.245), about half the first version: the l
 with the gain (clear sky, sun ~20 degrees up: +12.8 -> +8.7, still 0% clipped). Over dark ground the rays
 are now ~45% dimmer than the first version; over bright sky they lose more, through the fade above. The mist and fog glows were measured too and
 are not the cause: with shafts off the box never clipped.
+The sun behind hills (2026-11-26, a player at dawn in Connacht: "the sun kinda comes through the hills"):
+the fog's and haze's sun glow (`fog.hlsl`, `ground.hlsl` Haze) was drawn toward the sun's direction over
+every pixel, whatever stood in front of it, and the game reports a sun direction at night too. At
+`/time 24 190` the sun is ~19 degrees under the horizon, yet the morning fog lit up in a bright patch on
+the far bank right where the sun hides, as if the hills were not there; the shaft mask let fogged ground
+stand in for sky the same way. Now `UpdateSunOpen` measures, before the fog, how much of the sun's disc
+and a ring round it (17 depth taps out to 2.5 degrees, `sun_vis.hlsl`) is open sky, ignoring blockers
+nearer than 450 units (your own character) and ground past 90% of the draw distance, into a 1x1 target
+blended over last frame's (a quarter-second ease on screen; taps off the screen drift slowly to open). Red
+scales the glow's tight core and the shaft mask's disc glow and fogged-ground "sky"; green the wide lobe
+(35% of it stays beside a hill). Both go to 0 from 2 degrees above to 3 degrees under the horizon. At the
+report spot the patch over the bank went from +51 to about -10 luminance against the bank beside it (the
+same as with `/weatherfx off`); with the sun up and open the glow is unchanged.
 
 Lightning bolts are drawn pulled in toward the eye (scaled to cover the same part of the screen),
 because a storm cuts the draw distance to ~1700 units and strikes are up to 10000 away; widths are

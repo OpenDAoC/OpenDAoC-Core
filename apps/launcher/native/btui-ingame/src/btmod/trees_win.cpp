@@ -846,6 +846,7 @@ struct Renderer
         wet_ += (wet_target - wet_) * std::min(1.0f, (wet_target > wet_ ? 0.01f : 0.0008f) * steps);
         const float snow_target = std::clamp(snow * 1.2f, 0.0f, 1.0f);
         snow_ += (snow_target - snow_) * std::min(1.0f, (snow_target > snow_ ? 0.0017f : 0.0004f) * steps);
+        if (weather::InDungeon()) wet_ = snow_ = 0.0f;  // no weather in dungeons
     }
     float Wetness()
     {
