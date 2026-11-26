@@ -1081,5 +1081,35 @@
     "name": "Grove's Defense",
     "icon": 11003,
     "si164Picture": 985
+  },
+  {
+    "spellId": 4441,
+    "name": "Shroud of Madness",
+    "icon": 4441,
+    "si164Picture": 1110
+  },
+  {
+    "spellId": 4442,
+    "name": "Fog of Delirium",
+    "icon": 4442,
+    "si164Picture": 1111
+  },
+  {
+    "spellId": 4443,
+    "name": "Hallucinatory Winds",
+    "icon": 4443,
+    "si164Picture": 1112
+  },
+  {
+    "spellId": 4444,
+    "name": "Torrent of Dementia",
+    "icon": 4444,
+    "si164Picture": 1113
+  },
+  {
+    "spellId": 4445,
+    "name": "Storm of Insanity",
+    "icon": 4445,
+    "si164Picture": 1114
   }
 ]

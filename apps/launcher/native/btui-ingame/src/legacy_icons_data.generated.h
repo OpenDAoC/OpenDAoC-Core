@@ -48,7 +48,7 @@ inline constexpr LegacySheet kLegacySheets[] = {
     {"SI16", 10, 0xF45270411F4B30C6ULL},
     {"SI17", 4, 0x808FB55C27D60181ULL},
     {"BT1", 10, 0xEE9E0005F790506CULL},
-    {"BT2", 3, 0x33EC14F989F48398ULL},
+    {"BT2", 4, 0x14E5C7E0CDACBE9FULL},
 };
 
 // Every icon with a picture, by icon id. SI's empty placeholder cells and
@@ -254,7 +254,8 @@ inline constexpr LegacyCell kLegacyCells[] = {
     {2300, 1800}, {2301, 1801}, {2302, 1802}, {2303, 1803}, {2304, 1804}, {2305, 1805}, {2306, 1806}, {2307, 1807},
     {2308, 1808}, {2309, 1809}, {2310, 1810}, {2311, 1811}, {2312, 1812}, {2313, 1813}, {2314, 1814}, {2315, 1815},
     {2316, 1816}, {2317, 1817}, {2318, 1818}, {2319, 1819}, {2320, 1820}, {2321, 1821}, {2322, 1822}, {2323, 1823},
-    {2324, 1824}, {2325, 1825}, {2326, 1826}, {2327, 1827},
+    {2324, 1824}, {2325, 1825}, {2326, 1826}, {2327, 1827}, {2328, 1828}, {2329, 1829}, {2330, 1830}, {2331, 1831},
+    {2332, 1832},
 };
 
 inline constexpr LegacyIcon kLegacySpellIcons[] = {
@@ -4668,6 +4669,11 @@ inline constexpr LegacyIcon kLegacyCustomSpellIcons[] = {
     {4412, 2258, "Restorative Trance"},
     {4413, 2259, "Healing Trance"},
     {4414, 2260, "Sanative Trance"},
+    {4441, 2328, "Shroud of Madness"},
+    {4442, 2329, "Fog of Delirium"},
+    {4443, 2330, "Hallucinatory Winds"},
+    {4444, 2331, "Torrent of Dementia"},
+    {4445, 2332, "Storm of Insanity"},
     {4780, 2216, "Beguiling Will"},
     {4781, 2217, "Insidious Will"},
     {4785, 2218, "Enchanted Armor"},
