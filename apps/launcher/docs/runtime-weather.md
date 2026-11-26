@@ -370,6 +370,19 @@ another 30% the same day (0.196, cap 0.245), about half the first version: the l
 with the gain (clear sky, sun ~20 degrees up: +12.8 -> +8.7, still 0% clipped). Over dark ground the rays
 are now ~45% dimmer than the first version; over bright sky they lose more, through the fade above. The mist and fog glows were measured too and
 are not the cause: with shafts off the box never clipped.
+The sun behind hills (2026-11-26, a player at dawn in Connacht: "the sun kinda comes through the hills"):
+the fog's and haze's sun glow (`fog.hlsl`, `ground.hlsl` Haze) was drawn toward the sun's direction over
+every pixel, whatever stood in front of it, and the game reports a sun direction at night too. At
+`/time 24 190` the sun is ~19 degrees under the horizon, yet the morning fog lit up in a bright patch on
+the far bank right where the sun hides, as if the hills were not there; the shaft mask let fogged ground
+stand in for sky the same way. Now `UpdateSunOpen` measures, before the fog, how much of the sun's disc
+and a ring round it (17 depth taps out to 2.5 degrees, `sun_vis.hlsl`) is open sky, ignoring blockers
+nearer than 450 units (your own character) and ground past 90% of the draw distance, into a 1x1 target
+blended over last frame's (a quarter-second ease on screen; taps off the screen drift slowly to open). Red
+scales the glow's tight core and the shaft mask's disc glow and fogged-ground "sky"; green the wide lobe
+(35% of it stays beside a hill). Both go to 0 from 2 degrees above to 3 degrees under the horizon. At the
+report spot the patch over the bank went from +51 to about -10 luminance against the bank beside it (the
+same as with `/weatherfx off`); with the sun up and open the glow is unchanged.
 
 Lightning bolts are drawn pulled in toward the eye (scaled to cover the same part of the screen),
 because a storm cuts the draw distance to ~1700 units and strikes are up to 10000 away; widths are

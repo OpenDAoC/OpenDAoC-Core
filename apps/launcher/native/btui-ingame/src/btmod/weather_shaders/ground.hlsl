@@ -43,6 +43,7 @@ float3 Offset(float2 uv, float z)
 }
 #if SNOW_HAZE
 sampler shaft_map : register(s6);
+sampler sun_map : register(s7); // 1x1: how much of the sun is open sky (sun_vis.hlsl)
 float4 shaft_right : register(c18);
 float4 shaft_up : register(c19);
 float4 shaft_forward : register(c20);
@@ -100,7 +101,9 @@ float4 Haze(float2 uv, float z, out float3 ray, out float dist)
     float t2 = toward * toward;
     float t4 = t2 * t2;
     float t8 = t4 * t4;
-    float glow = (t8 * t8 * t8) * 0.7 + t4 * 0.3;
+    // The sun behind a hill or trees shades the air in front (as fog.hlsl).
+    float2 lit = tex2Dlod(sun_map, float4(0.5, 0.5, 0, 0)).rg;
+    float glow = (t8 * t8 * t8) * 0.7 * lit.r + t4 * 0.3 * lit.g;
     float3 colour = min(haze_colour.rgb + haze_sun.rgb * glow, 0.94) * (1 - t);
     [branch] if (haze_banks.w > 0)
     {

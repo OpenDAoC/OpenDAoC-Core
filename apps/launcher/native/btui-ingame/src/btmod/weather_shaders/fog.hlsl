@@ -17,6 +17,7 @@ float4 drift : register(c12);
 float4 plates : register(c13);    // 1 when the figure map holds this frame's plates
 float4 roof : register(c14);      // roof map: corner x, y, 1 / size, on
 sampler roof_map : register(s3);  // heights (-z) of the first thing above each cell
+sampler sun_map : register(s4);   // 1x1: how much of the sun is open sky (sun_vis.hlsl)
 float4 main(float2 uv : TEXCOORD0) : COLOR
 {
     float z = tex2D(depth_map, uv).r;
@@ -69,8 +70,11 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     t = lerp(t, 1, (1 - tex2D(figure_map, uv).g) * plates.x);
     // Brighter toward the sun: a tight core and a wide soft lobe, kept below
     // white so thick fog still shows shape (and the shafts) near the sun.
+    // With the sun behind a hill or trees the air in front lies in their
+    // shadow: the core goes and the wide lobe dims with what hides the sun.
     float toward = saturate(dot(ray, sun.xyz));
-    float glow = (pow(toward, 24) * 0.7 + pow(toward, 4) * 0.3) * sun.w;
+    float2 open = tex2D(sun_map, float2(0.5, 0.5)).rg;
+    float glow = (pow(toward, 24) * 0.7 * open.r + pow(toward, 4) * 0.3 * open.g) * sun.w;
     float3 c = min(colour.rgb + sun_colour.rgb * glow, 0.94);
     return float4(c * (1 - t), 1 - t);
 }
