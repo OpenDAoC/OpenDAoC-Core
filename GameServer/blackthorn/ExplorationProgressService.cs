@@ -158,7 +158,7 @@ namespace DOL.GS
         /// <summary>The species this character has dug up, for item database unlocks.</summary>
         public static HashSet<string> GetDiscoveredSpecies(GamePlayer player) =>
             DOL.GS.Services.Bestiary.CanDiscover(player)
-                ? new HashSet<string>(DOL.GS.Services.Bestiary.GetDiscoveries(player.DBCharacter), StringComparer.OrdinalIgnoreCase)
+                ? new HashSet<string>(DOL.GS.Services.Bestiary.GetDiscoveries(player), StringComparer.OrdinalIgnoreCase)
                 : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public static string GetNamedKillKey(ushort zoneId, string name) => string.IsNullOrWhiteSpace(name) ? null : $"namedkill_{zoneId}_{name.Trim().ToLowerInvariant()}";

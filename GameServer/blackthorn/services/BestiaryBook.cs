@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DOL.GS.Services
 {
     /// <summary>
-    /// What the BTUI Bestiary window shows for one character: every species it dug up (in every zone they
+    /// What the BTUI Bestiary window shows for one character: every species its account dug up (in every zone they
     /// live in), every species of a zone whose Tome it holds, and per zone how many species there are and
     /// how many it found. Species of a zone that are neither dug up nor revealed by a tome are only counted,
     /// never named.

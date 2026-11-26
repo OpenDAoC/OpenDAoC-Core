@@ -42,7 +42,7 @@ namespace DOL.GS.Commands
             if (IsSpammingCommand(client.Player, "bestiary"))
                 return;
 
-            var names = Bestiary.GetDiscoveries(client.Player.DBCharacter);
+            var names = Bestiary.GetDiscoveries(client.Player);
             if (names.Count == 0)
             {
                 DisplayMessage(client, "Your bestiary is empty. Right-click a fallen monster to dig through its remains and discover it.");
