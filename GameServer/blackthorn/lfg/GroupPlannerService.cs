@@ -4,6 +4,7 @@ using System.Linq;
 using DOL.Database;
 using DOL.GS.API.Routes;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS;
 
@@ -42,6 +43,7 @@ public static partial class GroupPlannerService
         if (posting == null || posting.IsExpired()) return PlannerResult.Fail("This group has closed or expired. Refresh the planner.");
         bool isOwner = IsOwner(owned, accountName, posting.DBPosting);
         if (command.action is "chat" or "chat-send") return Chat(posting, accountName, isOwner, command);
+        if (command.action == "update") return Update(posting, owned, command, isOwner);
         if (command.action == "apply")
         {
             if (!LfgVisibilityRules.CanView(posting, LfgViewer.ForCharacters(accountName, owned.Values)))
@@ -99,6 +101,7 @@ public static partial class GroupPlannerService
                 }
                 else if (!isOwner) return PlannerResult.Fail("Only the group leader can manage applications.");
 
+                bool wasAccepted = request.IsAccepted;
                 if (command.action == "invite") return Invite(posting, request);
                 if (command.action == "accept")
                 {
@@ -128,11 +131,16 @@ public static partial class GroupPlannerService
                 else return PlannerResult.Fail("Unknown planner action.");
                 GameServer.Database.SaveObject(request);
                 LFGPostingService.Instance.RebuildPostingSnapshots();
-                NotifyRequest(request, $"[LFG] Your place in {posting.DBPosting.Objective}: {(request.IsAccepted ? "reserved" : "withdrawn or declined")}.");
+                string requestStatus = command.action == "reject" && wasAccepted
+                    ? "removed by the group leader"
+                    : request.IsAccepted ? "reserved" : "withdrawn or declined";
+                NotifyRequest(request, $"[LFG] Your place in {posting.DBPosting.Objective}: {requestStatus}.");
                 if (command.action == "withdraw") NotifyCharacter(posting.DBPosting.CreatorCharacterId, $"[LFG] {request.CharacterName} withdrew from {posting.DBPosting.Objective}.");
                 if (request.IsAccepted && posting.DBPosting.StartTime <= DateTime.UtcNow.AddMinutes(10))
                     Invite(posting, request);
-                return PlannerResult.Ok(request.IsAccepted ? (string.IsNullOrEmpty(request.DiscordUserId) ? "Place reserved. Invite the player when you are both in game." : "Place reserved for the Discord member. Arrange a suitable character with them.") : "Application removed.");
+                return PlannerResult.Ok(request.IsAccepted
+                    ? (string.IsNullOrEmpty(request.DiscordUserId) ? "Place reserved. Invite the player when you are both in game." : "Place reserved for the Discord member. Arrange a suitable character with them.")
+                    : command.action == "reject" && wasAccepted ? "Accepted player removed." : "Application removed.");
             }
         }
         return PlannerResult.Fail("Application not found. Refresh the planner.");
@@ -203,6 +211,170 @@ public static partial class GroupPlannerService
         return new PlannerResult { success = true, message = "Group planned. Players can now apply in game, on the website or through Discord.", postingId = posting.DBPosting.ObjectId };
     }
 
+    private static PlannerResult Update(LFGPosting posting, Dictionary<string, DbCoreCharacter> owned, PlannerCommand command, bool isOwner)
+    {
+        if (!isOwner) return PlannerResult.Fail("Only the group leader can edit this plan.");
+        if (command == null) return PlannerResult.Fail("Missing request.");
+
+        string objective = command.objective?.Trim() ?? "";
+        if (objective.Length == 0 || objective.Length > 100) return PlannerResult.Fail("Describe the plan in 1-100 characters.");
+        if (command.activityType < 1 || command.activityType > 10 || !Enum.IsDefined((eLFGActivityType)command.activityType))
+            return PlannerResult.Fail("Choose a valid activity.");
+        if (command.minLevel < 1 || command.maxLevel > 50 || command.minLevel > command.maxLevel)
+            return PlannerResult.Fail("Choose levels 1-50.");
+        if (posting.DBPosting.CreatorLevel > 0 && (posting.DBPosting.CreatorLevel < command.minLevel || posting.DBPosting.CreatorLevel > command.maxLevel))
+            return PlannerResult.Fail("The group leader's level must remain inside the level range.");
+
+        var now = DateTime.UtcNow;
+        if (command.startTime == default) return PlannerResult.Fail("Choose a start time.");
+        var start = (command.startTime.Offset == TimeSpan.Zero ? command.startTime : command.startTime.ToUniversalTime()).UtcDateTime;
+        if (start < now.AddMinutes(-5) || start > now.AddDays(21)) return PlannerResult.Fail("Choose a start time within the next 21 days.");
+
+        DateTime end;
+        if (command.clearEndTime)
+        {
+            end = DateTime.MinValue;
+        }
+        else if (command.endTime != default)
+        {
+            end = (command.endTime.Offset == TimeSpan.Zero ? command.endTime : command.endTime.ToUniversalTime()).UtcDateTime;
+        }
+        else if (posting.DBPosting.EndTime > DateTime.MinValue)
+        {
+            // A partial update still preserves the existing duration when the client
+            // only sends a new start time.
+            end = start + (posting.DBPosting.EndTime - posting.DBPosting.StartTime);
+        }
+        else
+        {
+            end = DateTime.MinValue;
+        }
+        if (end > DateTime.MinValue && (end <= start || end > start.AddHours(24)))
+            return PlannerResult.Fail("Choose an end time after the start, at most 24 hours later.");
+
+        string notes = command.notes == null ? posting.DBPosting.Notes?.Trim() ?? "" : command.notes.Trim();
+        if (notes.Length > 1000) return PlannerResult.Fail("Keep the details under 1000 characters.");
+        string discordName = command.discordName == null ? posting.DBPosting.DiscordName?.Trim() ?? "" : command.discordName.Trim().TrimStart('@');
+        if (discordName.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(discordName, @"^[A-Za-z0-9_.]{2,32}(#\d{4})?$"))
+            return PlannerResult.Fail("Enter a valid Discord username.");
+
+        bool typedLeader = IsTyped(posting.DBPosting.CreatorCharacterId);
+        DbCoreCharacter leader = null;
+        if (!typedLeader)
+        {
+            if (!owned.TryGetValue(posting.DBPosting.CreatorCharacterId ?? "", out leader))
+                leader = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+            if (leader == null) return PlannerResult.Fail("The group leader character is no longer available.");
+        }
+        string visibilityProblem = LfgVisibilityRules.Validate(command.visibility, leader, typedLeader, out string visibilityGuildId);
+        if (visibilityProblem != null) return PlannerResult.Fail(visibilityProblem);
+
+        var requestedRoles = command.roles;
+        if (requestedRoles == null || requestedRoles.Count == 0 || requestedRoles.Count > 7)
+            return PlannerResult.Fail("Add 1-7 available places.");
+        var requestedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var requestedRoleValues = new HashSet<eLFGClassRole>();
+        int slots = 0;
+        foreach (var requested in requestedRoles)
+        {
+            if (requested == null || !Enum.IsDefined(requested.role) || requested.countNeeded < 1 || requested.countNeeded > 7 || !requestedRoleValues.Add(requested.role))
+                return PlannerResult.Fail("Choose unique roles with 1-7 places each.");
+            slots += requested.countNeeded;
+            if (slots > 7) return PlannerResult.Fail("A group holds eight players including its leader.");
+            if (!string.IsNullOrEmpty(requested.id))
+            {
+                if (!requestedIds.Add(requested.id) || FindRole(posting, requested.id) == null)
+                    return PlannerResult.Fail("One of the selected roles no longer belongs to this group.");
+            }
+        }
+
+        var pendingRequestsToReject = new List<DbLfgJoinRequest>();
+        foreach (var existingRole in posting.Roles)
+        {
+            string existingId = existingRole.DBRole.ObjectId;
+            var requested = requestedRoles.FirstOrDefault(role => string.Equals(role.id, existingId, StringComparison.OrdinalIgnoreCase));
+            if (requested == null)
+            {
+                bool hasAccepted = false;
+                foreach (var request in existingRole.JoinRequests)
+                {
+                    if (request.IsRejected) continue;
+                    if (request.IsAccepted) hasAccepted = true;
+                    else pendingRequestsToReject.Add(request);
+                }
+                if (hasAccepted) return PlannerResult.Fail("A role with an accepted player cannot be removed. Kick that player first.");
+            }
+            else if (AcceptedCount(existingRole) > requested.countNeeded)
+            {
+                return PlannerResult.Fail("A role cannot have fewer places than its accepted players.");
+            }
+        }
+
+        foreach (var role in posting.Roles)
+            foreach (var request in role.JoinRequests)
+                if (request.IsAccepted && !request.IsRejected && request.Level > 0 &&
+                    (request.Level < command.minLevel || command.maxLevel > 0 && request.Level > command.maxLevel))
+                    return PlannerResult.Fail("The level range must continue to include every accepted player.");
+
+        posting.DBPosting.Objective = objective;
+        posting.DBPosting.ActivityType = command.activityType;
+        posting.DBPosting.MinLevel = command.minLevel;
+        posting.DBPosting.MaxLevel = command.maxLevel;
+        posting.DBPosting.Notes = notes;
+        posting.DBPosting.DiscordName = discordName;
+        posting.DBPosting.Visibility = command.visibility;
+        posting.DBPosting.VisibilityGuildId = visibilityGuildId;
+        posting.DBPosting.StartTime = start;
+        posting.DBPosting.EndTime = end;
+        posting.DBPosting.ExpiresAt = end > DateTime.MinValue
+            ? end
+            : (start > now ? start : now).AddHours(Math.Max(1, Properties.LFG_POSTING_EXPIRATION_HOURS));
+
+        foreach (var request in pendingRequestsToReject)
+        {
+            request.RejectedAt = now;
+            GameServer.Database.SaveObject(request);
+            NotifyRequest(request, $"[LFG] The role for {posting.DBPosting.Objective} was removed by its leader.");
+        }
+
+        var updatedRoles = new List<LFGPostingRoleDto>();
+        foreach (var requested in requestedRoles)
+        {
+            var existing = string.IsNullOrEmpty(requested.id) ? null : FindRole(posting, requested.id);
+            if (existing == null)
+            {
+                var dbRole = new DbLfgPostingRole
+                {
+                    ObjectId = Guid.NewGuid().ToString(), PostingId = posting.DBPosting.ObjectId,
+                    Role = requested.role.ToString(), CountNeeded = requested.countNeeded, Dirty = true
+                };
+                GameServer.Database.AddObject(dbRole);
+                existing = new LFGPostingRoleDto { DBRole = dbRole, JoinRequests = new System.Collections.Concurrent.ConcurrentBag<DbLfgJoinRequest>() };
+            }
+            else
+            {
+                existing.DBRole.Role = requested.role.ToString();
+                existing.DBRole.CountNeeded = requested.countNeeded;
+                GameServer.Database.SaveObject(existing.DBRole);
+            }
+            updatedRoles.Add(existing);
+        }
+        foreach (var existing in posting.Roles)
+        {
+            if (!updatedRoles.Contains(existing)) GameServer.Database.DeleteObject(existing.DBRole);
+        }
+        posting.Roles = updatedRoles;
+        GameServer.Database.SaveObject(posting.DBPosting);
+        LFGPostingService.Instance.RebuildPostingSnapshots();
+
+        foreach (var role in posting.Roles)
+            foreach (var request in role.JoinRequests)
+                if (!request.IsRejected)
+                    NotifyRequest(request, $"[LFG] {posting.DBPosting.Objective} was updated. New start: {posting.DBPosting.StartTime.ToLocalTime():g}.");
+
+        return new PlannerResult { success = true, message = "Group plan updated.", postingId = posting.DBPosting.ObjectId };
+    }
+
     // Guest browsing exposes only public group details and capacity, never player
     // availability, invitations, applications, character IDs or roster entries.
     public static PlannerResult BrowseForDiscord(ulong discordUserId = 0)
@@ -245,7 +417,8 @@ public static partial class GroupPlannerService
                     : (DateTimeOffset?)null,
                 notes = posting.DBPosting.Notes ?? "", discordName = posting.DBPosting.DiscordName ?? "",
                 isOwner = isOwner, leaderOnline = posting.IsOnline(), code = posting.DBPosting.ExternalCode,
-                visibility = LfgVisibilityRules.Parse(posting.DBPosting.Visibility) == LfgVisibility.Everyone ? null : LfgVisibilityRules.Describe(posting.DBPosting.Visibility)
+                visibility = LfgVisibilityRules.Parse(posting.DBPosting.Visibility) == LfgVisibility.Everyone ? null : LfgVisibilityRules.Describe(posting.DBPosting.Visibility),
+                visibilityFlags = posting.DBPosting.Visibility
             };
             foreach (var role in posting.Roles)
             {
@@ -449,6 +622,7 @@ public sealed class PlannerCommand
     public int maxLevel { get; set; } = 50;
     public DateTimeOffset startTime { get; set; }
     public DateTimeOffset endTime { get; set; }
+    public bool clearEndTime { get; set; }
     public string notes { get; set; }
     public string discordName { get; set; }
     public string text { get; set; }
@@ -495,6 +669,7 @@ public sealed class PlannerPosting
     public bool leaderOnline { get; set; }
     // "Friends", "Guild, Alliance"...; null for public groups.
     public string visibility { get; set; }
+    public int visibilityFlags { get; set; }
     public List<PlannerRole> roles { get; set; } = new();
     public List<PlannerRequest> requests { get; set; } = new();
 }

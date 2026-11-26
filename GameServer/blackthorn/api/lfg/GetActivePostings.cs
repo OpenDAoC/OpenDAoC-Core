@@ -445,6 +445,7 @@ namespace DOL.GS
                         endTime = p.EndTime > DateTime.MinValue ? (DateTime?)LfgPostingApiMapper.AsUtcTimestamp(p.EndTime) : null,
                         notes = p.Notes ?? "",
                         discordName = p.DiscordName ?? "",
+                         visibilityFlags = p.Visibility,
                         visibility = LfgVisibilityRules.IsRestricted(p) ? LfgVisibilityRules.Describe(p.Visibility) : null,
                         groupMembers =  groupMembers
                     };

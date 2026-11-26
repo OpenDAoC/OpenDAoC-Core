@@ -216,6 +216,99 @@ public sealed class GroupPlannerEndpointTests
     }
 
     [Test]
+    public async Task AcceptedPlayersCanBeKicked_AndApplicantsCanLeaveBeforeOrAfterAcceptance()
+    {
+        await using var host = await ApiEndpointTestHost.StartAsync();
+        string leader = AddPlayer(host, "leader"), applicant = AddPlayer(host, "applicant"), other = AddPlayer(host, "other");
+        var created = await Send(host, leader, Plan(capacity: 2, role: 0));
+        string id = (string)created["postingId"];
+        var posting = await GetPlan(host, leader);
+        string roleId = (string)posting["roles"][0]["id"];
+
+        await Send(host, applicant, new { action = "apply", postingId = id, roleId, characterId = "applicant-char" });
+        posting = await GetPlan(host, leader);
+        string applicantRequestId = (string)posting["requests"].Single(request => (string)request["characterName"] == "applicant")["id"];
+        ClassicAssert.IsTrue((bool)(await Send(host, leader, new { action = "accept", postingId = id, requestId = applicantRequestId }))["success"]);
+
+        var kicked = await Send(host, leader, new { action = "reject", postingId = id, requestId = applicantRequestId });
+        ClassicAssert.IsTrue((bool)kicked["success"], kicked.ToString());
+        var applicantRow = host.Database.SelectAllObjects<DbLfgJoinRequest>().Single(row => row.ObjectId == applicantRequestId);
+        ClassicAssert.IsFalse(applicantRow.IsAccepted);
+        ClassicAssert.IsTrue(applicantRow.IsRejected);
+        ClassicAssert.AreEqual(0, (int)(await GetPlan(host, leader))["roles"][0]["accepted"]);
+
+        await Send(host, other, new { action = "apply", postingId = id, roleId, characterId = "other-char" });
+        posting = await GetPlan(host, leader);
+        string pendingRequestId = (string)posting["requests"].Single(request => (string)request["characterName"] == "other")["id"];
+        var leftPending = await Send(host, other, new { action = "withdraw", postingId = id, requestId = pendingRequestId });
+        ClassicAssert.IsTrue((bool)leftPending["success"], leftPending.ToString());
+        var otherRow = host.Database.SelectAllObjects<DbLfgJoinRequest>().Single(row => row.ObjectId == pendingRequestId);
+        ClassicAssert.IsTrue(otherRow.IsRejected);
+
+        await Send(host, other, new { action = "apply", postingId = id, roleId, characterId = "other-char" });
+        posting = await GetPlan(host, leader);
+        string acceptedRequestId = (string)posting["requests"].Single(request => (string)request["characterName"] == "other")["id"];
+        ClassicAssert.IsTrue((bool)(await Send(host, leader, new { action = "accept", postingId = id, requestId = acceptedRequestId }))["success"]);
+        var leftAccepted = await Send(host, other, new { action = "withdraw", postingId = id, requestId = acceptedRequestId });
+        ClassicAssert.IsTrue((bool)leftAccepted["success"], leftAccepted.ToString());
+        ClassicAssert.AreEqual(0, (int)(await GetPlan(host, leader))["roles"][0]["accepted"]);
+    }
+
+    [Test]
+    public async Task LeaderCanUpdatePlanDetailsAndKeepAcceptedReservations()
+    {
+        await using var host = await ApiEndpointTestHost.StartAsync();
+        string leader = AddPlayer(host, "leader"), applicant = AddPlayer(host, "applicant");
+        var start = DateTimeOffset.UtcNow.AddDays(3);
+        var created = await Send(host, leader, new
+        {
+            action = "create", characterId = "leader-char", objective = "Old objective", activityType = 2,
+            minLevel = 20, maxLevel = 40, startTime = start, endTime = start.AddHours(2),
+            notes = "Old notes", discordName = "old_name", roles = new[] { new { role = 0, countNeeded = 2 } }
+        });
+        string id = (string)created["postingId"];
+        var posting = await GetPlan(host, leader);
+        string roleId = (string)posting["roles"][0]["id"];
+        await Send(host, applicant, new { action = "apply", postingId = id, roleId, characterId = "applicant-char" });
+        posting = await GetPlan(host, leader);
+        string requestId = (string)posting["requests"][0]["id"];
+        ClassicAssert.IsTrue((bool)(await Send(host, leader, new { action = "accept", postingId = id, requestId }))["success"]);
+
+        var updatedStart = start.AddHours(3);
+        var updatedEnd = updatedStart.AddHours(5);
+        var updated = await Send(host, leader, new
+        {
+            action = "update", postingId = id, objective = "New objective", activityType = 3,
+            minLevel = 25, maxLevel = 45, startTime = updatedStart, endTime = updatedEnd,
+            notes = "New notes", discordName = "new_name", visibility = 0,
+            roles = new[] { new { id = roleId, role = 1, countNeeded = 2 } }
+        });
+        ClassicAssert.IsTrue((bool)updated["success"], updated.ToString());
+
+        var stored = host.Database.FindObjectByKey<DbLfgPosting>(id);
+        ClassicAssert.AreEqual("New objective", stored.Objective);
+        ClassicAssert.AreEqual(3, stored.ActivityType);
+        ClassicAssert.AreEqual(25, stored.MinLevel);
+        ClassicAssert.AreEqual(45, stored.MaxLevel);
+        ClassicAssert.AreEqual("New notes", stored.Notes);
+        ClassicAssert.AreEqual("new_name", stored.DiscordName);
+        Assert.That(stored.StartTime, Is.EqualTo(updatedStart.UtcDateTime).Within(TimeSpan.FromSeconds(1)));
+        Assert.That(stored.EndTime, Is.EqualTo(updatedEnd.UtcDateTime).Within(TimeSpan.FromSeconds(1)));
+
+        var acceptedRow = host.Database.FindObjectByKey<DbLfgJoinRequest>(requestId);
+        ClassicAssert.IsTrue(acceptedRow.IsAccepted);
+        var updatedRole = host.Database.FindObjectByKey<DbLfgPostingRole>(roleId);
+        ClassicAssert.AreEqual("Heals", updatedRole.Role);
+        ClassicAssert.AreEqual(2, updatedRole.CountNeeded);
+        var returned = await GetPlan(host, leader);
+        ClassicAssert.AreEqual("New objective", (string)returned["objective"]);
+        ClassicAssert.AreEqual("DragonRaid", (string)returned["activity"]);
+        ClassicAssert.AreEqual("New notes", (string)returned["notes"]);
+        ClassicAssert.AreEqual("new_name", (string)returned["discordName"]);
+        ClassicAssert.AreEqual(true, (bool)returned["requests"][0]["accepted"]);
+    }
+
+    [Test]
     public async Task ConcurrentAccepts_CannotOverbookTheLastRole()
     {
         await using var host = await ApiEndpointTestHost.StartAsync();
