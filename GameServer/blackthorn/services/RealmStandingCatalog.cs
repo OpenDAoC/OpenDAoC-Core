@@ -526,9 +526,9 @@ namespace DOL.GS
         /// Beta pacing. While this is true every rank costs one earning day at the daily cap of 10
         /// instead of the launch ladder's ninety days, so a tester can walk the whole ladder in a
         /// week and a half. Set it to false to restore the CumulativePoints written on each rank
-        /// above; nothing else has to change, and no other number is duplicated here.
+        /// above; nothing else has to change, and no other number is duplicated here. Off for launch.
         /// </summary>
-        public const bool BetaRankPacing = true;
+        public const bool BetaRankPacing = false;
 
         /// <summary>Index equals rank, ten points a rank, used only while <see cref="BetaRankPacing"/> is set.</summary>
         private static readonly int[] BetaThresholds = { 0, 10, 20, 30, 40, 50, 60, 70, 80 };
