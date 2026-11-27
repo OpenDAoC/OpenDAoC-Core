@@ -1332,9 +1332,9 @@ struct Renderer
         vc[13][1] = AsFloat(rs(D3DRS_FOGEND));
         vc[13][2] = AsFloat(rs(D3DRS_FOGDENSITY));
         vc[13][3] = fog_on != 0 ? static_cast<float>(mode) : 0.0f;
-        // Wind: a breeze always, a storm bends the trees much harder. Branch
-        // bob is rigid per tree in the shader, so it does not reorder leaf
-        // cards against one another.
+        // Wind: a breeze always, a storm bends the trees much harder. Atlantis
+        // cards use their separate rigid-offset path; classic geometry keeps
+        // its height-dependent motion in TREE_VS.
         Wind(s, leaves, true, vc[14], vc[15], vc[30]);
         vc[14][0] = rs(D3DRS_RANGEFOGENABLE) != 0 && fog_table == 0 ? 1.0f : 0.0f;
         D3DMATERIAL9 material{};

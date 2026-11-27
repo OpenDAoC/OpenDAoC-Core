@@ -93,17 +93,16 @@ VOut main(VIn i) {
     // same way from the tree's origin, so the pieces stay together; only the
     // leaves add branch bob and flutter on top. Each tree has its own phase.
     float t = Camera.w * Wind.z;
+    float3 off = wp - base;
     float phase = random * 6.2831853;
     float gust, h;
-    float3 windPoint = Shape.w < 1.5 ? base + Up.xyz * 700 : wp;
-    wp += TreeWind(base, windPoint, Up.xyz, WindDir, t, phase, Wind.y, Extra.z, gust, h);
+    wp += TreeWind(base, wp, Up.xyz, WindDir, t, phase, Wind.y, Extra.z, gust, h);
     if (Shape.w < 1.5) {
-        // Alpha-tested leaf cards are not depth-sorted. Keep their wind and
-        // branch bob rigid per tree so neighboring cards never swap depth order
-        // as they move.
-        float bob = sin(t * 1.5 + phase * 2.3) * Extra.y * gust;
+        float3 horiz = off - Up.xyz * dot(off, Up.xyz);
+        float reach = saturate(length(horiz) / max(Crown.w * scale, 1));
+        float bob = sin(t * 1.5 + phase * 2.3 + dot(wp.xy - base.xy, float2(0.004, 0.0035))) * Extra.y * reach * gust;
         wp += Up.xyz * bob + WindDir.xyz * (bob * 0.4);
-        float flutter = sin(t * 3.6 + phase) * Wind.w * 0.5 * gust;
+        float flutter = sin(t * 3.6 + dot(wp, float3(0.011, 0.009, 0.007)) + phase) * Wind.w * heightFraction * gust;
         wp += (Up.xyz * 0.6 + WindDir.xyz) * flutter;
     }
 
