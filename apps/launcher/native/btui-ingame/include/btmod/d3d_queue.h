@@ -62,6 +62,11 @@ IDirect3DDevice9* GameDevice();
 // The view and projection the world was last drawn with (game thread, as set).
 bool WorldMatrices(D3DMATRIX* view, D3DMATRIX* projection);
 
+// Whether the draw currently being replayed targets the presentable back
+// buffer. Device-thread filters must not replace geometry in reflections,
+// shadow maps, or other off-screen passes with a main-world shader.
+bool DeviceOnPrimaryTarget();
+
 // The last fog colour the game set; it keeps it matched to the sky.
 DWORD GameFogColour();
 
@@ -129,7 +134,7 @@ void SetTagHandler(TagHandler handler);
 // device (the worker while recording, else the game thread), with the game's
 // state set. Returning true means the filter drew it itself (with its own
 // shaders, say) and put the state back; false lets the draw through as it is.
-// Not called for btmod's own passes or the depth-only redraws.
+// Not called for btmod's own passes or the raw copies described below.
 struct DrawCall
 {
     bool indexed;
@@ -142,6 +147,12 @@ struct DrawCall
 };
 using DrawFilter = bool (*)(IDirect3DDevice9* device, const DrawCall& call);
 void SetDrawFilter(DrawFilter filter);
+// Sees the raw copies the queue inserts for depth/plate/effect handling. The
+// device state is already set for the copy. Returning true suppresses that raw
+// draw. This is intentionally separate from DrawFilter: a copy must not be
+// reclassified as a new game draw.
+using RawDrawFilter = bool (*)(IDirect3DDevice9* device, const DrawCall& call);
+void SetRawDrawFilter(RawDrawFilter filter);
 // Draws the call as given, unfiltered (for a filter that changed the state).
 HRESULT DrawUnfiltered(IDirect3DDevice9* device, const DrawCall& call);
 // Highlighted figures: every solid draw of a figure the query picks (game

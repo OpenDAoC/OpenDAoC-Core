@@ -278,7 +278,7 @@ void Drop(T*& p)
 
 struct Stats
 {
-    std::atomic<std::uint32_t> drawn{}, skipped{}, unbounded{}, checks{}, leaves{}, parts{}, grass{};
+    std::atomic<std::uint32_t> drawn{}, skipped{}, unbounded{}, checks{}, leaves{}, leaf_fallback{}, offscreen_leaves{}, depth_only_leaves{}, parts{}, grass{};
     std::atomic<std::uint32_t> reasons[8]{};  // layout, stage 0, stage 1, unlit, blend, alpha test, clip plane, other
 };
 Stats g_stats;
@@ -295,8 +295,6 @@ struct Renderer
     IDirect3DPixelShader9* ps{};
     IDirect3DVertexShader9* bark_vs[4]{};  // fixed-function vertex stage + wind [colour + 2 * second uv]
     IDirect3DVertexShader9* grass_vs{};    // the same for the grass batches (vertex colour, one uv)
-    IDirect3DVertexShader9* leaf_vs{};  // the game's Atlantis leaf shader again, with wind
-    IDirect3DPixelShader9* leaf_ps{};
     bool tried{};
     std::uint32_t frame{};
     LARGE_INTEGER start{}, frequency{};
@@ -343,10 +341,13 @@ struct Renderer
     {
         for (auto*& v : vs) Drop(v);
         Drop(ps);
-        Drop(leaf_vs);
-        Drop(leaf_ps);
         for (auto*& b : bark_vs) Drop(b);
         Drop(grass_vs);
+        // IsLeafShader keeps shader objects in its classification cache. The
+        // cache must own those references; otherwise a destroyed shader can
+        // leave a dangling address which Direct3D later reuses for a different
+        // shader, changing the classification of only some draws.
+        for (auto& e : shaders_) Drop(e.shader);
         std::memset(shaders_, 0, sizeof(shaders_));
     }
 
@@ -417,16 +418,6 @@ struct Renderer
         {
             const D3D_SHADER_MACRO macros[] = {{"BARK_VS", "1"}, {"GRASS", "1"}, {"VERTEX_COLOUR", "1"}, {"ONE_UV", "1"}, {nullptr, nullptr}};
             grass_vs = Compile<IDirect3DVertexShader9>(source, macros, "vs_2_0");
-        }
-        const D3D_SHADER_MACRO lmacros[] = {{"LEAF_VS", "1"}, {nullptr, nullptr}};
-        leaf_vs = Compile<IDirect3DVertexShader9>(source, lmacros, "vs_3_0");
-        const D3D_SHADER_MACRO lpmacros[] = {{"LEAF_PS", "1"}, {nullptr, nullptr}};
-        leaf_ps = Compile<IDirect3DPixelShader9>(source, lpmacros, "ps_3_0");
-        if (leaf_vs == nullptr || leaf_ps == nullptr)
-        {
-            Drop(leaf_vs);
-            Drop(leaf_ps);
-            LogLine(L"leaf shaders unavailable: Atlantis tree leaves keep their look");
         }
         return true;
     }
@@ -751,7 +742,10 @@ struct Renderer
                 leaf = h == kLeafShader;
             }
         }
-        shaders_[shader_next_] = {shader, leaf};
+        ShaderEntry& slot = shaders_[shader_next_];
+        Drop(slot.shader);
+        shader->AddRef();
+        slot = {shader, leaf};
         shader_next_ = (shader_next_ + 1) % 64;
         return leaf;
     }
@@ -763,14 +757,29 @@ struct Renderer
     // keeps it known: the game skips a crown on some frames (big trees whose
     // crown is above the view), and their trunks flashed between the bark
     // shader and the game's own look about once a second.
-    // Two trees to a set, so trees whose keys share a slot don't evict each other.
-    static constexpr unsigned kInstanceSets = 4096;
+    // The draw-distance patch can keep up to 32,768 class-1 tree instances
+    // resident. The old 4096-set/two-way cache was sized for the near scene;
+    // at Very Far/Extreme Far several trees could collide and evict one
+    // another between the leaf and fixed-function-part draws. That made the
+    // part fall back to the game's material for a frame. Keep a fixed,
+    // allocation-free open-address table with enough capacity for the whole
+    // expanded tree pool.
+    static constexpr unsigned kInstanceCount = 65536;
+    static constexpr unsigned kInstanceMask = kInstanceCount - 1;
+    static constexpr unsigned kInstanceProbe = 64;
     struct Instance
     {
         std::uint64_t key;
         std::uint32_t seen;  // frame (50 ms steps)
     };
-    Instance instances_[kInstanceSets][2]{};
+    Instance instances_[kInstanceCount]{};
+
+    static unsigned InstanceSlot(std::uint64_t key)
+    {
+        key ^= key >> 32;
+        key ^= key >> 16;
+        return static_cast<unsigned>(key) & kInstanceMask;
+    }
 
     // By position only: a tree's trunk and its leaves can come with different
     // scales (birches).
@@ -788,9 +797,27 @@ struct Renderer
     void NoteTree(const D3DMATRIX& w)
     {
         const std::uint64_t key = WorldKey(w);
-        Instance* const set = instances_[key % kInstanceSets];
-        Instance& slot = set[0].key == key ? set[0] : set[1].key == key ? set[1] : set[frame - set[0].seen >= frame - set[1].seen ? 0 : 1];
-        slot = {key, frame};
+        const unsigned first = InstanceSlot(key);
+        Instance* oldest = nullptr;
+        for (unsigned probe = 0; probe < kInstanceProbe; ++probe)
+        {
+            Instance& slot = instances_[(first + probe) & kInstanceMask];
+            if (slot.key == key)
+            {
+                slot.seen = frame;
+                return;
+            }
+            if (slot.key == 0)
+            {
+                slot = {key, frame};
+                return;
+            }
+            if (oldest == nullptr || frame - slot.seen > frame - oldest->seen) oldest = &slot;
+        }
+        // At the table's expected maximum load this is practically unreachable;
+        // if a pathological scene exceeds the probe window, evict the stalest
+        // entry rather than making the draw fall back unpredictably.
+        if (oldest != nullptr) *oldest = {key, frame};
     }
     // A tree seen in the last 10 s (trees stay put; a trunk that comes back
     // into view keeps the bark shader with its crown still above the view);
@@ -798,17 +825,21 @@ struct Renderer
     bool KnownTree(const D3DMATRIX& w)
     {
         const std::uint64_t key = WorldKey(w);
-        for (Instance& e : instances_[key % kInstanceSets])
+        const unsigned first = InstanceSlot(key);
+        for (unsigned probe = 0; probe < kInstanceProbe; ++probe)
+        {
+            Instance& e = instances_[(first + probe) & kInstanceMask];
             if (e.key == key && frame - e.seen < 200)
             {
                 e.seen = frame;
                 return true;
             }
+        }
         return false;
     }
 
     // Wind for both shaders: c14 (y sway, z speed, w flutter), c15 (direction, gusts), c30 (y branch bob, z storm).
-    static void Wind(const Settings& s, bool leaves, float* c14, float* c15, float* c30)
+    static void Wind(const Settings& s, bool leaves, bool branch_bob, float* c14, float* c15, float* c30)
     {
         float storm = 0, angle = 0.6f, rain = 0, snow = 0;
         weather::WindNow(&storm, &angle, &rain, &snow);
@@ -828,7 +859,7 @@ struct Renderer
         c15[1] = std::sin(angle);
         c15[2] = 0;
         c15[3] = 0.75f + 0.75f * std::min(storm, 1.0f);
-        c30[1] = leaves ? 1.8f * s.branches * (1.0f + 2.5f * storm) : 0.0f;
+        c30[1] = leaves && branch_bob ? 1.8f * s.branches * (1.0f + 2.5f * storm) : 0.0f;
         c30[2] = std::min(storm, 1.0f);
     }
 
@@ -866,150 +897,87 @@ struct Renderer
         return static_cast<float>(std::fmod(static_cast<double>(now.QuadPart - start.QuadPart) / static_cast<double>(frequency.QuadPart), 3600.0));
     }
 
-    // An Atlantis tree's leaf cards through the leaf shader with wind; the
-    // game's constants stay, btmod's go in c200-c211.
+    // The original Atlantis leaf shader is already a stable billboard shader.
+    // Keep it completely intact and add only a uniform world-space translation
+    // to its WVP. This preserves the client's exact vertex table lookup,
+    // texture LOD, alpha test and depth behavior; unlike replacing the shader,
+    // it cannot create a second silhouette or a second camera-facing basis.
+    static float LeafRandom(const D3DMATRIX& world)
+    {
+        const float x = world._41 * 0.001f;
+        const float y = world._42 * 0.001f;
+        const float n = std::sin(x * 12.9898f + y * 78.233f) * 43758.5453f;
+        return n - std::floor(n);
+    }
+
+    static void LeafWindOffset(const D3DMATRIX& world, float seconds, const float* c14, const float* c15, const float* c30, float* offset)
+    {
+        // Match TreeWind() in trees_shader.h for the leaf anchor used by the
+        // previous path: one rigid crown offset per draw, with branch bob off
+        // so overlapping alpha-tested cards never reorder against each other.
+        const float random = LeafRandom(world);
+        const float phase = random * 6.28318530718f;
+        const float t = seconds * c14[2];
+        constexpr float height = 700.0f;
+        const float wave = std::sin((world._41 * c15[0] + world._42 * c15[1]) * 0.0021f - t * 1.3f + phase * 0.3f);
+        const float front = std::clamp(wave * 0.5f + 0.5f, 0.0f, 1.0f);
+        const float gust = std::max(1.0f + (0.35f + 1.1f * front * front - 1.0f) * c15[3], 0.05f);
+        const float sway = gust * (0.78f + 0.22f * std::sin(t * 0.9f + phase)) +
+            (0.12f + 0.3f * c30[2]) * std::sin(t * 1.7f + phase * 1.7f);
+        const float bend = std::clamp(c14[1] * 0.7f * 0.7f * 1000.0f * sway, -0.27f * height, 0.27f * height);
+        offset[0] = c15[0] * bend;
+        offset[1] = c15[1] * bend;
+        offset[2] = bend * bend / (height * 2.0f);
+
+        const float flutter = std::sin(t * 3.6f + phase) * c14[3] * 0.5f * gust;
+        offset[0] += c15[0] * flutter;
+        offset[1] += c15[1] * flutter;
+        offset[2] -= 0.6f * flutter;
+    }
+
+    // An Atlantis tree's leaf cards keep the game's shader; only its WVP
+    // translation is adjusted for wind.
     bool DrawLeaves(IDirect3DDevice9* d, const d3d_queue::DrawCall& call, IDirect3DVertexShader9* game_vs, const Settings& s)
     {
-        if (leaf_vs == nullptr) return false;
+        (void)game_vs;
         D3DMATRIX world{}, view{}, projection{};
         d->GetTransform(D3DTS_WORLDMATRIX(0), &world);
         d->GetTransform(D3DTS_VIEW, &view);
         d->GetTransform(D3DTS_PROJECTION, &projection);
-        NoteTree(world);
-        float c[12][4]{};
-        std::memcpy(c[0], &world, 64);
+        // The Atlantis shader's c0-c3 are the per-draw WVP. They are more
+        // authoritative than the device's transform state for far/LOD leaf
+        // draws, which can update the shader constants without changing the
+        // fixed-function transforms.
+        float game_wvp[16]{};
+        if (FAILED(d->GetVertexShaderConstantF(0, game_wvp, 4))) return false;
         const D3DMATRIX vp = Multiply(view, projection);
-        std::memcpy(c[4], &vp, 64);
-        c[8][3] = Seconds();
+        float original_wvp[16]{};
+        std::memcpy(original_wvp, game_wvp, sizeof(original_wvp));
+        NoteTree(world);
         float c14[4]{}, c15[4]{}, c30[4]{};
-        Wind(s, true, c14, c15, c30);
-        std::memcpy(c[9], c14, 16);
-        std::memcpy(c[10], c15, 16);
-        std::memcpy(c[11], c30, 16);
-        // The pixel side: the game's leaf light (c72 ambient, c73 colour), the
-        // sun from the first directional light (else the shader's c71).
-        float game[4][4]{};
-        d->GetVertexShaderConstantF(71, &game[0][0], 4);
-        float pc[9][4]{};
-        bool sun = false;
-        if (sun_frame_ == frame)
-        {
-            std::memcpy(pc[0], sun_, 12);
-            sun = sun_ok_;
-        }
-        else
-        {
-            const LightView lv = Lights();
-            for (int i = 0; i < lv.count && !sun; ++i)
-            {
-            const D3DLIGHT9& l = lv.lights[i];
-            if (!lv.on[i] || l.Type != D3DLIGHT_DIRECTIONAL) continue;
-            const float len = std::sqrt(l.Direction.x * l.Direction.x + l.Direction.y * l.Direction.y + l.Direction.z * l.Direction.z);
-            if (len < 1e-5f) continue;
-            pc[0][0] = -l.Direction.x / len;
-            pc[0][1] = -l.Direction.y / len;
-            pc[0][2] = -l.Direction.z / len;
-            sun = true;
-            }
-        }
-        if (!sun)
-        {
-            // c71 is in the model's space before the shader flips y and z.
-            const float x = game[0][0], y = -game[0][1], z = -game[0][2], len = std::sqrt(x * x + y * y + z * z);
-            if (len > 1e-5f)
-            {
-                pc[0][0] = x / len;
-                pc[0][1] = y / len;
-                pc[0][2] = z / len;
-                sun = true;
-            }
-        }
-        pc[0][3] = sun ? 1.0f : 0.0f;
-        sun_frame_ = frame;
-        sun_ok_ = sun;
-        std::memcpy(sun_, pc[0], 12);
-        std::memcpy(pc[1], game[2], 12);  // c73
-        pc[1][3] = s.translucency;
-        std::memcpy(pc[2], game[1], 12);  // c72
-        pc[2][3] = 0.45f;
-        D3DMATRIX inv_view{};
-        if (Inverse(view, inv_view))
-        {
-            pc[3][0] = inv_view._41;
-            pc[3][1] = inv_view._42;
-            pc[3][2] = inv_view._43;
-        }
-        DWORD fog_on = 0, fog_colour = 0, alpha_ref = 0, alpha_test = 0, blend_on = 0, src = 0, dst = 0;
-        d->GetRenderState(D3DRS_FOGENABLE, &fog_on);
-        d->GetRenderState(D3DRS_FOGCOLOR, &fog_colour);
-        d->GetRenderState(D3DRS_ALPHAREF, &alpha_ref);
-        d->GetRenderState(D3DRS_ALPHATESTENABLE, &alpha_test);
-        d->GetRenderState(D3DRS_ALPHABLENDENABLE, &blend_on);
-        d->GetRenderState(D3DRS_SRCBLEND, &src);
-        d->GetRenderState(D3DRS_DESTBLEND, &dst);
-        Colour(pc[4], fog_colour);
-        pc[4][3] = fog_on != 0 ? 1.0f : 0.0f;
-        // No soft edges here: Atlantis leaf sheets are edge everywhere, and
-        // blended edges showed the sky through every leaf as a pale fringe.
-        const bool smooth = false;
-        pc[5][0] = (alpha_ref & 255) / 255.0f;
-        pc[5][1] = smooth ? 1.0f : 0.0f;
-        pc[5][2] = 0.35f * s.shading;
-        pc[5][3] = s.shading;
-        pc[6][0] = 0.18f * s.variety;
-        pc[6][1] = 0.1f * s.variety;
-        pc[6][2] = 0.12f * s.variety;
-        pc[6][3] = static_cast<float>(s.debug);
-        {
-            IDirect3DBaseTexture9* t{};
-            d->GetTexture(0, &t);
-            D3DSURFACE_DESC td{};
-            if (t != nullptr)
-            {
-                if (t->GetType() == D3DRTYPE_TEXTURE) static_cast<IDirect3DTexture9*>(t)->GetLevelDesc(0, &td);
-                t->Release();
-            }
-            pc[7][0] = static_cast<float>(std::max(td.Width, 1u));
-            pc[7][1] = static_cast<float>(std::max(td.Height, 1u));
-            pc[7][2] = 0.3f;
-            pc[7][3] = Wetness();
-        }
-        pc[8][0] = SnowCover() * s.snow;
+        Wind(s, true, false, c14, c15, c30);
+        const float seconds = Seconds();
+        float offset[3]{};
+        LeafWindOffset(world, seconds, c14, c15, c30, offset);
+        // game_wvp is stored in the same column-register layout used by the
+        // client's vs_1_1 m4x4 instruction. Add the clip-space wind vector to
+        // the fourth component of c0-c3, which translates every original
+        // billboard vertex without changing its shape or indices.
+        const float clip[4] = {
+            offset[0] * vp._11 + offset[1] * vp._21 + offset[2] * vp._31,
+            offset[0] * vp._12 + offset[1] * vp._22 + offset[2] * vp._32,
+            offset[0] * vp._13 + offset[1] * vp._23 + offset[2] * vp._33,
+            offset[0] * vp._14 + offset[1] * vp._24 + offset[2] * vp._34,
+        };
+        for (int output = 0; output < 4; ++output) game_wvp[output * 4 + 3] += clip[output];
 
-        float saved[12][4]{}, saved_ps[9][4]{};
-        if (FAILED(d->GetVertexShaderConstantF(200, &saved[0][0], 12)) || FAILED(d->GetPixelShaderConstantF(0, &saved_ps[0][0], 9))) return false;
-        IDirect3DPixelShader9* game_ps{};
-        d->GetPixelShader(&game_ps);
         d3d_queue::SetExternalDraw(true);
-        d->SetVertexShaderConstantF(200, &c[0][0], 12);
-        d->SetPixelShaderConstantF(0, &pc[0][0], 9);
-        d->SetVertexShader(leaf_vs);
-        d->SetPixelShader(leaf_ps);
-        d->SetRenderState(D3DRS_FOGENABLE, FALSE);
-        if (smooth)
-        {
-            d->SetRenderState(D3DRS_ALPHAREF, 8);
-            d->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-            d->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-            d->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-        }
+        d->SetVertexShaderConstantF(0, game_wvp, 4);
         d3d_queue::SetExternalDraw(false);
         d3d_queue::DrawUnfiltered(d, call);
         d3d_queue::SetExternalDraw(true);
-        d->SetVertexShader(game_vs);
-        d->SetPixelShader(game_ps);
-        d->SetVertexShaderConstantF(200, &saved[0][0], 12);
-        d->SetPixelShaderConstantF(0, &saved_ps[0][0], 9);
-        d->SetRenderState(D3DRS_FOGENABLE, fog_on);
-        if (smooth)
-        {
-            d->SetRenderState(D3DRS_ALPHAREF, alpha_ref);
-            d->SetRenderState(D3DRS_ALPHABLENDENABLE, blend_on);
-            d->SetRenderState(D3DRS_SRCBLEND, src);
-            d->SetRenderState(D3DRS_DESTBLEND, dst);
-        }
+        d->SetVertexShaderConstantF(0, original_wvp, 4);
         d3d_queue::SetExternalDraw(false);
-        if (game_ps != nullptr) game_ps->Release();
         ++g_stats.leaves;
         return true;
     }
@@ -1067,7 +1035,7 @@ struct Renderer
         vc[13][2] = AsFloat(rs(D3DRS_FOGDENSITY));
         vc[13][3] = rs(D3DRS_FOGENABLE) != 0 ? static_cast<float>(fog_table != 0 ? fog_table : rs(D3DRS_FOGVERTEXMODE)) : 0.0f;
         float c14[4]{}, c15[4]{}, c30[4]{};
-        Wind(s, false, c14, c15, c30);
+        Wind(s, false, false, c14, c15, c30);
         vc[14][0] = rs(D3DRS_RANGEFOGENABLE) != 0 && fog_table == 0 ? 1.0f : 0.0f;
         const float storm = c30[2];
         vc[14][1] = 6.0f * s.grass * (1.0f + 2.5f * storm);  // units of sway at the blade tops
@@ -1128,6 +1096,38 @@ struct Renderer
         ++g_stats.reasons[reason];
     }
 
+    // The weather queue adds a raw depth-only copy after the original draw.
+    // Atlantis leaves are replaced in the colour draw and move with wind, but
+    // the raw copy would otherwise use the game's static leaf shader. That
+    // leaves two different alpha-tested silhouettes in the depth buffer and
+    // is what makes only some cards pop as the wind changes their overlap.
+    // Draw the same replacement in the depth copy so weather still receives
+    // leaf depth and both passes use identical positions.
+    bool DrawRawDepthLeaves(IDirect3DDevice9* d, const d3d_queue::DrawCall& call)
+    {
+        DWORD colour_write = 0xF, zwrite = FALSE, alpha_test = FALSE;
+        d->GetRenderState(D3DRS_COLORWRITEENABLE, &colour_write);
+        d->GetRenderState(D3DRS_ZWRITEENABLE, &zwrite);
+        d->GetRenderState(D3DRS_ALPHATESTENABLE, &alpha_test);
+        if ((colour_write & 0x7u) != 0 || zwrite != TRUE || alpha_test != TRUE) return false;
+        IDirect3DBaseTexture9* texture{};
+        d->GetTexture(0, &texture);
+        if (texture == nullptr) return false;
+        texture->Release();
+        IDirect3DVertexShader9* shader{};
+        if (FAILED(d->GetVertexShader(&shader)) || shader == nullptr) return false;
+        const bool leaf = IsLeafShader(shader);
+        if (!leaf)
+        {
+            shader->Release();
+            return false;
+        }
+        const Settings& s = g_settings_copies[g_settings_index.load(std::memory_order_acquire)];
+        const bool done = s.enabled && !g_disabled.load(std::memory_order_relaxed) && Ready(d) && DrawLeaves(d, call, shader, s);
+        shader->Release();
+        return done;
+    }
+
     bool Draw(IDirect3DDevice9* d, const d3d_queue::DrawCall& call)
     {
         const Settings& s = g_settings_copies[g_settings_index.load(std::memory_order_acquire)];
@@ -1145,15 +1145,36 @@ struct Renderer
         }
         IDirect3DBaseTexture9* texture{};
         d->GetTexture(0, &texture);
+        DWORD color_write = 0x7;
+        d->GetRenderState(D3DRS_COLORWRITEENABLE, &color_write);
+        const bool color_pass = (color_write & 0x7u) != 0;
         if (g_probe.load(std::memory_order_relaxed) > 0 && texture != nullptr) Probe(d, texture, game_vs, call);
         if (game_vs != nullptr)
         {
             bool done = false;
-            if (texture != nullptr && IsLeafShader(game_vs) && Ready(d)) done = DrawLeaves(d, call, game_vs, s);
+            const bool leaf_shader = texture != nullptr && IsLeafShader(game_vs);
+            if (leaf_shader && !color_pass) ++g_stats.depth_only_leaves;
+            // A primary-target leaf depth pass must use the same moving
+            // geometry as the visible pass. Leaving the game's static leaf
+            // shader here creates a second silhouette in depth; only the
+            // cards that overlap that silhouette then pop as wind moves.
+            if (leaf_shader && Ready(d))
+            {
+                done = DrawLeaves(d, call, game_vs, s);
+                if (!done) ++g_stats.leaf_fallback;
+            }
             game_vs->Release();
             if (texture != nullptr) texture->Release();
             return done;
         }
+        // Fixed-function tree parts also need the replacement in a primary
+        // depth-only pass. A static depth silhouette followed by a moving
+        // colour silhouette has the same pop-through failure as Atlantis
+        // leaves. The custom shaders preserve the current colour-write state.
+        // The fixed-function tree path can also be seen by reflection,
+        // shadow, and other off-screen passes. Keep those passes on the
+        // game's original material just like the Atlantis leaf path above.
+        if (!d3d_queue::DeviceOnPrimaryTarget()) return false;
         if (texture == nullptr) return false;
         if (d != device || !tried) Ready(d);
         int kind = Classify(texture);
@@ -1311,8 +1332,10 @@ struct Renderer
         vc[13][1] = AsFloat(rs(D3DRS_FOGEND));
         vc[13][2] = AsFloat(rs(D3DRS_FOGDENSITY));
         vc[13][3] = fog_on != 0 ? static_cast<float>(mode) : 0.0f;
-        // Wind: a breeze always, a storm bends the trees much harder.
-        Wind(s, leaves, vc[14], vc[15], vc[30]);
+        // Wind: a breeze always, a storm bends the trees much harder. Branch
+        // bob is rigid per tree in the shader, so it does not reorder leaf
+        // cards against one another.
+        Wind(s, leaves, true, vc[14], vc[15], vc[30]);
         vc[14][0] = rs(D3DRS_RANGEFOGENABLE) != 0 && fog_table == 0 ? 1.0f : 0.0f;
         D3DMATERIAL9 material{};
         d->GetMaterial(&material);
@@ -1590,15 +1613,20 @@ bool Filter(IDirect3DDevice9* device, const d3d_queue::DrawCall& call)
     return g_renderer->Draw(device, call);
 }
 
+bool FilterRawDraw(IDirect3DDevice9* device, const d3d_queue::DrawCall& call)
+{
+    return g_renderer != nullptr && g_renderer->DrawRawDepthLeaves(device, call);
+}
+
 void Status()
 {
     const Settings& s = g_settings;
     char line[400];
     std::snprintf(line, sizeof(line),
         "Trees %s: wind %.1f, branches %.1f, flutter %.1f, storm %.1f, translucency %.1f, shading %.1f, variety %.1f, soft edges %s. "
-        "Drawn %u (%u parts by matrix), Atlantis leaf draws %u, grass draws %u, kept original %u (layout %u, stages %u/%u, unlit %u, blend %u, test %u, reflection %u, other %u), unbounded %u, textures checked %u.",
+        "Drawn %u (%u parts by matrix), Atlantis leaf draws %u (fallback %u, offscreen %u, depth-only %u), grass draws %u, kept original %u (layout %u, stages %u/%u, unlit %u, blend %u, test %u, reflection %u, other %u), unbounded %u, textures checked %u.",
         s.enabled ? "on" : "off", s.wind, s.branches, s.flutter, s.storm, s.translucency, s.shading, s.variety, s.smooth ? "on" : "off",
-        g_stats.drawn.load(), g_stats.parts.load(), g_stats.leaves.load(), g_stats.grass.load(), g_stats.skipped.load(), g_stats.reasons[0].load(), g_stats.reasons[1].load(), g_stats.reasons[2].load(),
+        g_stats.drawn.load(), g_stats.parts.load(), g_stats.leaves.load(), g_stats.leaf_fallback.load(), g_stats.offscreen_leaves.load(), g_stats.depth_only_leaves.load(), g_stats.grass.load(), g_stats.skipped.load(), g_stats.reasons[0].load(), g_stats.reasons[1].load(), g_stats.reasons[2].load(),
         g_stats.reasons[3].load(), g_stats.reasons[4].load(), g_stats.reasons[5].load(), g_stats.reasons[6].load(), g_stats.reasons[7].load(),
         g_stats.unbounded.load(), g_stats.checks.load());
     chat::Print(line);
@@ -1680,6 +1708,7 @@ bool Install(LogFunction log)
     static Renderer renderer;
     g_renderer = &renderer;
     d3d_queue::SetDrawFilter(&Filter);
+    d3d_queue::SetRawDrawFilter(&FilterRawDraw);
     chat::Install(log);
     chat::RegisterCommand("treefx", &Command);
     LogLine(g_settings.enabled ? L"installed (on)" : L"installed (off in btmod-trees.txt)");

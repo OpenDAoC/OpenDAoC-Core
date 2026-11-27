@@ -93,17 +93,17 @@ VOut main(VIn i) {
     // same way from the tree's origin, so the pieces stay together; only the
     // leaves add branch bob and flutter on top. Each tree has its own phase.
     float t = Camera.w * Wind.z;
-    float3 off = wp - base;
     float phase = random * 6.2831853;
     float gust, h;
-    wp += TreeWind(base, wp, Up.xyz, WindDir, t, phase, Wind.y, Extra.z, gust, h);
+    float3 windPoint = Shape.w < 1.5 ? base + Up.xyz * 700 : wp;
+    wp += TreeWind(base, windPoint, Up.xyz, WindDir, t, phase, Wind.y, Extra.z, gust, h);
     if (Shape.w < 1.5) {
-        float3 horiz = off - Up.xyz * dot(off, Up.xyz);
-        float reach = saturate(length(horiz) / max(Crown.w * scale, 1));
-        float storm = Extra.z;
-        float bob = sin(t * 1.5 + phase * 2.3 + dot(wp.xy - base.xy, float2(0.004, 0.0035))) * Extra.y * reach * gust;
+        // Alpha-tested leaf cards are not depth-sorted. Keep their wind and
+        // branch bob rigid per tree so neighboring cards never swap depth order
+        // as they move.
+        float bob = sin(t * 1.5 + phase * 2.3) * Extra.y * gust;
         wp += Up.xyz * bob + WindDir.xyz * (bob * 0.4);
-        float flutter = sin(t * 3.6 + dot(wp, float3(0.011, 0.009, 0.007)) + phase) * Wind.w * heightFraction * gust;
+        float flutter = sin(t * 3.6 + phase) * Wind.w * 0.5 * gust;
         wp += (Up.xyz * 0.6 + WindDir.xyz) * flutter;
     }
 
@@ -184,6 +184,8 @@ float4 LTime      : register(c208); // w seconds
 float4 LWind      : register(c209); // y sway amplitude, z speed, w flutter
 float4 LWindDir   : register(c210); // xyz direction, w gustiness
 float4 LExtra     : register(c211); // y branch bob, z storm
+float4 LWindVP[4]  : register(c216); // world wind delta through that same WVP
+float4 LBaseWvp[4] : register(c212); // the game's per-draw WVP, as row vectors
 
 struct LIn {
     float4 position : POSITION0;
@@ -196,18 +198,26 @@ struct LOut {
     float2 uv : TEXCOORD0;
     float4 world : TEXCOORD1;    // xyz world position, w fog factor
     float4 normal : TEXCOORD2;   // crown normal, w per-tree random
-    float4 diffuse : TEXCOORD3;  // the game's own lighting of this leaf
+    float4 diffuse : COLOR0;     // fixed-function leaf lighting / alpha input
     float2 shape : TEXCOORD4;    // x how far out from the trunk (0..1), y height fraction
+    float fog : FOG;             // fixed-function fog factor, as in the client draw
 };
 float LHash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
 
 LOut main(LIn i) {
     LOut o;
     float4 r0 = float4(i.position.x, -i.position.y, -i.position.z, 1);
-    float4 corner = C[4 + (int)(i.colour.z * 64 + 0.5)];
+    // SpeedTree stores these as normalized indices. Far-card LOD vertices can
+    // land exactly on 1 after conversion; never let one address the first
+    // register of the next constant table.
+    int cornerIndex = (int)(i.colour.z * 64.0);
+    cornerIndex = min(max(cornerIndex, 0), 63);
+    int clusterIndex = (int)(i.colour.x * 64.0);
+    clusterIndex = min(max(clusterIndex, 0), 63);
+    float4 corner = C[4 + cornerIndex];
     corner.yz = -corner.yz;
     r0 += corner;
-    float4 cluster = C[76 + (int)(i.colour.x * 64 + 0.5)];
+    float4 cluster = C[76 + clusterIndex];
     r0.xyz = r0.xyz * cluster.w + cluster.xyz;
     float light = max(dot(i.normal, C[71].xyz), i.colour.w);
     o.diffuse = light * C[73] + C[72];
@@ -216,7 +226,8 @@ LOut main(LIn i) {
 
     float3 up = float3(0, 0, -1);
     float3 base = LW[3].xyz;
-    float3 wp = r0.x * LW[0].xyz + r0.y * LW[1].xyz + r0.z * LW[2].xyz + base;
+    float3 staticWp = r0.x * LW[0].xyz + r0.y * LW[1].xyz + r0.z * LW[2].xyz + base;
+    float3 wp = staticWp;
     float random = LHash(base.xy * 0.001);
     float3 off = wp - base;
     float h = max(dot(off, up), 0);
@@ -228,20 +239,30 @@ LOut main(LIn i) {
     o.shape = float2(reach, saturate(h / 1400));
 
     float t = LTime.w * LWind.z;
-    float lift = h / 1000;
     float phase = random * 6.2831853;
     float gust, h2;
-    wp += TreeWind(base, wp, up, LWindDir, t, phase, LWind.y, LExtra.z, gust, h2);
-    float outer = saturate(lift * 1.5) * (0.4 + 0.6 * reach);
-    float storm = LExtra.z;
-    // Per leaf cluster, so each card moves as a whole instead of its corners apart.
-    float cl = dot(cluster.xyz, float3(0.09, 0.07, 0.05));
-    float bob = sin(t * 1.5 + phase * 2.3 + cl) * LExtra.y * outer * gust;
+    // Atlantis leaf cards are alpha-tested and depth-unsorted. Move the whole
+    // crown as one rigid unit: independent cluster offsets change the cards'
+    // depth order and make overlapping cut-outs pop in and out. LExtra.y is
+    // deliberately zero for this path; bark/classic parts may still use the
+    // user-configured branch bob.
+    float3 leafAnchor = base + up * 700;
+    wp += TreeWind(base, leafAnchor, up, LWindDir, t, phase, LWind.y, LExtra.z, gust, h2);
+    float bob = sin(t * 1.5 + phase * 2.3) * LExtra.y * gust;
     wp += up * bob + LWindDir.xyz * (bob * 0.4);
-    float flutter = sin(t * 3.6 + cl * 3.1 + phase) * LWind.w * outer * gust;
+    float flutter = sin(t * 3.6 + phase) * LWind.w * 0.5 * gust;
     wp += (up * 0.6 + LWindDir.xyz) * flutter;
     o.world = float4(wp, fog);
-    o.position = mul(float4(wp, 1), float4x4(LVP[0], LVP[1], LVP[2], LVP[3]));
+    o.fog = fog;
+    // Keep the un-winded position exactly on the game's LOD/draw transform;
+    // the world-space wind delta is converted into that same draw transform.
+    float4 staticClip = mul(float4(r0.xyz, 1), float4x4(LBaseWvp[0], LBaseWvp[1], LBaseWvp[2], LBaseWvp[3]));
+    // The game WVP contains the Atlantis camera-facing billboard transform.
+    // Apply the world-space wind through the same per-draw transform; using a
+    // plain view-projection here makes far cards use a second coordinate system
+    // and flash when the view crosses a billboard angle.
+    float4 windClip = mul(float4(wp - staticWp, 0), float4x4(LWindVP[0], LWindVP[1], LWindVP[2], LWindVP[3]));
+    o.position = staticClip + windClip;
     return o;
 }
 #endif
@@ -256,19 +277,19 @@ float4 LEye      : register(c3);   // camera
 float4 LFog      : register(c4);   // fog colour, w fog on
 float4 LParams   : register(c5);   // alpha threshold, soft edges, crown shade, crown lighting mix
 float4 LVariety  : register(c6);   // hue, brightness, saturation spread, debug view
-float4 LTex      : register(c7);   // texture width, height, distance coverage, wetness
+float4 LTex      : register(c7);   // texture width, height, unused, wetness
 float4 LSnow     : register(c8);   // x snow lying on the crown (0..1)
 
 float LLuma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
 
-float4 main(float2 uv : TEXCOORD0, float4 world : TEXCOORD1, float4 crown : TEXCOORD2, float4 diffuse : TEXCOORD3,
+float4 main(float2 uv : TEXCOORD0, float4 world : TEXCOORD1, float4 crown : TEXCOORD2, float4 diffuse : COLOR0,
             float2 shape : TEXCOORD4) : COLOR {
+    // Atlantis uses the fixed-function sampler for both colour and alpha.
+    // Keep that exact implicit screen-space LOD: forcing an alpha mip from
+    // world distance changes the binary alpha-test silhouette as a billboard
+    // turns, which is the source of the angle-dependent leaf flashes.
     float4 tex = tex2D(Leaves, uv);
     float alpha = tex.a * saturate(diffuse.a);
-    // Mips average the leaves away: keep far canopies full instead of see-through.
-    float2 texel = uv * LTex.xy;
-    float lod = log2(max(max(length(ddx(texel)), length(ddy(texel))), 1e-4));
-    alpha *= 1 + max(lod, 0) * LTex.z;
     float3 albedo = tex.rgb;
     float random = crown.w;
     float r2 = frac(random * 7.31), r3 = frac(random * 13.7);
@@ -277,9 +298,13 @@ float4 main(float2 uv : TEXCOORD0, float4 world : TEXCOORD1, float4 crown : TEXC
     albedo = lerp(LLuma(albedo), albedo, 1 + (r3 - 0.5) * 2 * LVariety.z);
     albedo *= 1 + (random - 0.5) * 2 * LVariety.y;
 
-    float3 V = normalize(LEye.xyz - world.xyz);
     float3 up = float3(0, 0, -1);
-    float3 n = normalize(crown.xyz + V * 0.35);
+    // Keep leaf lighting in world space.  Adding the camera vector here makes
+    // every crown change its normal, and therefore its brightness, when the
+    // camera turns even though the tree and the sun have not moved.  That is
+    // especially visible on distant Atlantis cards, where one changed pixel
+    // can make a whole cut-out appear to flash.
+    float3 n = normalize(crown.xyz);
     float3 L = LSun.xyz;
     float wrap = LAmbient.w;
     float ndl = saturate((dot(n, L) + wrap) / (1 + wrap));
@@ -295,12 +320,14 @@ float4 main(float2 uv : TEXCOORD0, float4 world : TEXCOORD1, float4 crown : TEXC
     albedo *= lerp(1, 0.78, wet);
     float3 lit = albedo * diffuse.rgb * shape_light;
     if (LSun.w > 0) {
-        float3 hv = normalize(L + V);
+        float3 hv = normalize(L + up);
         lit += LSunCol.rgb * pow(saturate(dot(n, hv)), 24) * 0.2 * wet * inner;   // only wet leaves shine
     }
     if (LSun.w > 0) {
-        // Sunlight through the leaves: strongest looking toward the sun, the thin outside glows.
-        float through = pow(saturate(dot(-V, L)), 3) * 0.7 + saturate(dot(-n, L)) * 0.3;
+        // Sunlight through the leaves: stable world-space back-lighting.  A
+        // view-dependent term here makes all cards brighten/darken together as
+        // the camera rotates, which reads as a flash rather than translucency.
+        float through = saturate(dot(-n, L));
         lit += albedo * float3(1.1, 1.15, 0.55) * LSunCol.rgb * through * (0.35 + 0.65 * shape.x) * LSunCol.w * (1 - 0.6 * wet);
     }
     float3 colour = lerp(albedo * diffuse.rgb, lit, LParams.w);

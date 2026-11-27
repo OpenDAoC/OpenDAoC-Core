@@ -1927,6 +1927,11 @@ async function registerServiceCommands(): Promise<void> {
       ...config.uiOptions,
       weatherCommandsAllowed,
     });
+    console.info("[Game launch] runtime patch DLL selected", {
+      path: statsPanelDllPath ?? null,
+      exports: runtimePatchStartExports,
+      developmentOverride: process.env.BTUI_STATS_PANEL_DEV_DLL ?? null,
+    });
     if (runtimePatchStartExports.length > 0 && !statsPanelDllPath) {
       console.warn(
         "[Game launch] runtime patch DLL is unavailable; weather and tree effects will not start",

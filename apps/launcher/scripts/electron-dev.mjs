@@ -89,15 +89,14 @@ const developmentEnv = {
     ? {
         BTUI_CEF_MODE: process.env.BTUI_CEF_MODE ?? "1",
         VITE_BTUI_CEF_MODE: process.env.VITE_BTUI_CEF_MODE ?? "true",
-        BTUI_CEF_DEV_BRIDGE:
-          process.env.BTUI_CEF_DEV_BRIDGE?.trim() || developmentBridgePath,
+        // Electron dev must use the binaries built by this invocation. Do not
+        // inherit a stale override from a previous VS Code terminal/session.
+        BTUI_CEF_DEV_BRIDGE: developmentBridgePath,
         // The downloaded CEF runtime does not own the source-built weather
         // module. Always load the freshly built module in Electron dev so a
         // stale or incomplete cached runtime cannot silently disable weather
         // and tree animation.
-        BTUI_STATS_PANEL_DEV_DLL:
-          process.env.BTUI_STATS_PANEL_DEV_DLL?.trim() ||
-          developmentStatsPanelPath,
+        BTUI_STATS_PANEL_DEV_DLL: developmentStatsPanelPath,
       }
     : {}),
 };

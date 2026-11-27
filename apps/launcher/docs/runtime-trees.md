@@ -18,7 +18,12 @@
   2026-11-25, was 1: players found the trees moving too fast, most of all
   in blizzards), so the slow sway takes about 10 s per cycle, the storm's
   whip about 5.3 s, gust fronts about 6.9 s, branch bob about 6 s and leaf
-  flutter about 2.5 s. Leaf cards flutter per cluster, as whole cards.
+  flutter about 2.5 s. Atlantis leaf cards use one rigid per-tree offset so
+  their alpha-tested overlap cannot reorder as the wind moves. Atlantis leaves
+  intentionally omit the per-branch bob component: the client submits separate
+  card batches with different matrices, so that component can reorder
+  overlapping cut-outs at a billboard angle and make individual leaf pieces
+  pop. Bark and classic-tree parts still use the configured branch bob.
 - **Grass.** The ground's grass batches (fixed-function, vertex colours, one
   uv, alpha tested and blended, an unrotated unscaled matrix, quads) sway
   from the blade tops (texture v near 0), with the same gust fronts, through
@@ -28,9 +33,14 @@
   `grass` key, saved as 1 in every existing file, is ignored.
 - **Leaves lit as a round crown.** The sunny side and the outside of the crown
   are brighter, the inside and the side away from the sun darker. Sunlight
-  shines through the leaves when you look toward the sun. Each tree gets a
-  slightly different shade of green.
-  Far canopies keep their coverage instead of thinning to see-through mips.
+  shines through the leaves with world-space, camera-independent lighting, so
+  turning the view does not brighten or darken every crown at once. Each tree
+  gets a slightly different shade of green.
+  Atlantis leaf alpha stays a plain binary cut-out. Its alpha mip is chosen
+  from camera distance rather than screen-space derivatives, while RGB keeps
+  normal filtering. The wind offset also goes through the game's per-draw
+  camera-facing WVP, so a far billboard cannot switch coordinate systems at a
+  view angle and flash its leaf cards.
 - **Weather.** Leaves and bark darken when wet (about 5 s to get wet, a minute
   to dry), wet leaves get a soft sheen; in snowfall snow settles on the tops of
   the crowns over about 30 s and melts over about 2 minutes.
@@ -45,8 +55,9 @@ on/off in `btmod-trees.txt`.
 
 d3d_queue has a draw filter (`d3d_queue::SetDrawFilter`). It sees every game
 draw on the device thread (the worker while recording), with the game's state
-set, and can draw it itself and put the state back. The depth-only redraws
-(`kDrawIndexedRaw`) and btmod's own passes skip it.
+set, and can draw it itself and put the state back. Raw depth/plate copies use
+the separate `SetRawDrawFilter` path so an Atlantis leaf copy can reuse the
+same winded geometry without being mistaken for a second game draw.
 
 game1127 draws two kinds of trees:
 
@@ -57,7 +68,7 @@ game1127 draws two kinds of trees:
   card corner offsets, `c76[v5.x*64]` cluster offset (xyz) and scale (w),
   c71 light direction (model space), c72 ambient, c73 light colour, c74 fog
   start/range. Positions are flipped `(x, -y, -z)` before the cluster offset.
-  `LEAF_VS` repeats that maths in `vs_3_0` (btmod's constants in c200-c211)
+  `LEAF_VS` repeats that maths in `vs_3_0` (btmod's constants in c200-c215)
   and adds the wind; `LEAF_PS` keeps the game's per-leaf light and shapes it.
   Leaves keep the plain alpha test: blended soft edges showed the sky through
   every leaf as a pale fringe.
@@ -71,9 +82,11 @@ game1127 draws two kinds of trees:
 
 Fixed-function parts of an Atlantis tree whose textures are not in the table
 (birch trunks) are found by the tree's world position, remembered from its leaf
-draws for 200 ms, and drawn as bark. Only leaf draws register a position: a
-classic tree's matrix can be shared with other things. Draws with the identity
-world matrix (the game's CPU-skinned figures, whose cloak texture can share a
+draws for ten seconds, and drawn as bark. The cache is a 65,536-entry
+allocation-free table so the expanded Very Far/Extreme Far vegetation pool
+does not evict nearby trees. Only leaf draws register a position: a classic
+tree's matrix can be shared with other things. Draws with the identity world
+matrix (the game's CPU-skinned figures, whose cloak texture can share a
 fingerprint) are never taken.
 
 Lights: the game's D3D lights never pass through d3d_queue's SetLight hooks

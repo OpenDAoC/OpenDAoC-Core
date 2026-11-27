@@ -137,6 +137,7 @@ bool OnPrimaryTarget()
 }
 TagHandler g_tag_handler{};
 std::atomic<DrawFilter> g_draw_filter{};
+std::atomic<RawDrawFilter> g_raw_draw_filter{};
 // Up to four features clean up before a reset (weather, monster corpses...).
 ResetHandler g_reset_handlers[4]{};
 PresentHandler g_present_handler{};
@@ -399,9 +400,18 @@ std::uint32_t g_track_ttf[8]{};
 std::uint32_t g_track_vs{}, g_track_ps{}, g_track_decl{}, g_track_fvf{};
 bool g_track_uses_fvf{};
 std::uint32_t g_track_rt{}, g_track_ds{};
+// The recording-thread tracker above is intentionally ahead of the worker.
+// Filters must use the target that the worker has actually bound for the draw
+// being replayed, otherwise a target change in the next queued command can
+// classify the current tree draw as an off-screen pass (or vice versa).
+std::uint32_t g_device_rt{};
 D3DVIEWPORT9 g_track_viewport{};
 D3DMATRIX g_track_projection{};
 bool g_have_projection{};
+bool DeviceTargetIsPrimary()
+{
+    return g_device_rt == 0 || g_primary_rt == 0 || g_device_rt == g_primary_rt;
+}
 // Non-null while a real draw is being drawn into the atlas instead.
 const float* g_redirect_crop{};
 std::uint32_t g_frame{};
@@ -1822,6 +1832,7 @@ HRESULT __stdcall ResetHook(Device* device, D3DPRESENT_PARAMETERS* parameters)
         back->Release();
     }
     g_game_rt = 0;
+    g_device_rt = 0;
     g_enabled = was_enabled;
     return result;
 }
@@ -1869,7 +1880,10 @@ void Execute(const std::uint32_t* w, std::uint32_t op)
     case kIndices: g.set_indices(device, Pointer<IDirect3DIndexBuffer9>(w[2])); break;
     case kVsConstantF: g.set_vs_constant_f(device, w[2], reinterpret_cast<const float*>(w + 4), w[3]); break;
     case kPsConstantF: g.set_ps_constant_f(device, w[2], reinterpret_cast<const float*>(w + 4), w[3]); break;
-    case kRenderTarget: g.set_render_target(device, w[2], Pointer<IDirect3DSurface9>(w[3])); break;
+    case kRenderTarget:
+        if (w[2] == 0) g_device_rt = w[3];
+        g.set_render_target(device, w[2], Pointer<IDirect3DSurface9>(w[3]));
+        break;
     case kDepthStencil: g.set_depth_stencil(device, Pointer<IDirect3DSurface9>(w[2])); break;
     case kBeginScene: g.begin_scene(device); break;
     case kEndScene: g.end_scene(device); break;
@@ -1891,8 +1905,20 @@ void Execute(const std::uint32_t* w, std::uint32_t op)
             g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]);
         else g_effect_filtered = true;
         break;
-    case kDrawRaw: g.draw(device, static_cast<D3DPRIMITIVETYPE>(w[2]), w[3], w[4]); break;
-    case kDrawIndexedRaw: g.draw_indexed(device, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]); break;
+    case kDrawRaw:
+    {
+        const DrawCall call{false, static_cast<D3DPRIMITIVETYPE>(w[2]), 0, 0, 0, w[3], w[4]};
+        const RawDrawFilter filter = g_raw_draw_filter.load(std::memory_order_acquire);
+        if (filter == nullptr || !filter(device, call)) g.draw(device, call.type, call.start, call.count);
+        break;
+    }
+    case kDrawIndexedRaw:
+    {
+        const DrawCall call{true, static_cast<D3DPRIMITIVETYPE>(w[2]), static_cast<INT>(w[3]), w[4], w[5], w[6], w[7]};
+        const RawDrawFilter filter = g_raw_draw_filter.load(std::memory_order_acquire);
+        if (filter == nullptr || !filter(device, call)) g.draw_indexed(device, call.type, call.base, call.minimum, call.vertices, call.start, call.count);
+        break;
+    }
     case kHighlight:
         if (g_highlight_handler != nullptr)
         {
@@ -2254,6 +2280,11 @@ bool WorldMatrices(D3DMATRIX* view, D3DMATRIX* projection)
     return true;
 }
 
+bool DeviceOnPrimaryTarget()
+{
+    return DeviceTargetIsPrimary();
+}
+
 DWORD GameFogColour()
 {
     return g_game_fog_colour;
@@ -2362,6 +2393,11 @@ int DeviceLights(const D3DLIGHT9** lights, const BOOL** enabled)
 void SetDrawFilter(DrawFilter filter)
 {
     g_draw_filter.store(filter, std::memory_order_release);
+}
+
+void SetRawDrawFilter(RawDrawFilter filter)
+{
+    g_raw_draw_filter.store(filter, std::memory_order_release);
 }
 
 HRESULT DrawUnfiltered(IDirect3DDevice9* device, const DrawCall& call)
