@@ -130,17 +130,18 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            int selectedIndex = 0;
+            // Rolls are picked by their fixed number (as /lootroll list shows it), never by position: positions
+            // shift as other rolls end, which sent choices to the wrong item.
+            LootRollPlayerState selectedRoll = rolls[0];
             if (args.Length >= 3)
             {
-                if (!int.TryParse(args[2], out int parsedIndex) || parsedIndex < 1 || parsedIndex > rolls.Count)
+                selectedRoll = int.TryParse(args[2], out int number) ? rolls.Find(r => r.number == number) : null;
+                if (selectedRoll == null)
                 {
-                    DisplayMessage(client, $"Choose a loot roll number from 1 to {rolls.Count}.");
+                    DisplayMessage(client, $"You have no open loot roll number {args[2]}.");
                     ShowActiveRolls(client, player);
                     return;
                 }
-
-                selectedIndex = parsedIndex - 1;
             }
             else if (rolls.Count > 1)
             {
@@ -149,12 +150,11 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            LootRollPlayerState selectedRoll = rolls[selectedIndex];
             if (!GroupLootRollService.TrySubmitChoice(player, selectedRoll.rollId, choice, out string error, out LootRollPlayerState state))
             {
                 DisplayMessage(client, error ?? "Could not submit loot roll choice.");
                 if (state != null)
-                    DisplayRoll(client, selectedIndex + 1, state);
+                    DisplayRoll(client, state);
                 return;
             }
 
@@ -359,8 +359,8 @@ namespace DOL.GS.Commands
             }
 
             client.Out.SendMessage("Active loot rolls:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            for (int i = 0; i < rolls.Count; i++)
-                DisplayRoll(client, i + 1, rolls[i]);
+            foreach (LootRollPlayerState roll in rolls)
+                DisplayRoll(client, roll);
 
             bool needGreed = rolls.Count > 0 && IsNeedGreed(rolls[0]);
             client.Out.SendMessage(needGreed
@@ -368,7 +368,7 @@ namespace DOL.GS.Commands
                 : "Use /lootroll roll [#] or /lootroll close [#].", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        private static void DisplayRoll(GameClient client, int index, LootRollPlayerState roll)
+        private static void DisplayRoll(GameClient client, LootRollPlayerState roll)
         {
             int secondsRemaining = Math.Max(0, (int)Math.Ceiling((roll.endsAtUtc - DateTime.UtcNow).TotalSeconds));
 
@@ -386,7 +386,7 @@ namespace DOL.GS.Commands
             }
 
             client.Out.SendMessage(
-                $"{index}. {roll.itemName} [{roll.mode}] - {secondsRemaining}s left, {details}",
+                $"{roll.number}. {roll.itemName} [{roll.mode}] - {secondsRemaining}s left, {details}",
                 eChatType.CT_System,
                 eChatLoc.CL_SystemWindow);
         }

@@ -344,6 +344,7 @@ namespace DOL.GS
             LootRollSession session = new(Guid.NewGuid().ToString("N"), worldItemId, worldItem, sourceName, players, mode, decisionSeconds, ClampMaxRolls(maxRolls));
             lock (Sync)
             {
+                session.Number = NextFreeRollNumber();
                 Sessions[session.RollId] = session;
                 WorldItemSessionIds[worldItemId] = session.RollId;
             }
@@ -363,8 +364,8 @@ namespace DOL.GS
                 DOL.GS.Tips.TipTriggers.OnLootRollStarted(participant);
 
             string howToRoll = mode == LootRollMode.NeedGreed
-                ? "Use /lootroll need #, /lootroll greed #, or /lootroll pass # if the BTUI window is unavailable."
-                : "Use /lootroll roll # or /lootroll pass # if the BTUI window is unavailable.";
+                ? $"Use /lootroll need {session.Number}, /lootroll greed {session.Number}, or /lootroll pass {session.Number} if the BTUI window is unavailable."
+                : $"Use /lootroll roll {session.Number} or /lootroll pass {session.Number} if the BTUI window is unavailable.";
             SendGroupMessage(players, $"Loot roll started for {worldItem.Item.GetName(1, true)}. You have {decisionSeconds} seconds to decide. {howToRoll}");
             _ = ResolveAfterDelay(session.RollId, decisionSeconds);
             return true;
@@ -1275,8 +1276,26 @@ namespace DOL.GS
                     }
                 }
 
+                // Dictionary order is not stable once sessions are removed, and positions shift whenever another
+                // roll ends, so commands address rolls by their fixed number and the list is shown in that order.
+                activeRolls.Sort((a, b) => a.number.CompareTo(b.number));
                 return activeRolls;
             }
+        }
+
+        // The lowest number no open roll is using. A roll keeps its number until it ends, so "/lootroll roll 3"
+        // means the same item the whole time even while other rolls start and finish around it. Caller holds Sync.
+        private static int NextFreeRollNumber()
+        {
+            HashSet<int> used = new();
+            foreach (LootRollSession open in Sessions.Values)
+                used.Add(open.Number);
+
+            int number = 1;
+            while (used.Contains(number))
+                number++;
+
+            return number;
         }
 
         /// <summary>The item an unresolved roll is for, as the roll window shows it; null once it is over.</summary>
@@ -1694,6 +1713,7 @@ namespace DOL.GS
             return new LootRollPlayerState
             {
                 rollId = session.RollId,
+                number = session.Number,
                 item = new DOL.GS.API.AppInventoryItem(session.WorldItem.Item),
                 itemName = session.ItemName,
                 sourceName = session.SourceName,
@@ -2035,6 +2055,9 @@ namespace DOL.GS
             }
 
             public string RollId { get; }
+
+            // Fixed for the roll's lifetime; what /lootroll list shows and /lootroll roll # takes.
+            public int Number { get; set; }
             public string WorldItemId { get; }
             public LootRollMode Mode { get; }
             public int DecisionSeconds { get; }
@@ -2135,6 +2158,9 @@ namespace DOL.GS
     public sealed class LootRollPlayerState
     {
         public string rollId { get; set; }
+
+        // The roll's fixed number for the /lootroll commands (stays the same until the roll ends).
+        public int number { get; set; }
         public DOL.GS.API.AppInventoryItem item { get; set; }
         public string itemName { get; set; }
         public string sourceName { get; set; }
