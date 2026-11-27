@@ -33,6 +33,9 @@ namespace DOL.GS
             return base.HasAbility(keyName);
         }
 
+        /// <summary>Respawn of the big raid bosses (the realm dragons and Legion).</summary>
+        protected const int RaidBossRespawnInterval = 8 * 60 * 60 * 1000;
+
         public override int RespawnInterval { get => (3600 * 1000); set => base.RespawnInterval = value; }
 
         public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
