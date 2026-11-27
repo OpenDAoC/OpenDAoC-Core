@@ -18,6 +18,7 @@ namespace DOL.GS
 
         public override bool IsVisibleToPlayers => true;
         public override int MeleeAttackRange => 350;
+        public override int RespawnInterval { get => RaidBossRespawnInterval; set => base.RespawnInterval = value; }
         public override int MaxHealth => (int) (Config.BaseMaxHealth * RaidEncounterHealthScalingFactor);
         public override double GetArmorAbsorb(eArmorSlot slot) => 0.25;
         public override double GetArmorAF(eArmorSlot slot)
@@ -98,7 +99,6 @@ namespace DOL.GS
 
             MeleeDamageType = Config.MeleeDamageType;
             TetherRange = LAIR_RADIUS;
-            RespawnInterval = Properties.SET_SI_EPIC_ENCOUNTER_RESPAWNINTERVAL * 60000;
             DragonBrain brain = new(Config);
 
             brain.RaidEncounter = new(brain)

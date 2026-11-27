@@ -17,6 +17,8 @@ namespace DOL.GS.Scripts
 
         private static IArea legionArea = null;
 
+        public override int RespawnInterval { get => RaidBossRespawnInterval; set => base.RespawnInterval = value; }
+
         [ScriptLoadedEvent]
         public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
@@ -87,7 +89,6 @@ namespace DOL.GS.Scripts
 
             // demon
             BodyType = 2;
-            RespawnInterval = Properties.SET_SI_EPIC_ENCOUNTER_RESPAWNINTERVAL * 60000;//1min is 60000 miliseconds
             Faction = FactionMgr.GetFactionByID(191);
 
             LegionBrain sBrain = new LegionBrain();
