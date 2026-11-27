@@ -12,7 +12,7 @@ namespace Blackthorn.Bots.Tests;
 public sealed partial class AutonomousBotWorldTests
 {
     [Fact]
-    public void BotLoadNoticeUsesBtPlayerWorldEntryOnceEvenWhenEnteredGameIsAlreadyTrue()
+    public void WelcomeNoticeUsesBtPlayerWorldEntryOnceEvenWhenEnteredGameIsAlreadyTrue()
     {
         Region region = EnsureWorld();
         var packets = new DummyPacketLib();
@@ -31,11 +31,7 @@ public sealed partial class AutonomousBotWorldTests
         try
         {
             Assert.True(player.AddToWorld());
-            string[] expected = {
-                "Over the next few days we'll be unleashing a lot of bots into the world, they'll play the game as normal; please note:",
-                "these bots are ONLY for load testing purposes, we're using them to optimise the performance of the server; they will not exist on/after launch",
-                "If they kill your mobs over the next few days; sorry, feel free to slap them in-game"
-            };
+            string[] expected = { "Welcome to Blackthorn" };
             foreach (string text in expected)
             {
                 DummyPacketMessage message = Assert.Single(packets.Messages, message => message.Text == text);
