@@ -142,14 +142,16 @@ namespace DOL.GS
             }
         }
 
-        public static Guild CreateGuild(eRealm realm, string guildName, GamePlayer creator = null)
+        /// <param name="founderAccount">Account founding the guild; checked against guild name
+        /// bindings. Null for GM and system guilds, which skip that check.</param>
+        public static Guild CreateGuild(eRealm realm, string guildName, GamePlayer creator = null, string founderAccount = null)
         {
             if (!IsValidGuildName(guildName))
                 return null;
 
             lock (_lock)
             {
-                if (DoesGuildExist(guildName))
+                if (DoesGuildExist(guildName) || (founderAccount != null && !GuildNameBindingService.IsAllowed(guildName, founderAccount)))
                 {
                     creator?.Out.SendMessage($"{guildName} already exists. Please choose a different name.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return null;
