@@ -31,7 +31,65 @@ namespace DOL.GS.Commands
             if( output.Count <= 0 )
                 output.Add( "There are no zones with active bonuses at this time." );
 
+            DisplayCurrentZoneXpBreakdown( client.Player, output );
+            DisplayParticipationKeepOwnershipBonus( client.Player, output );
+
             client.Out.SendCustomTextWindow( "Zones bonuses", output );
+        }
+
+        /// <summary>
+        /// Displays the XP bonus currently applying to the player's zone and XP group.
+        /// </summary>
+        private static void DisplayCurrentZoneXpBreakdown( GamePlayer player, List<string> output )
+        {
+            Zone zone = player.CurrentZone;
+            output.Add( "YOUR CURRENT ZONE XP" );
+
+            if( zone is null )
+            {
+                output.Add( "> Current zone bonus is unavailable." );
+                output.Add( "" );
+                return;
+            }
+
+            ZoneXpBonusBreakdown bonus = ZoneBonus.GetPlayerXPBreakdown( player );
+            output.Add( $"> Zone: {zone.Description}" );
+            output.Add( $"> Configured zone XP: {bonus.ConfiguredZonePercent:+#;-#;+0}%" );
+            output.Add( $"> Enemy-realm XP: {bonus.EnemyRealmPercent:+#;-#;+0}%" );
+
+            if( bonus.KeepPercent > 0 )
+            {
+                string groupText = bonus.KeepBonusSharedWithGroup
+                    ? $"shared with your XP group; qualified by {bonus.KeepQualifiedPlayer}"
+                    : "qualified by you";
+                output.Add( $"> Keep XP: {bonus.KeepPercent:+#;-#;+0}% ({bonus.KeepTier}: {bonus.KeepNames}; {groupText})" );
+            }
+            else
+            {
+                output.Add( "> Keep XP: +0% (no eligible keep in this zone for you or your XP group)" );
+            }
+
+            output.Add( $"> Total zone/keep XP (monster and player kills): {bonus.TotalPercent:+#;-#;+0}%" );
+            output.Add( "" );
+        }
+
+        /// <summary>
+        /// Displays the realm's current keep-ownership bonus to frontier participation rewards.
+        /// </summary>
+        private static void DisplayParticipationKeepOwnershipBonus( GamePlayer player, List<string> output )
+        {
+            RealmOwnershipBonus.Result bonus = RealmOwnershipBonus.Calculate( player.Realm );
+
+            output.Add( "FRONTIER PARTICIPATION" );
+            output.Add( $"> Keep ownership: +{bonus.Percent}% to participation XP/RP/gold/BP" );
+
+            foreach( string line in bonus.Breakdown )
+                output.Add( $"> {line}" );
+
+            if( bonus.Percent == 0 )
+                output.Add( "> No keep-ownership contribution bonus is currently active." );
+
+            output.Add( "" );
         }
 
         /// <summary>

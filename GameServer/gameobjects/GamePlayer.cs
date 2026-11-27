@@ -5396,7 +5396,10 @@ namespace DOL.GS
 
             long baseXp = arguments.ExpBase;
             long zoneBonus = 0;
-            if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES)
+            // Monster and player kills already include the zone XP in their zone/keep bonus
+            // (ZoneBonus.GetPlayerXPBonusAmount), so only other multiplied sources get it here.
+            if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES
+                && arguments.XPSource is not eXPSource.NPC and not eXPSource.Player)
             {
                 zoneXpPercent = ZoneBonus.GetXPBonus(CurrentZone) * 0.01;
                 zoneBonus = baseXp * ZoneBonus.GetXPBonus(CurrentZone) / 100;
@@ -5500,7 +5503,7 @@ namespace DOL.GS
                     expBafBonusStr = $" + {arguments.BafBonusPercent:P0} BAF bonus";
                 //expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
                 if (arguments.ExpOutpostBonus > 0)
-                    expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
+                    expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} zone/keep bonus";
                 if (arguments.DownlevelXpPenaltyPercent > 0)
                     expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel camp penalty";
                 if (arguments.AppliedXpChargeBonus > 0)

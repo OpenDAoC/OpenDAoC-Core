@@ -225,7 +225,6 @@ namespace DOL.GS
 
             var primaryThreshold = Properties.FRONTIER_PRIMARY_PORT_THRESHOLD;
             var secondaryThreshold = Properties.FRONTIER_SECONDARY_PORT_THRESHOLD;
-            var BPBonus = Properties.FRONTIER_DYNAMIC_ZONE_BPBONUS;
 
             //get the average enemy counts for each realm
             var albEnemies = GetWeightedEnemyCount(eRealm.Albion);
@@ -271,7 +270,6 @@ namespace DOL.GS
                     PortalPlayerCounts[zone.ID]?.Clear();
                 }
                 
-                zone.BonusBountypoints = IsPrimaryZone(zone) || IsSecondaryZone(zone) ? BPBonus : 0;
             }
             
             //broadcast any relevant changes

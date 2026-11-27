@@ -1463,10 +1463,6 @@ namespace DOL.GS.Keeps
 			if (!IsPortalKeep && ServerProperties.Properties.USE_KEEP_BALANCING)
 				GameServer.KeepManager.UpdateBaseLevels();
 
-			//update the counts of keeps for the bonuses
-			if (ServerProperties.Properties.USE_LIVE_KEEP_BONUSES)
-				KeepBonusMgr.UpdateCounts();
-
 			SaveIntoDatabase();
 
 			if (wasInCombat || previousRealm != realm)

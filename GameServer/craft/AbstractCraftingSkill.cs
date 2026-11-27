@@ -836,22 +836,6 @@ namespace DOL.GS
 				previous = craftingTime;
 			}
 
-			//keep bonuses reduction in crafting time
-			if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_5, (eRealm)player.Realm))
-			{
-				craftingTime = (int)(craftingTime / 1.05);
-				experienceTime = (int)(experienceTime / 1.05);
-				Trace(step: "Keep bonus Craft_Timers_5", before: previous, factor: 1.05, after: craftingTime);
-				previous = craftingTime;
-			}
-			else if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_3, (eRealm)player.Realm))
-			{
-				craftingTime = (int)(craftingTime / 1.03);
-				experienceTime = (int)(experienceTime / 1.03);
-				Trace(step: "Keep bonus Craft_Timers_3", before: previous, factor: 1.03, after: craftingTime);
-				previous = craftingTime;
-			}
-
 			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipe.Level);
 			double mod = 1.0;
 			switch (con)
