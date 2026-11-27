@@ -352,10 +352,15 @@ namespace DOL.GS
         /// </summary>
         /// <param name="rank">The realm's current rank.</param>
         /// <param name="choiceByRank">Chosen bonus indexed by rank; index 0 is unused.</param>
-        public static StandingBonusTable BuildBonusTable(int rank, IReadOnlyList<EStandingBonus> choiceByRank)
+        /// <param name="isSworn">Whether this is the account's sworn realm; grants loyalist membership.</param>
+        public static StandingBonusTable BuildBonusTable(int rank, IReadOnlyList<EStandingBonus> choiceByRank, bool isSworn = false)
         {
             int highestRank = Math.Min(rank, RealmStandingCatalog.MaxRank);
             List<(StandingBonusGrant Grant, int GrantRank)> grants = new();
+
+            // The oath itself grants channel membership, independently of earned ranks or choices.
+            if (isSworn)
+                grants.Add((StandingBonusGrant.Switch(EStandingBonus.StandingChannel), 0));
 
             for (int grantRank = 1; grantRank <= highestRank; grantRank++)
             {

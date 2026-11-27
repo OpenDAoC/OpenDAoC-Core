@@ -1509,6 +1509,8 @@ namespace DOL.GS
                 SaveState(state);
                 OnStandingChanged(state.AccountName);
 
+                LoyalistChatService.AnnouncePledge(state.AccountName, realm);
+
                 return RealmStandingResult.Ok(
                     $"You have sworn loyalty to {GlobalConstants.RealmToName(realm)}. Your standing in the other realms falls back to {RealmStandingCatalog.GetRankName(settings.UnswornMaxRank)}, and you may no longer play them without forsaking this oath.");
             }

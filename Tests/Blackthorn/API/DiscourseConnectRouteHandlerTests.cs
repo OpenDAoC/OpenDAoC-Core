@@ -174,10 +174,13 @@ namespace DOL.GS.Blackthorn.API
         }
 
         [Test]
-        [TestCase(1, "loyalist-alb")]
-        [TestCase(2, "loyalist-mid")]
-        [TestCase(3, "loyalist-hib")]
-        public async Task Connect_AddsForumGroupsForRankSixStanding(int realm, string realmGroup)
+        [TestCase(1, "loyalist-alb", true)]
+        [TestCase(1, "loyalist-alb", false)]
+        [TestCase(2, "loyalist-mid", true)]
+        [TestCase(2, "loyalist-mid", false)]
+        [TestCase(3, "loyalist-hib", true)]
+        [TestCase(3, "loyalist-hib", false)]
+        public async Task Connect_ForumGroupsFollowOathInsteadOfRank(int realm, string realmGroup, bool sworn)
         {
             await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
             string oldSecret = Properties.DISCOURSE_CONNECT_SECRET;
@@ -195,22 +198,28 @@ namespace DOL.GS.Blackthorn.API
                 // than who is allowed to hold standing at all.
                 Properties.REALM_STANDING_STAFF_ONLY = false;
 
-                string accountName = $"standingaccount{realm}";
+                string accountName = $"standingaccount{realm}{(sworn ? "sworn" : "neutral")}";
                 host.Database.AddObject(CreateVerifiedAccount(accountName, "Standing Forum Hero"));
 
-                // The forum group rides on the automatic rank 6 channel bonus, so rank alone is enough.
+                // The oath grants membership immediately; no rank-six requirement remains.
+                host.Database.AddObject(new DBRealmStandingAccount
+                {
+                    AccountName = accountName,
+                    SwornRealm = sworn ? (byte)realm : (byte)0,
+                    SwornAt = DateTime.UtcNow
+                });
                 host.Database.AddObject(new DBRealmStanding
                 {
                     AccountName = accountName,
                     Realm = (byte)realm,
-                    Rank = 6,
-                    StandingPoints = RealmStandingCatalog.GetThreshold(6),
+                    Rank = sworn ? 1 : 8,
+                    StandingPoints = RealmStandingCatalog.GetThreshold(sworn ? 1 : 8),
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 });
 
-                ClassicAssert.IsTrue(RealmStandingBonusMgr.TryGetBonusRealm(accountName, EStandingBonus.StandingChannel, out eRealm standingRealm, out _));
-                ClassicAssert.AreEqual((eRealm)realm, standingRealm);
+                ClassicAssert.AreEqual(sworn, RealmStandingBonusMgr.TryGetBonusRealm(accountName, EStandingBonus.StandingChannel, out eRealm standingRealm, out _));
+                ClassicAssert.AreEqual(sworn ? (eRealm)realm : eRealm.None, standingRealm);
 
                 string token = host.SignInAccount(accountName);
                 using HttpRequestMessage request = CreateSsoRequest(token);
@@ -219,7 +228,10 @@ namespace DOL.GS.Blackthorn.API
                 ClassicAssert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
                 Dictionary<string, string> redirectQuery = ParseQueryString(response.Headers.Location.Query);
                 Dictionary<string, string> payload = ParseQueryString(Encoding.UTF8.GetString(Convert.FromBase64String(redirectQuery["sso"])));
-                ClassicAssert.AreEqual($"loyalist,{realmGroup}", payload["add_groups"]);
+                if (sworn)
+                    ClassicAssert.AreEqual($"loyalist,{realmGroup}", payload["add_groups"]);
+                else
+                    ClassicAssert.IsFalse(payload.ContainsKey("add_groups"));
             }
             finally
             {
