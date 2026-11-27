@@ -15,7 +15,7 @@ namespace DOL.GS.Commands
         "/standing advance <bonus> - rise one rank and take that rank's bonus",
         "/standing choose <rank> <bonus> - set the bonus for a rank you already hold",
         "/standing change <rank> - buy the right to change the bonus you chose at a rank",
-        "/standing swear - swear loyalty to your current realm at your class trainer, unlocking the higher ranks",
+        "/standing swear - swear loyalty to your current realm at your class trainer, joining /loyalist and unlocking the higher ranks",
         "/standing flexible - give up choosing your bonuses for a shorter RvR realm wait, at your class trainer",
         "/standing neutral - take back your chosen bonuses and the longer RvR realm wait, at your class trainer",
         "/standing forsake - prepare to break your oath",
@@ -107,7 +107,7 @@ namespace DOL.GS.Commands
 
             Send(client, status.swornRealm == 0
                 ? $"Your standing is {status.modeName}. You may reach rank {status.unswornMaxRank} in each realm, and must wait {status.rvrTimerMinutes} minutes after going into RvR in one realm before you can go into RvR in another."
-                : $"You are sworn to {status.swornRealmName}.");
+                : $"You are sworn to {status.swornRealmName} and may use /loyalist to speak with your fellow loyalists.");
 
             if (!status.canChooseBonuses)
                 Send(client, "Flexible standing takes its ranks on its own and keeps only the bonuses each rank grants automatically. Any bonuses you had chosen are set aside, and return with you if you go back to neutral standing.");

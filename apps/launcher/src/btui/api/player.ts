@@ -51,10 +51,12 @@ export interface FrontierXpBonus {
   percent: number;
   /** From the RvR zone XP rate over the normal rate. */
   ratePercent: number;
-  /** From the zone's own bonus (already doubled in active frontier zones). */
+  /** From the zone's own configured bonus. */
   zonePercent: number;
-  /** The zone is an active frontier zone (zone bonus doubled). */
-  activeZone: boolean;
+  /** From being in an enemy realm's frontier zone. */
+  enemyRealmPercent: number;
+  /** From the best guild/alliance/realm keep in this zone for the player or their XP group. */
+  keepPercent: number;
 }
 
 export class PlayerInfo {

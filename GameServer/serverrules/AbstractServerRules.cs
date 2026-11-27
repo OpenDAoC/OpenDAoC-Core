@@ -2293,47 +2293,6 @@ namespace DOL.GS.ServerRules
             processor.ProcessRewards(out isWorthAnything, out playerRealmPointsEarned);
         }
 
-        internal static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward, out double outpostPercentBonus)
-        {
-            //outpost XP
-            //1.54 http://www.camelotherald.com/more/567.shtml
-            //- Players now receive an exp bonus when fighting within 16,000
-            //units of a keep controlled by your realm or your guild.
-            //You get 20% bonus if your guild owns the keep or a 10% bonus
-            //if your realm owns the keep.
-
-            const double GUILD_OUTPOST_PERCENT_BONUS = 0.2;
-            const double REALM_OUTPOST_PERCENT_BONUS = 0.1;
-            const int OUTPOST_RADIUS = 16000;
-
-            // [BT] Out parameter
-            outpostPercentBonus = 0.0;
-            AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(playerToAward.CurrentRegionID, playerToAward, OUTPOST_RADIUS);
-
-            if (keep != null)
-            {
-                if (keep.Guild != null && keep.Guild == playerToAward.Guild)
-                    outpostPercentBonus = GUILD_OUTPOST_PERCENT_BONUS;
-                else if (keep.Realm == playerToAward.Realm && GameServer.Instance.Configuration.ServerType is EGameServerType.GST_Normal)
-                   outpostPercentBonus = REALM_OUTPOST_PERCENT_BONUS;
-            }
-
-            long outpostBonus = (long) (baseXpReward * outpostPercentBonus);
-
-            // Merge global keep bonuses for simplicity's sake.
-            if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_5, playerToAward.Realm))
-            {
-                outpostBonus += (long) (baseXpReward / 100.0 * 5);
-                outpostPercentBonus += 0.05;
-            }
-            else if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_3, playerToAward.Realm))
-            {
-                outpostBonus += (long) (baseXpReward / 100.0 * 3);
-                outpostPercentBonus += 0.03;
-            }
-
-            return outpostBonus;
-        }
 
         /// <summary>
         /// Gets the Realm of an living for name text coloring

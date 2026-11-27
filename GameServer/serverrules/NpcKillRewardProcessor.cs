@@ -43,6 +43,7 @@ namespace DOL.GS.ServerRules
         private long _guildBonus;
         private long _bafBonus;
         private long _outpostBonus;
+        private ZoneXpBonusBreakdown _zoneXpBreakdown;
         private long _xpChargeBonus;
         private long _totalReward;
         private bool _modifiedByDamage;
@@ -78,6 +79,7 @@ namespace DOL.GS.ServerRules
             _guildBonus = 0;
             _bafBonus = 0;
             _outpostBonus = 0;
+            _zoneXpBreakdown = ZoneXpBonusBreakdown.None;
             _xpChargeBonus = 0;
             _totalReward = 0;
             _modifiedByDamage = false;
@@ -168,7 +170,8 @@ namespace DOL.GS.ServerRules
             _groupBonus = CalculateGroupBonus(out double groupBonusPercent);
             _guildBonus = CalculateGuildBonus(out double guildBonusPercent);
             _bafBonus = CalculateBafBonus(out double bafBonusPercent);
-            _outpostBonus = AbstractServerRules.CalculateOutpostExperienceBonus(_player, _baseXpReward, out double outpostBonusPercent);
+            _outpostBonus = ZoneBonus.GetPlayerXPBonusAmount(_player, _baseXpReward, out _zoneXpBreakdown);
+            double outpostBonusPercent = _zoneXpBreakdown.TotalPercent / 100.0;
             _xpChargeBonus = CalculateXpChargeBonus();
 
             GainedExperienceEventArgs arguments = new(_npc, _baseXpReward, _campBonus, _groupBonus, _guildBonus, _bafBonus, _outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, _downlevelXpPenaltyPercent, _xpChargeBonus);
@@ -580,6 +583,9 @@ namespace DOL.GS.ServerRules
 
             _player.Out.SendMessage($"Base XP: {_baseXpReward.ToString("N0", format)} | Solo Cap : {_xpCap.ToString("N0", format)} | %Cap: {(double) _baseXpReward / _xpCap * 100:0.##}%", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+            if (_outpostBonus > 0 && _player.XPLogState is eXPLogState.On)
+                _player.Out.SendMessage($"Zone/keep bonuses: +{_outpostBonus.ToString("N0", format)} XP ({_zoneXpBreakdown.TotalPercent}%)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
             if (_player.XPLogState is eXPLogState.Verbose)
             {
                 long xpNeededForLevel = _player.ExperienceForNextLevel - _player.ExperienceForCurrentLevel;
@@ -615,7 +621,7 @@ namespace DOL.GS.ServerRules
                     _player.Out.SendMessage($"BaF: {_bafBonus.ToString("N0", format)} | {bafPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 if (_outpostBonus > 0)
-                    _player.Out.SendMessage($"Outpost: {_outpostBonus.ToString("N0", format)} | {outpostPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    _player.Out.SendMessage($"Zone/keep bonus: {_outpostBonus.ToString("N0", format)} | {outpostPercent:0.##}% total ({_zoneXpBreakdown.GetSourceSummary()})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
     }

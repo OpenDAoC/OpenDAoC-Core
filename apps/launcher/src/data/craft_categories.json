@@ -3884,8 +3884,6 @@
         {
           "name": "recharge stone",
           "items": [
-            "lesser_recharge_stone",
-            "recharge_stone",
             "greater_recharge_stone"
           ]
         },
@@ -8749,8 +8747,6 @@
         {
           "name": "recharge stone",
           "items": [
-            "lesser_recharge_stone2",
-            "recharge_stone2",
             "greater_recharge_stone2"
           ]
         },
@@ -12905,8 +12901,6 @@
         {
           "name": "recharge stone",
           "items": [
-            "lesser_recharge_stone3",
-            "recharge_stone3",
             "greater_recharge_stone3"
           ]
         },

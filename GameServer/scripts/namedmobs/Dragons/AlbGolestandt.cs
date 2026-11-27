@@ -108,11 +108,7 @@ namespace DOL.GS
             ],
 
             CreateMessenger = pathIndex => new GolestandtMessenger { PathIndex = pathIndex },
-            CreateAdd = pathIndex => new GolestandtSpawnedAdd { PathIndex = pathIndex },
-
-            BountyPointsReward = 0,
-            CurrencyItemTemplateId = "dragonscales",
-            CurrencyItemCount = 10
+            CreateAdd = pathIndex => new GolestandtSpawnedAdd { PathIndex = pathIndex }
         };
     }
 

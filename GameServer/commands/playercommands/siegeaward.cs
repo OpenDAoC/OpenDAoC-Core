@@ -8,9 +8,8 @@ namespace DOL.GS.Commands
 	[CmdAttribute(
 		"&siegeaward",
 		ePrivLevel.Player,
-		"Shows your siege participation rewards and the realm's keep ownership bonus",
-		"/siegeaward - list your open siege awards",
-		"/siegeaward bonus - show your realm's contribution bonus from keep ownership")]
+		"Shows your individual siege participation rewards",
+		"/siegeaward - list your open siege awards")]
 	public class SiegeAwardCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -19,12 +18,7 @@ namespace DOL.GS.Commands
 
 			if (args.Length > 1 && args[1].Equals("bonus", StringComparison.OrdinalIgnoreCase))
 			{
-				RealmOwnershipBonus.Result bonus = RealmOwnershipBonus.Calculate(player.Realm);
-				Send(player, $"Keep ownership contribution bonus: +{bonus.Percent}%");
-
-				foreach (string line in bonus.Breakdown)
-					Send(player, "  " + line);
-
+				Send(player, "Keep-ownership participation bonuses are now shown with /zonebonuses.");
 				return;
 			}
 

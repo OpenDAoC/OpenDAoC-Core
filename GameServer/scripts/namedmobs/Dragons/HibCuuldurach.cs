@@ -109,11 +109,7 @@ namespace DOL.GS
             ],
 
             CreateMessenger = pathIndex => new CuuldurachMessenger { PathIndex = pathIndex },
-            CreateAdd = pathIndex => new CuuldurachSpawnedAdd { PathIndex = pathIndex },
-
-            BountyPointsReward = 0,
-            CurrencyItemTemplateId = "dragonscales",
-            CurrencyItemCount = 10
+            CreateAdd = pathIndex => new CuuldurachSpawnedAdd { PathIndex = pathIndex }
         };
     }
 

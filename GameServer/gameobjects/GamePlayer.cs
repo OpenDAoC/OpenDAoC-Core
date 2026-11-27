@@ -5396,7 +5396,10 @@ namespace DOL.GS
 
             long baseXp = arguments.ExpBase;
             long zoneBonus = 0;
-            if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES)
+            // Monster and player kills already include the zone XP in their zone/keep bonus
+            // (ZoneBonus.GetPlayerXPBonusAmount), so only other multiplied sources get it here.
+            if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES
+                && arguments.XPSource is not eXPSource.NPC and not eXPSource.Player)
             {
                 zoneXpPercent = ZoneBonus.GetXPBonus(CurrentZone) * 0.01;
                 zoneBonus = baseXp * ZoneBonus.GetXPBonus(CurrentZone) / 100;
@@ -5500,7 +5503,7 @@ namespace DOL.GS
                     expBafBonusStr = $" + {arguments.BafBonusPercent:P0} BAF bonus";
                 //expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
                 if (arguments.ExpOutpostBonus > 0)
-                    expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
+                    expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} zone/keep bonus";
                 if (arguments.DownlevelXpPenaltyPercent > 0)
                     expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel camp penalty";
                 if (arguments.AppliedXpChargeBonus > 0)
@@ -11015,12 +11018,7 @@ namespace DOL.GS
             }
 
             // Check if item is purple con to the player - if so, don't apply bonuses
-            if (item.Template != null && item.CanBeRefundedForPoints)
-            {
-                if (item.IsMagical)
-                    Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            }
-            else if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
+            if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
             {
                 if (item.IsMagical)
                     Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
@@ -11439,12 +11437,7 @@ namespace DOL.GS
             if (item.SpellID > 0 && StatBuffChargeIDs.Contains(item.SpellID) && Inventory.EquippedItems.Where(x => x.SpellID == item.SpellID).Count() <= 1)
                 CancelChargeBuff(item.SpellID);
 
-            if (item.Template != null && item.CanBeRefundedForPoints)
-            {
-                if (item.IsMagical)
-                    Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            }
-            else if (GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
+            if (GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
             {
                 if (item.Bonus1 != 0)
                 {
@@ -11768,11 +11761,7 @@ namespace DOL.GS
                 {
                     (item as IGameInventoryItem).CheckValid(this);
                 }
-                if (item.Template != null && item.CanBeRefundedForPoints)
-                {
-                    Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                }
-                else if (item.IsMagical)
+                if (item.IsMagical)
                 {
                     ConColor itemConLevel = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(Level, item.Level));
                     if (itemConLevel >= ConColor.Purple && Level < 36)

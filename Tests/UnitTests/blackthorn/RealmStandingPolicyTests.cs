@@ -618,7 +618,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void StandingMerchant_IsLiveAndSaysWhatItBuysWith()
     {
-        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(7)[0];
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(6)[0];
 
         Assert.Equal(EStandingBonus.StandingMerchant, grant.Bonus);
         Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.StandingMerchant));
@@ -1294,9 +1294,9 @@ public sealed class RealmStandingPolicyTests
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 6, choiceByRank: null);
 
-        // Rank 1 grants the horse route speed and rank 6 the chat channel; a rank 6 player has both.
+        // Rank 1 grants horse route speed and rank 6 the merchant; chat requires an oath.
         Assert.Equal(2, table.Tiers[(int)EStandingBonus.HorseRouteSpeed]);
-        Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingChannel]);
+        Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingMerchant]);
     }
 
     [Fact]
@@ -1482,7 +1482,7 @@ public sealed class RealmStandingPolicyTests
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 8, choiceByRank: null);
 
         Assert.Equal(1.0, table.Values[(int)EStandingBonus.UnlockStatRespec]);
-        Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingChannel]);
+        Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingMerchant]);
     }
 
     #endregion Per rank scaling

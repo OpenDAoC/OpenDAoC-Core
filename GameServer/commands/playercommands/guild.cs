@@ -56,7 +56,7 @@ namespace DOL.GS.Commands
                 return;
 
             Group group = player.Group;
-            Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player);
+            Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player, group.Leader.AccountName);
 
             if (newGuild == null)
             {
@@ -1156,7 +1156,7 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						if (GuildMgr.DoesGuildExist(guildname))
+						if (GuildMgr.DoesGuildExist(guildname) || !GuildNameBindingService.IsAllowed(guildname, client.Account.Name))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.GuildExists"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
@@ -1209,7 +1209,7 @@ namespace DOL.GS.Commands
 						}
 						else
 						{
-							Guild newGuild = GuildMgr.CreateGuild(client.Player.Realm, guildname, client.Player);
+							Guild newGuild = GuildMgr.CreateGuild(client.Player.Realm, guildname, client.Player, client.Account.Name);
 							if (newGuild == null)
 							{
 								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, client.Player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);

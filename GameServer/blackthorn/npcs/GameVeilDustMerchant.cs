@@ -28,6 +28,13 @@ namespace DOL.GS
         /// <summary>A realm guard cloak.</summary>
         public const int GuardCloakPrice = 20;
 
+        /// <summary>
+        /// Future royal skins use this template namespace so their purchase gate cannot be
+        /// bypassed by sending a merchant slot directly. No royal skins are stocked yet.
+        /// </summary>
+        public static bool IsRoyalRealmCosmetic(string templateId) =>
+            templateId?.StartsWith("royal_realm_cosmetic_", System.StringComparison.Ordinal) == true;
+
         // Keyed by template id. The tomes name their zone only in free text, and the two Marfach
         // and Hall of the Corrupt ids are the classic and the newer zone copies. Anything sold
         // here but missing from this table costs BasePrice.
@@ -66,12 +73,18 @@ namespace DOL.GS
             return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.StandingMerchant, value: out _);
         }
 
+        internal static bool CanPurchaseItem(GamePlayer player, string templateId)
+        {
+            return HasAccess(player) && (!IsRoyalRealmCosmetic(templateId) ||
+                RealmStandingBonusMgr.IsEligibleFor(player, EStandingBonus.RoyalRealmCosmetics, out _));
+        }
+
         public override bool Interact(GamePlayer player)
         {
             if (player != null && !HasAccess(player) && IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
             {
                 TurnTo(player, 10000);
-                player.Out.SendMessage($"{Name} only trades with those who hold the Tome Merchant realm standing bonus.", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"{Name} only trades with those who hold the Standing Merchant realm standing bonus.", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
                 return true;
             }
 
@@ -112,7 +125,13 @@ namespace DOL.GS
 
             if (!HasAccess(player))
             {
-                player.Out.SendMessage($"{GetName(0, true)} only trades with those who hold the Tome Merchant realm standing bonus.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"{GetName(0, true)} only trades with those who hold the Standing Merchant realm standing bonus.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            if (!CanPurchaseItem(player, template.Id_nb))
+            {
+                player.Out.SendMessage("Royal Realm Cosmetics requires realm standing rank VIII.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
                 return;
             }
 

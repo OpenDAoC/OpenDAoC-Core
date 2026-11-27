@@ -108,7 +108,7 @@ namespace DOL.GS
                     ["require_activation"] = "false"
                 };
 
-                // The forum group rides on the same rank 3 unlock as the in-game channel. The Discourse
+                // The forum group follows the same realm oath membership as the in-game channel. The Discourse
                 // group names are the forum's own configuration, so they keep their
                 // existing spelling even though the server side concept is now realm standing.
                 if (RealmStandingBonusMgr.TryGetBonusRealm(account.Name, EStandingBonus.StandingChannel, out eRealm standingRealm, out _)

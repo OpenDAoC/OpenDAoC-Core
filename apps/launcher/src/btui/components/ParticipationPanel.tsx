@@ -163,10 +163,9 @@ export default function ParticipationPanel({ playerInfo }: Props) {
 function XpBonusRow({ bonus }: { bonus: FrontierXpBonus }) {
   const parts: string[] = [];
   if (bonus.ratePercent > 0) parts.push(`+${bonus.ratePercent}% frontier rate`);
-  if (bonus.zonePercent > 0)
-    parts.push(
-      `+${bonus.zonePercent}% zone bonus${bonus.activeZone ? " (doubled, active zone)" : ""}`,
-    );
+  if (bonus.zonePercent > 0) parts.push(`+${bonus.zonePercent}% zone bonus`);
+  if (bonus.enemyRealmPercent > 0) parts.push(`+${bonus.enemyRealmPercent}% enemy realm`);
+  if (bonus.keepPercent > 0) parts.push(`+${bonus.keepPercent}% keep`);
 
   return (
     <BTTooltip

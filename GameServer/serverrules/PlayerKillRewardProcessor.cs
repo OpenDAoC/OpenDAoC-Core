@@ -206,27 +206,24 @@ namespace DOL.GS
         private void RewardBountyPoints(int baseBpReward, double damagePercent)
         {
             int bountyPoints = (int) (baseBpReward * damagePercent);
-            bountyPoints += CalculateOutpostBonus(bountyPoints);
 
             if (bountyPoints > 0)
                 _playerToAward.GainBountyPoints(bountyPoints);
         }
 
-        private int CalculateOutpostBonus(int bountyPoints)
-        {
-            if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Bounty_Points_5, _playerToAward.Realm))
-                return (int) (bountyPoints / 100.0 * 5);
-
-            if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Bounty_Points_3, _playerToAward.Realm))
-                return (int) (bountyPoints / 100.0 * 3);
-
-            return 0;
-        }
-
         private void RewardExperience(long baseXpReward, double damagePercent, bool isFirstKill)
         {
             long experience = (long) (baseXpReward * damagePercent);
-            experience += AbstractServerRules.CalculateOutpostExperienceBonus(_playerToAward, baseXpReward, out _);
+            long zoneXpBonus = ZoneBonus.GetPlayerXPBonusAmount(_playerToAward, experience, out ZoneXpBonusBreakdown zoneXpBreakdown);
+            experience += zoneXpBonus;
+
+            if (zoneXpBonus > 0 && _playerToAward.XPLogState is not eXPLogState.Off)
+            {
+                string detail = _playerToAward.XPLogState is eXPLogState.Verbose
+                    ? $" ({zoneXpBreakdown.GetSourceSummary()})"
+                    : "";
+                _playerToAward.Out.SendMessage($"Zone/keep bonuses: +{zoneXpBonus:N0} XP ({zoneXpBreakdown.TotalPercent}%){detail}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 
             if (experience > 0)
                 _playerToAward.GainExperience(eXPSource.Player, experience);

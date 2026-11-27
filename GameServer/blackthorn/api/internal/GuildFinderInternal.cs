@@ -178,7 +178,7 @@ namespace DOL.GS
 					return;
 				}
 
-				if (GuildMgr.DoesGuildExist(guildName))
+				if (GuildMgr.DoesGuildExist(guildName) || !GuildNameBindingService.IsAllowed(guildName, character.AccountName))
 				{
 					completionSource.SetResult(new { success = false, error = "A guild with that name already exists" });
 					return;
@@ -200,7 +200,7 @@ namespace DOL.GS
 					return;
 				}
 
-				var guild = GuildMgr.CreateGuild((eRealm)character.Realm, guildName);
+				var guild = GuildMgr.CreateGuild((eRealm)character.Realm, guildName, null, character.AccountName);
 				if (guild == null)
 				{
 					completionSource.SetResult(new { success = false, error = "Could not create the guild" });

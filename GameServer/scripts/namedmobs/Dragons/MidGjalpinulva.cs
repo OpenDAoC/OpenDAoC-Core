@@ -109,11 +109,7 @@ namespace DOL.GS
             ],
 
             CreateMessenger = pathIndex => new GjalpinulvaMessenger { PathIndex = pathIndex },
-            CreateAdd = pathIndex => new GjalpinulvaSpawnedAdd { PathIndex = pathIndex },
-
-            BountyPointsReward = 0,
-            CurrencyItemTemplateId = "dragonscales",
-            CurrencyItemCount = 10
+            CreateAdd = pathIndex => new GjalpinulvaSpawnedAdd { PathIndex = pathIndex }
         };
     }
 
