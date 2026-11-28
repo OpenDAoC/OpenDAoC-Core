@@ -2268,7 +2268,13 @@ namespace DOL.GS
 				LootListID = Name.ToLower() + "_" + CurrentZone.ID;
             }
 
-            Brain?.Start();
+            // A normal death temporarily deletes the NPC before its respawn timer fires. Keep
+            // this invariant at world-entry as a safety net for NPCs that were already deleted
+            // by an older server build or by an incomplete cleanup path.
+            if (Brain == null)
+                SetOwnBrain(new StandardMobBrain());
+            else
+                Brain.Start();
 
             if (Brain is IEncounterGateOwner gateOwner)
                 gateOwner.GateCounter?.Reset();
@@ -2540,6 +2546,25 @@ namespace DOL.GS
 			return true;
 		}
 
+		private void DeleteForRespawn()
+		{
+			if (m_ownBrain is IControlledBrain)
+			{
+				Delete();
+				return;
+			}
+
+			m_preserveOwnBrainOnDelete = true;
+			try
+			{
+				Delete();
+			}
+			finally
+			{
+				m_preserveOwnBrainOnDelete = false;
+			}
+		}
+
 		/// <summary>
 		/// Marks this object as deleted!
 		/// </summary>
@@ -2585,7 +2610,8 @@ namespace DOL.GS
 
 			m_ownBrain?.Stop();
 			m_brains.Clear();
-			m_ownBrain = null;
+			if (!m_preserveOwnBrainOnDelete)
+				m_ownBrain = null;
 
 			NpcMgr.ForceRemoveNPC(this);
 		}
@@ -2610,6 +2636,7 @@ namespace DOL.GS
 		/// Holds the own NPC brain
 		/// </summary>
 		protected ABrain m_ownBrain;
+		private bool m_preserveOwnBrainOnDelete;
 
 		/// <summary>
 		/// Holds the all added to this npc brains
@@ -4618,7 +4645,14 @@ namespace DOL.GS
 			// fall together).
 			m_monsterCorpse = MonsterCorpse.TrySpawnFor(this);
 
-			Delete();
+			// Delete() also releases the brain for permanent removals. A respawning NPC is the
+			// same runtime object coming back, so preserve its own brain and let AddToWorld()
+			// start it again. Controlled pets are not eligible for this preservation because
+			// Delete() must release their owner relationship.
+			if (RespawnInterval > 0 && m_ownBrain is not IControlledBrain)
+				DeleteForRespawn();
+			else
+				Delete();
 			TempProperties.RemoveAllProperties();
 			StartRespawn();
 
@@ -4929,7 +4963,7 @@ namespace DOL.GS
 			if (remainingMs <= 0)
 				return;
 
-			Delete();
+			DeleteForRespawn();
 			StartRespawn((int) remainingMs);
 		}
 
