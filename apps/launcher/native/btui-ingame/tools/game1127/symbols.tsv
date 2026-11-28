@@ -55,6 +55,11 @@ data	PacketRingWrite	0x01047768				receive ring write index
 data	PacketRingRead	0x0104776c				receive ring read index
 data	PacketRing	0x01007768				receive ring, 0x20000 bytes
 data	PacketBytesConsumed	0x01047790				bytes taken off the ring
+# Link-dead watchdog (btmod/stability.h)
+fn	PacketPump	0x00419b45	9		int __cdecl()	every loop: pumps window messages (WM_TIMER included), then dispatches every frame on the receive ring
+fn	NetTimer	0x00444011	6		void __cdecl(int timer_id)	WM_TIMER handler; timer 10 (5 s) pings and, in the world (0x104a794 == 1), goes link-dead when 0x10477a0 is 15 s old
+data	LastPacketTick	0x010477a0				GetTickCount of the last frame PacketRead took off the ring
+data	LinkDeadReason	0x0104a80c				1 = link-dead ("client stopped receiving messages"): the world loop exits to the error screen
 # Frame pacing (btmod/stability.h)
 code	WorldFrameFloor	0x004435a1	3			cmp ecx, 0x28: world loop minimum frame time in 0.1 ms ticks (250 fps)
 call	WorldFrameDivide	0x004435ed	5	0x00777d70		__alldiv(ticks, 10): frame time in whole ms, dropping the remainder

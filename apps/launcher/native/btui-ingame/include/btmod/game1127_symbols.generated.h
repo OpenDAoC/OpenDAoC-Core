@@ -134,6 +134,20 @@ inline constexpr DataSymbol PacketRing{"PacketRing", 0x01007768U};
 // bytes taken off the ring
 inline constexpr DataSymbol PacketBytesConsumed{"PacketBytesConsumed", 0x01047790U};
 
+// every loop: pumps window messages (WM_TIMER included), then dispatches every frame on the receive ring
+using PacketPumpFn = int(__cdecl*)();
+inline constexpr FunctionSymbol PacketPump{"PacketPump", 0x00419b45U, {0x55, 0x8b, 0xec, 0x81, 0xec, 0x1c, 0x08, 0x00, 0x00}, 9};
+
+// WM_TIMER handler; timer 10 (5 s) pings and, in the world (0x104a794 == 1), goes link-dead when 0x10477a0 is 15 s old
+using NetTimerFn = void(__cdecl*)(int timer_id);
+inline constexpr FunctionSymbol NetTimer{"NetTimer", 0x00444011U, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x30}, 6};
+
+// GetTickCount of the last frame PacketRead took off the ring
+inline constexpr DataSymbol LastPacketTick{"LastPacketTick", 0x010477a0U};
+
+// 1 = link-dead ("client stopped receiving messages"): the world loop exits to the error screen
+inline constexpr DataSymbol LinkDeadReason{"LinkDeadReason", 0x0104a80cU};
+
 // cmp ecx, 0x28: world loop minimum frame time in 0.1 ms ticks (250 fps)
 inline constexpr CodeSymbol WorldFrameFloor{"WorldFrameFloor", 0x004435a1U, {0x83, 0xf9, 0x28}, 3};
 

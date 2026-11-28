@@ -43,6 +43,8 @@ constexpr std::uint32_t kRingMask = kRingSize - 1;
 LogFunction g_log{};
 void* g_frame_read{};
 void* g_packet_read{};
+void* g_packet_pump{};
+void* g_net_timer{};
 void* g_udp_frame_read{};
 void* g_hide_controls{};
 void* g_present{};
@@ -64,6 +66,7 @@ std::filesystem::path GameDirectory()
 struct Settings
 {
     bool packet_guard{true};
+    bool linkdead_guard{true};
     bool esc_guard{true};
     bool perf{false};
     int fps_cap{1000};  // 0: keep the client's own 125
@@ -95,6 +98,7 @@ Settings LoadSettings()
     {
         const bool on = value == "on";
         if (name == "packet-guard") settings.packet_guard = on;
+        else if (name == "linkdead-guard") settings.linkdead_guard = on;
         else if (name == "esc-guard") settings.esc_guard = on;
         else if (name == "perf") settings.perf = on;
         else if (name == "sse-math") settings.sse_math = on;
@@ -159,6 +163,53 @@ int __cdecl PacketReadHook(void* buffer, std::uint32_t* opcode, std::uint32_t* l
     if (result != 0 && *length < kStackBuffer)
         std::memset(static_cast<std::uint8_t*>(buffer) + *length, 0, kStackBuffer - *length);
     return result;
+}
+
+// Link-dead watchdog. Timer 10 (every 5 s) calls the client link-dead when the
+// last frame it took off the receive ring (0x10477a0) is 15 s old. That clock
+// also runs while the client itself is not reading: a long frame (shader
+// compiles, a suspended or swapped-out process, a slow disk right after world
+// entry) leaves the server's packets waiting in the socket, the first message
+// pump after it dispatches WM_TIMER before the ring is drained, and the client
+// leaves the world: it sends 0xAC, stops sending positions (0xA9) but keeps
+// pinging, so the server drops it for "Position update timeout". Only time the
+// client spent pumping counts here: a gap between pumps longer than kPumpStall
+// moves the last-frame tick forward by that gap.
+constexpr DWORD kPumpStall = 1000;
+DWORD g_pump_done{};        // GetTickCount when PacketPump last returned
+DWORD g_stall_logged{};
+
+int __cdecl PacketPumpHook()
+{
+    const int result = reinterpret_cast<sym::PacketPumpFn>(g_packet_pump)();
+    g_pump_done = GetTickCount();
+    return result;
+}
+
+void __cdecl NetTimerHook(int timer_id)
+{
+    if (timer_id == 10 && g_pump_done != 0)
+    {
+        const DWORD now = GetTickCount();
+        const DWORD gap = now - g_pump_done;
+        auto* const last_packet = reinterpret_cast<volatile DWORD*>(game::Address(sym::LastPacketTick.va));
+        const DWORD last = *last_packet;
+        if (gap > kPumpStall && last != 0)
+        {
+            const DWORD moved = static_cast<std::int32_t>(now - (last + gap)) < 0 ? now : last + gap;
+            *last_packet = moved;
+            g_pump_done = now;  // this stretch is accounted for
+            if (now - last > 14999 && now - g_stall_logged > 60000)
+            {
+                g_stall_logged = now;
+                wchar_t text[160]{};
+                swprintf_s(text, L"[stability] link-dead check held: no packets read for %lu ms, %lu ms of it a client stall",
+                    static_cast<unsigned long>(now - last), static_cast<unsigned long>(gap));
+                LogLine(text);
+            }
+        }
+    }
+    reinterpret_cast<sym::NetTimerFn>(g_net_timer)(timer_id);
 }
 
 void __cdecl CountUdpDrop()
@@ -2564,6 +2615,13 @@ bool Install(LogFunction log, void** device_vtable)
         patcher.Hook(sym::UdpFrameRead, &UdpFrameStub, &g_udp_frame_read);
         ok = patcher.Commit() && ok;
     }
+    if (settings.linkdead_guard)
+    {
+        static Patcher patcher("stability-linkdead", log);
+        patcher.Hook(sym::PacketPump, &PacketPumpHook, &g_packet_pump);
+        patcher.Hook(sym::NetTimer, &NetTimerHook, &g_net_timer);
+        ok = patcher.Commit() && ok;
+    }
     if (settings.esc_guard)
     {
         static Patcher patcher("stability-esc", log);
@@ -2685,6 +2743,7 @@ bool Install(LogFunction log, void** device_vtable)
         probe::Install(log);
     }
     LogLine(std::wstring(L"[stability] packet-guard ") + (settings.packet_guard ? L"on" : L"off") +
+        L", linkdead-guard " + (settings.linkdead_guard ? L"on" : L"off") +
         L", esc-guard " + (settings.esc_guard ? L"on" : L"off") + L", perf " + (settings.perf ? L"on" : L"off") +
         L", fps-cap " + std::to_wstring(settings.fps_cap) + L", sse-math " + (settings.sse_math ? L"on" : L"off"));
     return ok;
