@@ -240,17 +240,39 @@ public static class QuestDirectorNpcBehaviorService
             if (runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice) continue;
             QuestDirectorStep step = runtime.CurrentStep;
             if (step == null) continue;
-            for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
+            // The window opens once when the last step finishes. If the player closes it, the NPC of
+            // the last step (talk, hand-in or whisper) or the quest giver opens it again. Without this,
+            // quests ending on a whisper, a kill or an item use could only be finished by relogging.
+            bool matches = IsNpc(npc, runtime.BoundDefinition.StartNpcId);
+            for (int objectiveIndex = 0; !matches && objectiveIndex < step.Objectives.Count; objectiveIndex++)
             {
                 QuestDirectorObjective objective = step.Objectives[objectiveIndex];
-                if (objective.Type is not ("interact-npc" or "deliver-item")) continue;
-                bool matches = string.Equals(objective.Target, npc.InternalID, StringComparison.OrdinalIgnoreCase) ||
-                    npc.Brain is NpcDirectorBrain director &&
-                    string.Equals(objective.Target, director.DefinitionId, StringComparison.OrdinalIgnoreCase);
-                if (matches && QuestDirectorJournalService.OpenRewardWindow(player, runtime, npc)) return true;
+                if (objective.Type is not ("interact-npc" or "deliver-item" or "whisper-npc")) continue;
+                matches = IsNpc(npc, objective.Target);
             }
+            if (matches && QuestDirectorJournalService.OpenRewardWindow(player, runtime, npc)) return true;
         }
         return false;
+    }
+
+    private static bool IsNpc(GameNPC npc, string id) =>
+        !string.IsNullOrWhiteSpace(id) &&
+        (string.Equals(id, npc.InternalID, StringComparison.OrdinalIgnoreCase) ||
+         npc.Brain is NpcDirectorBrain director && string.Equals(id, director.DefinitionId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>True when <paramref name="runtime"/> is the player's only quest waiting for its reward window.</summary>
+    internal static bool IsOnlyAwaitingRewardChoice(GamePlayer player, QuestDirectorRuntimeState runtime)
+    {
+        if (player == null || runtime == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return false;
+        IReadOnlyList<QuestDirectorRuntimeState> runtimes = bindings.Snapshot;
+        bool found = false;
+        for (int i = 0; i < runtimes.Count; i++)
+        {
+            if (runtimes[i].Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice) continue;
+            if (!ReferenceEquals(runtimes[i], runtime)) return false;
+            found = true;
+        }
+        return found;
     }
 
     public static bool HandleInteract(GamePlayer player, GameStaticItem item)

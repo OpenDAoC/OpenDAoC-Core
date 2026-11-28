@@ -345,7 +345,11 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
 
         PlayerRewardQuestProgress selectedQuest = m_questPlayer.TempProperties
             .GetProperty<PlayerRewardQuestProgress>(QUEST_ID_PROPERTY_KEY);
-        if (selectedQuest?.ID != ID) return;
+        // The client answers every quest window with quest id 1, so the server only knows which window
+        // was answered from the last one it sent. A later offer window (another NPC, a task rumour)
+        // replaces that; then finish this quest if it is the only one waiting for its reward.
+        if (selectedQuest?.ID != ID &&
+            (selectedQuest != null || !QuestDirectorNpcBehaviorService.IsOnlyAwaitingRewardChoice(m_questPlayer, _runtime))) return;
 
         // The native client can report a selected final-reward slot even though
         // final rewards are not optional choices. Fixed-reward epics must finish
