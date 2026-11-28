@@ -96,6 +96,12 @@ namespace DOL.GS
 		/// </summary>
 		private const int MorningFogChance = 40;
 
+		/// <summary>
+		/// Peak fog bank level (0..255) of a foggy morning. Was 140..255, which players found too thick.
+		/// </summary>
+		private const int MorningFogMin = 90;
+		private const int MorningFogMax = 180;
+
 		private ScheduledTask FogTask { get; set; }
 
 		/// <summary>
@@ -133,7 +139,7 @@ namespace DOL.GS
 						peak = day.peak;
 						if (!known || (day.hour < 2 && hour >= 2))
 						{
-							peak = Util.Chance(MorningFogChance) ? (byte)Util.Random(140, 255) : (byte)0;
+							peak = Util.Chance(MorningFogChance) ? (byte)Util.Random(MorningFogMin, MorningFogMax) : (byte)0;
 							manual = false;
 						}
 						_fogDays[regionId] = (peak, hour, manual);
