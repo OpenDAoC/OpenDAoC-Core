@@ -13,7 +13,7 @@ namespace DOL.GS.MapFog
     ///
     /// The experience and money are priced like one long Quest Director quest
     /// (QuestDirectorRewardCalculator): experience is a full quest cap (60% of a level up to 15,
-    /// sliding to 40% at 20, at most 1.5 bubbles of the player's level from 40), money is <see cref="CompletionUnits"/> units of quest money. Both are
+    /// sliding to 40% at 20, at most 1.5 bubbles of the player's level from 40 and 1 bubble from 45), money is <see cref="CompletionUnits"/> units of quest money. Both are
     /// priced at the lower of the player's level and the zone's level (see <see cref="ZoneLevel"/>)
     /// plus a few levels, so a player anywhere in a zone's range is paid at their own level, but
     /// charting a starter zone at 50 pays a starter zone's gold, not a level 50 quest's.
@@ -32,11 +32,23 @@ namespace DOL.GS.MapFog
         /// <summary>From this player level the experience is capped at <see cref="HighLevelMaxShareOfLevel"/>.</summary>
         public const int HighLevelCapFrom = 40;
 
+        /// <summary>From this player level the cap drops to <see cref="TopLevelMaxShareOfLevel"/>.</summary>
+        public const int TopLevelCapFrom = 45;
+
         /// <summary>
         /// Most of the player's own level one zone may pay from <see cref="HighLevelCapFrom"/> up: 1.5 bubbles.
         /// A full quest cap per zone let a level 46 chart a dozen frontier zones to 50 in an hour.
         /// </summary>
         public const double HighLevelMaxShareOfLevel = 0.15;
+
+        /// <summary>Most of the player's own level one zone may pay from <see cref="TopLevelCapFrom"/> up: 1 bubble.</summary>
+        public const double TopLevelMaxShareOfLevel = 0.10;
+
+        /// <summary>The cap on one zone's experience as a share of the player's own level (no cap below 40).</summary>
+        public static double MaxShareOfOwnLevel(int playerLevel) =>
+            playerLevel >= TopLevelCapFrom ? TopLevelMaxShareOfLevel
+            : playerLevel >= HighLevelCapFrom ? HighLevelMaxShareOfLevel
+            : double.PositiveInfinity;
 
         private static readonly ConcurrentDictionary<ushort, int> ZoneLevels = new();
 
@@ -60,7 +72,7 @@ namespace DOL.GS.MapFog
             {
                 int ownSpanLevel = Math.Min(playerLevel, GamePlayer.MAX_LEVEL - 1);
                 long ownSpan = GamePlayer.GetExperienceAmountForLevel(ownSpanLevel) - GamePlayer.GetExperienceAmountForLevel(ownSpanLevel - 1);
-                experience = Math.Min(experience, (long)(ownSpan * HighLevelMaxShareOfLevel));
+                experience = Math.Min(experience, (long)(ownSpan * MaxShareOfOwnLevel(playerLevel)));
             }
 
             long money = (long)(CompletionUnits * QuestDirectorRewardCalculator.MobCoinDrop(level) * moneyDrop * QuestDirectorRewardCalculator.MoneyPerUnit);

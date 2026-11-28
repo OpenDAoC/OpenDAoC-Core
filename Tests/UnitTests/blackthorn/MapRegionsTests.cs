@@ -195,10 +195,15 @@ public sealed class MapRegionsTests
         Assert.Equal((long)(span39 * 0.4), MapFogRewards.Price(39, 50, 1).Experience);
         long span40 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(40) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(39);
         Assert.Equal((long)(span40 * 0.15), MapFogRewards.Price(40, 50, 1).Experience);
+        long span44 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(44) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(43);
+        Assert.Equal((long)(span44 * 0.15), MapFogRewards.Price(44, 50, 1).Experience);
+        // From 45 it is 1 bubble.
+        long span45 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(45) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(44);
+        Assert.Equal((long)(span45 * 0.10), MapFogRewards.Price(45, 50, 1).Experience);
         long span49 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(49) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(48);
-        Assert.Equal((long)(span49 * 0.15), MapFogRewards.Price(49, 50, 1).Experience);
+        Assert.Equal((long)(span49 * 0.10), MapFogRewards.Price(49, 50, 1).Experience);
         // A zone priced below the player's level is capped against the player's level, not the zone's.
-        Assert.Equal((long)(span49 * 0.15), MapFogRewards.Price(49, 45, 1).Experience);
+        Assert.Equal((long)(span49 * 0.10), MapFogRewards.Price(49, 45, 1).Experience);
         // A level 45 in a starter zone keeps the smaller starter-zone amount.
         Assert.True(MapFogRewards.Price(45, 8, 1).Experience < (long)(span40 * 0.15));
 
