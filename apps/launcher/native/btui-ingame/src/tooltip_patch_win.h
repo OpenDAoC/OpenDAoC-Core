@@ -97,8 +97,7 @@ inline bool apply_startup(HANDLE process, std::wostream& log = std::wcerr) {
         // launch with the stock tooltips instead of failing the game.
         failure(process, L"VirtualAllocEx-fixed-base", base, image_size, allocation_error, 0, log);
         if (allocation) VirtualFreeEx(process, allocation, 0, MEM_RELEASE);
-        log << L"Native tooltip patch skipped: fixed payload address unavailable.
-";
+        log << L"Native tooltip patch skipped: fixed payload address unavailable.\n";
         return true;
     }
     for (const auto& section : sections) {
