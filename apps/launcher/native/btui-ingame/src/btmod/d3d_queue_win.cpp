@@ -1824,6 +1824,19 @@ HRESULT __stdcall ResetHook(Device* device, D3DPRESENT_PARAMETERS* parameters)
     for (const ResetHandler handler : g_reset_handlers)
         if (handler != nullptr) handler();
     const HRESULT result = g.reset(device, parameters);
+    // A failed Reset is the client's "Renderer Creation Failed!" (logout, mode
+    // change): note why, since nothing else records it.
+    if (FAILED(result) && g_log != nullptr)
+    {
+        MEMORYSTATUSEX memory{sizeof(memory)};
+        GlobalMemoryStatusEx(&memory);
+        wchar_t line[220];
+        swprintf_s(line, L"[d3d-queue] Reset %ux%u windowed=%d failed: 0x%08lx, texture memory %u MB, address space free %llu MB",
+            parameters ? parameters->BackBufferWidth : 0, parameters ? parameters->BackBufferHeight : 0,
+            parameters ? parameters->Windowed : -1, static_cast<unsigned long>(result),
+            device->GetAvailableTextureMem() / (1024U * 1024U), memory.ullAvailVirtual / (1024ULL * 1024ULL));
+        g_log(line);
+    }
     // A reset makes a new back buffer.
     IDirect3DSurface9* back{};
     if (SUCCEEDED(result) && SUCCEEDED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back)) && back != nullptr)

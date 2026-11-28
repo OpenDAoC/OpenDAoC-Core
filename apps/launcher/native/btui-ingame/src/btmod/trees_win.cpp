@@ -1174,7 +1174,15 @@ struct Renderer
         // The fixed-function tree path can also be seen by reflection,
         // shadow, and other off-screen passes. Keep those passes on the
         // game's original material just like the Atlantis leaf path above.
-        if (!d3d_queue::DeviceOnPrimaryTarget()) return false;
+        // GetTexture added a reference: drop it on every way out. This return
+        // runs ~2000 times a second outdoors, and each kept texture outlived
+        // the game's own release (memory kept across zones; a default-pool one
+        // would also make the logout Reset fail).
+        if (!d3d_queue::DeviceOnPrimaryTarget())
+        {
+            if (texture != nullptr) texture->Release();
+            return false;
+        }
         if (texture == nullptr) return false;
         if (d != device || !tried) Ready(d);
         int kind = Classify(texture);
