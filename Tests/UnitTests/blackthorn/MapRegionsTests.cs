@@ -190,6 +190,18 @@ public sealed class MapRegionsTests
         Assert.Equal(23, silvermine.Level);
         Assert.Equal((long)(span23 * 0.4), silvermine.Experience);
 
+        // From 40 a zone pays at most 1.5 bubbles of the player's own level.
+        long span39 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(39) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(38);
+        Assert.Equal((long)(span39 * 0.4), MapFogRewards.Price(39, 50, 1).Experience);
+        long span40 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(40) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(39);
+        Assert.Equal((long)(span40 * 0.15), MapFogRewards.Price(40, 50, 1).Experience);
+        long span49 = DOL.GS.GamePlayer.GetExperienceAmountForLevel(49) - DOL.GS.GamePlayer.GetExperienceAmountForLevel(48);
+        Assert.Equal((long)(span49 * 0.15), MapFogRewards.Price(49, 50, 1).Experience);
+        // A zone priced below the player's level is capped against the player's level, not the zone's.
+        Assert.Equal((long)(span49 * 0.15), MapFogRewards.Price(49, 45, 1).Experience);
+        // A level 45 in a starter zone keeps the smaller starter-zone amount.
+        Assert.True(MapFogRewards.Price(45, 8, 1).Experience < (long)(span40 * 0.15));
+
         // Veil Dust falls with level, like every dust source.
         Assert.Equal(20, low.VeilDust);
         Assert.Equal(20, farmer.VeilDust);

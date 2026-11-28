@@ -13,7 +13,7 @@ namespace DOL.GS.MapFog
     ///
     /// The experience and money are priced like one long Quest Director quest
     /// (QuestDirectorRewardCalculator): experience is a full quest cap (60% of a level up to 15,
-    /// sliding to 40% at 20), money is <see cref="CompletionUnits"/> units of quest money. Both are
+    /// sliding to 40% at 20, at most 1.5 bubbles of the player's level from 40), money is <see cref="CompletionUnits"/> units of quest money. Both are
     /// priced at the lower of the player's level and the zone's level (see <see cref="ZoneLevel"/>)
     /// plus a few levels, so a player anywhere in a zone's range is paid at their own level, but
     /// charting a starter zone at 50 pays a starter zone's gold, not a level 50 quest's.
@@ -28,6 +28,15 @@ namespace DOL.GS.MapFog
 
         /// <summary>Levels above <see cref="ZoneLevel"/> still priced as the zone.</summary>
         public const int ZoneLevelAllowance = 3;
+
+        /// <summary>From this player level the experience is capped at <see cref="HighLevelMaxShareOfLevel"/>.</summary>
+        public const int HighLevelCapFrom = 40;
+
+        /// <summary>
+        /// Most of the player's own level one zone may pay from <see cref="HighLevelCapFrom"/> up: 1.5 bubbles.
+        /// A full quest cap per zone let a level 46 chart a dozen frontier zones to 50 in an hour.
+        /// </summary>
+        public const double HighLevelMaxShareOfLevel = 0.15;
 
         private static readonly ConcurrentDictionary<ushort, int> ZoneLevels = new();
 
@@ -46,6 +55,14 @@ namespace DOL.GS.MapFog
             int spanLevel = Math.Min(level, GamePlayer.MAX_LEVEL - 1);
             long span = GamePlayer.GetExperienceAmountForLevel(spanLevel) - GamePlayer.GetExperienceAmountForLevel(spanLevel - 1);
             long experience = (long)(span * QuestDirectorRewardCalculator.MaxShareOfLevelAt(level));
+
+            if (playerLevel >= HighLevelCapFrom)
+            {
+                int ownSpanLevel = Math.Min(playerLevel, GamePlayer.MAX_LEVEL - 1);
+                long ownSpan = GamePlayer.GetExperienceAmountForLevel(ownSpanLevel) - GamePlayer.GetExperienceAmountForLevel(ownSpanLevel - 1);
+                experience = Math.Min(experience, (long)(ownSpan * HighLevelMaxShareOfLevel));
+            }
+
             long money = (long)(CompletionUnits * QuestDirectorRewardCalculator.MobCoinDrop(level) * moneyDrop * QuestDirectorRewardCalculator.MoneyPerUnit);
             return new Reward(level, experience, money, VeilDustFor(level));
         }
