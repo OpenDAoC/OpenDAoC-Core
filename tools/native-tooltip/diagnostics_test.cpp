@@ -123,7 +123,12 @@ int main() {
             {Fault::hook_flush, L"stage=flush-hook"},
         };
         for (const auto& test : cases) {
-            const auto log = run(test.fault);
+            // An occupied fixed base skips the patch (stock tooltips) and lets
+            // the game launch; every other failure stops the launch.
+            const bool skips = test.fault == Fault::allocation ||
+                               test.fault == Fault::wrong_allocation;
+            const auto log = run(test.fault, skips);
+            if (skips) require(log.find(L"Native tooltip patch skipped") != std::wstring::npos);
             require(log.find(test.diagnostic) != std::wstring::npos);
             require(log.find(L"address=0x") != std::wstring::npos);
             require(log.find(L"region_size=0x") != std::wstring::npos);

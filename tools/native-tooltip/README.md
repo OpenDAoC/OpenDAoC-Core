@@ -55,7 +55,10 @@ type. Win32 errors are captured before diagnostic calls can overwrite them.
   from the required baseline. A read failure instead reports its Win32 error.
 - `VirtualAllocEx-fixed-base` identifies a reservation failure at `0x04000000`;
   the region state and allocation base distinguish occupied memory from a free
-  region. The payload cannot safely be moved without rebuilding its references.
+  region. The payload cannot safely be moved without rebuilding its references,
+  so the launcher skips the patch (stock tooltips) and still starts the game.
+  Windows on ARM x86 emulation (Parallels on Apple Silicon) can hold this
+  address and fails with Win32 error 487.
 - `WriteProcessMemory` / `verify-write`, `protect-section`, `unprotect-hook`,
   `restore-hook`, and `flush-payload` / `flush-hook` identify the specific failed
   installation operation. Byte mismatches show at most 16 bytes starting at the

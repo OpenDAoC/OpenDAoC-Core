@@ -41,6 +41,7 @@ function fixture() {
     protectProcessMemory: (_h: unknown, _a: bigint, _n: number, p: number) => {
       protections.push(p);
     },
+    queryVirtualMemory: () => null,
   } as unknown as Win32Api;
   return {
     api,
@@ -90,7 +91,7 @@ test("startup reserves tooltip memory before relocatable draw-distance allocatio
 });
 test("tooltip sections precede hooks and use final non-RWX protections", () => {
   const f = fixture();
-  applyTooltipStartupPatch(f.api, 42);
+  assert.equal(applyTooltipStartupPatch(f.api, 42), true);
   assert.deepEqual(
     f.writes.slice(-payload.hooks.length),
     payload.hooks.map((h) => BigInt(h.address)),
@@ -112,18 +113,76 @@ test("tooltip mismatch fails before allocation and writes", () => {
   assert.equal(f.writes.length, 0);
   assert.equal(f.closed(), 1);
 });
-test("tooltip allocation mismatch and failed verification never install hooks", () => {
-  for (const corrupt of [false, true]) {
+test("failed tooltip verification never installs hooks", () => {
+  const f = fixture();
+  f.api.writeProcessMemory = () => {};
+  assert.throws(() => applyTooltipStartupPatch(f.api, 42));
+  for (const h of payload.hooks)
+    assert.equal(f.memory.get(BigInt(h.address))!.toString("hex"), h.expected);
+  assert.equal(f.closed(), 1);
+});
+test("an unavailable tooltip address skips the patch without writes", () => {
+  // Windows on ARM x86 emulation can hold the fixed base: VirtualAllocEx
+  // fails with ERROR_INVALID_ADDRESS (487).
+  for (const allocate of [
+    () => 0x3000000n,
+    () => {
+      throw new Error("VirtualAllocEx failed with Win32 error 487.");
+    },
+  ]) {
     const f = fixture();
-    if (corrupt) f.api.writeProcessMemory = () => {};
-    else f.api.allocateProcessMemory = () => 0x3000000n;
-    assert.throws(() => applyTooltipStartupPatch(f.api, 42));
-    for (const h of payload.hooks)
-      assert.equal(
-        f.memory.get(BigInt(h.address))!.toString("hex"),
-        h.expected,
-      );
+    f.api.allocateProcessMemory = allocate;
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      assert.equal(applyTooltipStartupPatch(f.api, 42), false);
+    } finally {
+      console.warn = warn;
+    }
+    assert.deepEqual(f.writes, []);
     assert.equal(f.closed(), 1);
+  }
+});
+test("an unavailable tooltip address still launches the game", async () => {
+  const f = fixture();
+  f.api.allocateProcessMemory = () => {
+    throw new Error("VirtualAllocEx failed with Win32 error 487.");
+  };
+  let drawDistanceReached = false;
+  f.api.createSuspendedProcess = () => ({
+    processId: 42,
+    processHandle: 2,
+    threadHandle: 3,
+  });
+  f.api.terminateProcess = () => {};
+  f.api.allocateExecutableProcessMemory = () => {
+    drawDistanceReached = true;
+    throw new Error("stop after tooltip fallback");
+  };
+  for (const write of drawDistancePayload.writes)
+    f.memory.set(BigInt(write.address), Buffer.from(write.expected, "hex"));
+  const old = process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+  delete process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    await assert.rejects(
+      launchWindowsGameSuspended(f.api, {
+        gamePath: "C:\\game1127.dll",
+        ip: "127.0.0.1",
+        port: 10300,
+        account: "test",
+        password: "test",
+        iconPath: "",
+      }),
+      /stop after tooltip fallback/,
+    );
+    assert.equal(drawDistanceReached, true);
+  } finally {
+    console.warn = warn;
+    if (old === undefined)
+      delete process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+    else process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH = old;
   }
 });
 test("tooltip startup failure terminates child without resuming", async () => {
