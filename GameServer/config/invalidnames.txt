@@ -33,3 +33,9 @@ fuck
 
 # Exact reserved names for server identity and staff impersonation.
 /^(zyfrig|empty|gamemaster|admin|blackthorn|eden)$/
+
+# Junk names: the same non-vowel 4+ times in a row (Brrrr, Zzzzz).
+/([b-df-hj-np-tv-z])\1{3}/
+# Barcode names: a word of only I/i/l (Illi, Iiii), or one starting with 4+ I/l
+# (IlIlbob). Word-start only, so name+surname joins (DomnallIlchelgach) pass.
+/(?-i)\b([Il][Iil]{3,}\b|[Il]{4,})/

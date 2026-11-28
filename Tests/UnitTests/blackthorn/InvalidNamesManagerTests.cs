@@ -25,6 +25,27 @@ public sealed class InvalidNamesManagerTests
     [InlineData("nigger", true)]
     [InlineData("KuKluxKlan", true)]
     [InlineData("Admin", true)]
+    // Same non-vowel 4+ times in a row.
+    [InlineData("Brrr", false)]
+    [InlineData("Aaaaron", false)]
+    [InlineData("Schwartz", false)]
+    [InlineData("Gwyllt", false)]
+    [InlineData("Brrrrt", true)]
+    [InlineData("Zzzzz", true)]
+    [InlineData("HMMMM", true)]
+    [InlineData("Legolassss", true)]
+    // Barcode names made of I/i/l.
+    [InlineData("Ilsa", false)]
+    [InlineData("Lilli", false)]
+    [InlineData("Illyria", false)]
+    [InlineData("Phillip", false)]
+    [InlineData("William", false)]
+    [InlineData("Illi", true)]
+    [InlineData("Iiii", true)]
+    [InlineData("IlIlIl", true)]
+    [InlineData("lIlI", true)]
+    [InlineData("IlIlbob", true)]
+    [InlineData("Illliiillililillil", true)]
     public void ShippedRulesBlockSevereNamesWithoutCommonFalsePositives(string name, bool invalid)
     {
         var assembly = typeof(InvalidNamesManager).Assembly;
@@ -38,6 +59,31 @@ public sealed class InvalidNamesManagerTests
             File.WriteAllText(filePath, reader.ReadToEnd());
             InvalidNamesManager manager = new(filePath);
             Assert.Equal(invalid, manager[name]);
+        }
+        finally
+        {
+            File.Delete(filePath);
+        }
+    }
+
+    [Theory]
+    [InlineData("Domnall", "Ilchelgach", false)] // joined "DomnallIlchelgach" has llIl mid-word
+    [InlineData("Bob", "Smith", false)]
+    [InlineData("Bob", "Illll", true)]
+    [InlineData("Kisss", "Ssss", true)]
+    public void ShippedRulesCheckFirstAndLastNameTogether(string first, string last, bool invalid)
+    {
+        var assembly = typeof(InvalidNamesManager).Assembly;
+        string resourceName = Assert.Single(assembly.GetManifestResourceNames(),
+            candidate => candidate.EndsWith(".config.invalidnames.txt", StringComparison.Ordinal));
+        using Stream resource = assembly.GetManifestResourceStream(resourceName)!;
+        using StreamReader reader = new(resource);
+        string filePath = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(filePath, reader.ReadToEnd());
+            InvalidNamesManager manager = new(filePath);
+            Assert.Equal(invalid, manager[first, last]);
         }
         finally
         {
