@@ -92,9 +92,14 @@ inline bool apply_startup(HANDLE process, std::wostream& log = std::wcerr) {
                                      MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     const DWORD allocation_error = allocation ? ERROR_SUCCESS : GetLastError();
     if (reinterpret_cast<std::uintptr_t>(allocation) != base) {
+        // x86 emulation on Windows on ARM (Parallels on Apple Silicon) can
+        // already reserve the fixed base. Nothing has been written yet, so
+        // launch with the stock tooltips instead of failing the game.
         failure(process, L"VirtualAllocEx-fixed-base", base, image_size, allocation_error, 0, log);
         if (allocation) VirtualFreeEx(process, allocation, 0, MEM_RELEASE);
-        return false;
+        log << L"Native tooltip patch skipped: fixed payload address unavailable.
+";
+        return true;
     }
     for (const auto& section : sections) {
         if (!write(process, base + section.rva, decode(section.hex), log)) return false;

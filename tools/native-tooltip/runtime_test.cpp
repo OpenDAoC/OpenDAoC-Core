@@ -51,8 +51,9 @@ int wmain(int argc,wchar_t** argv) {
             require(VirtualAllocEx(process,reinterpret_cast<void*>(bt_tooltips::base),bt_tooltips::image_size,
                 MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE)!=nullptr);
             std::wostringstream log;
-            require(!bt_tooltips::apply_startup(process, log));
+            require(bt_tooltips::apply_startup(process, log));
             require(log.str().find(L"stage=VirtualAllocEx-fixed-base")!=std::wstring::npos);
+            require(log.str().find(L"Native tooltip patch skipped")!=std::wstring::npos);
             std::wostringstream expected;
             expected << L"allocation_base=0x" << std::hex << bt_tooltips::base;
             require(log.str().find(expected.str())!=std::wstring::npos);

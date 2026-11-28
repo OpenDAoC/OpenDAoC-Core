@@ -6,8 +6,13 @@ import {
   type Win32Api,
 } from "./win32-types.ts";
 
-/** Only for a new suspended child. The launcher must terminate on failure. */
-export function applyTooltipStartupPatch(api: Win32Api, pid: number): void {
+/**
+ * Only for a new suspended child. The launcher must terminate when this
+ * throws. Returns false, having written nothing, when the payload's fixed
+ * address is already in use: x86 emulation on Windows on ARM (Parallels on
+ * Apple Silicon) can reserve it. The game then keeps its stock tooltips.
+ */
+export function applyTooltipStartupPatch(api: Win32Api, pid: number): boolean {
   requirePid(pid);
   const handle = api.openProcess(
     pid,
@@ -31,8 +36,35 @@ export function applyTooltipStartupPatch(api: Win32Api, pid: number): void {
         );
     }
     const base = BigInt(payload.base);
-    if (api.allocateProcessMemory(handle, payload.size, base) !== base)
-      throw new Error("Native tooltip payload address is unavailable.");
+    let allocated: bigint | null = null;
+    let allocationError: unknown = null;
+    try {
+      allocated = api.allocateProcessMemory(handle, payload.size, base);
+    } catch (error) {
+      allocationError = error;
+    }
+    if (allocated !== base) {
+      let region: unknown = null;
+      try {
+        region = api.queryVirtualMemory(handle, base);
+      } catch {
+        // Diagnostics only.
+      }
+      console.warn(
+        "Native tooltip patch skipped: its fixed payload address is unavailable",
+        {
+          base: `0x${base.toString(16)}`,
+          size: payload.size,
+          allocated: allocated === null ? null : `0x${allocated.toString(16)}`,
+          region,
+          error:
+            allocationError instanceof Error
+              ? allocationError.message
+              : allocationError,
+        },
+      );
+      return false;
+    }
     const write = (address: bigint, hex: string) => {
       const bytes = Buffer.from(hex, "hex");
       api.withWritableMemory(handle, address, bytes.length, () =>
@@ -52,6 +84,7 @@ export function applyTooltipStartupPatch(api: Win32Api, pid: number): void {
     }
     for (const hook of payload.hooks)
       write(BigInt(hook.address), hook.replacement);
+    return true;
   } finally {
     api.closeHandle(handle);
   }
