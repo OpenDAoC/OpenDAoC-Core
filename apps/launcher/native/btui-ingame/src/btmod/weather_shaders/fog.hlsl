@@ -57,7 +57,10 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     float2 n_uv = float2(dot(p, axis1.xyz), dot(p, axis2.xyz)) * axis1.w;
 #if !LOW
     float n = tex2D(noise_map, n_uv + drift.xy).a * 0.65 + tex2D(noise_map, n_uv * 2.7 + drift.zw).a * 0.35;
-    banks *= lerp(1, saturate(n * 2.2 - 0.45) * 1.8, fog.w);
+    // Not on the sky: the noise is read by ground position, and a column of
+    // sky pixels all lies over nearly the same spot, so it smeared into
+    // vertical curtains there (thin dawn fog, Vasudheim). The sky fogs evenly.
+    banks *= lerp(1, saturate(n * 2.2 - 0.45) * 1.8, sky ? 0 : fog.w);
 #endif
 #endif
     float t = exp(-(banks + fog.x * dist));
