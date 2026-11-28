@@ -130,6 +130,7 @@ namespace DOL.GS
                 // Message: You give {0} a donation of {1}.
                 ChatUtil.SendSystemMessage(player, "GameNPC.Interact.YouGiveDonation.Healer", GetPronoun(2, false, player.Client.Account.Language), Money.GetString(totalCost));
                 player.TotalConstitutionLostAtDeath -= restorePoints; // Restore lost Con
+                player.StartHealthRegeneration();
                 player.Out.SendCharStatsUpdate(); // Update the character with the change
             }
             else // If insufficient funds available, throw "error"

@@ -129,6 +129,7 @@ namespace DOL.GS.Keeps
 					GetPronoun(2, false, player.Client.Account.Language), Money.GetString(totalCost));
 
 				player.TotalConstitutionLostAtDeath -= restorePoints;
+				player.StartHealthRegeneration();
 				player.Out.SendCharStatsUpdate();
 			}
 			else
