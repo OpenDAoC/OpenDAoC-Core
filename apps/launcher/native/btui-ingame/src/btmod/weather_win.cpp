@@ -91,6 +91,10 @@ struct Settings
     bool enabled{true};
     float rain{1.0f};
     float snow{1.0f};
+    // Snow at all: off = no falling or settled snow (btmod's or the game's own),
+    // no snowy trees. The launcher's Snow setting writes it; /snow overrides it
+    // for the session.
+    bool snow_enabled{true};
     float haze{1.0f};
     bool lightning{true};
     // Volumetric fog: drifting, lying in low ground, lit by the sun.
@@ -176,6 +180,11 @@ const void* g_ui_scene_begin{};  // the original callee, live
 // D3D worker keeps the game's snow rather than none).
 const void* g_game_snow_amount{};  // the game's snowfall setter 0x598126, live
 volatile bool g_hide_game_snow{};
+// /snow on|off for this session (-1: follow snow-enabled in btmod-weather.txt).
+std::atomic<int> g_snow_session{-1};
+// The server's weather_snow_enabled is off (weather packet trailer): no snow,
+// whatever this player's own setting or /snow says.
+std::atomic<bool> g_server_snow_off{};
 std::atomic<int> g_drawn_since_ui{};
 Frame g_frames[kSlots];
 int g_slot{};
@@ -337,6 +346,7 @@ bool ApplySetting(Settings& s, const std::string& key, const std::string& value)
     if (key == "enabled") return ParseBool(value, &s.enabled);
     if (key == "rain") return number(&s.rain, 0.0f, 2.0f);
     if (key == "snow") return number(&s.snow, 0.0f, 2.0f);
+    if (key == "snow-enabled") return ParseBool(value, &s.snow_enabled);
     if (key == "haze") return number(&s.haze, 0.0f, 2.0f);
     if (key == "lightning") return ParseBool(value, &s.lightning);
     if (key == "debug") return ParseBool(value, &s.debug);
@@ -379,6 +389,8 @@ void LoadSettings()
         std::string key, value;
         if (words >> key >> value) ApplySetting(s, key, value);
     }
+    // A changed launcher Snow setting wins over this session's /snow.
+    if (s.snow_enabled != g_settings.snow_enabled) g_snow_session.store(-1);
     g_settings = s;
     LogLine(L"settings loaded");
 }
@@ -393,6 +405,7 @@ void SaveSettings()
          << "enabled " << (s.enabled ? "on" : "off") << "\n"
          << "rain " << s.rain << "\n"
          << "snow " << s.snow << "\n"
+         << "snow-enabled " << (s.snow_enabled ? "on" : "off") << "\n"
          << "haze " << s.haze << "\n"
          << "lightning " << (s.lightning ? "on" : "off") << "\n"
          << "fog " << s.fog << "\n"
@@ -503,6 +516,14 @@ void HideGameSnowNow()
         if (sky == 0) continue;
         CallGameSnowAmount(ReadOr<std::uint32_t>(sky + kSkySnowSystem, 0), 0.0f);
     }
+}
+
+// Snow wanted now: /snow for this session, else the saved setting.
+bool SnowWanted()
+{
+    if (g_server_snow_off.load()) return false;
+    const int session = g_snow_session.load();
+    return session < 0 ? g_settings.snow_enabled : session != 0;
 }
 
 void ApplyServerSnow(bool enabled)
@@ -3870,7 +3891,9 @@ void __cdecl BeforeUiScene()
     }
 
     float rain_target = 0.0f, snow_target = 0.0f, storm_target = 0.0f;
-    ApplyServerSnow(s.enabled);
+    const bool snow_wanted = SnowWanted();
+    // Snow off: the server's snow flag no longer turns the sky to snow climate.
+    ApplyServerSnow(s.enabled && snow_wanted);
     bool frontier_clear = false;
     if (s.enabled && !dungeon)
     {
@@ -3888,6 +3911,7 @@ void __cdecl BeforeUiScene()
         case Preview::kFog: rain_target = 0.0f; snow_target = 0.0f; storm_target = 0.0f; break;
         default: break;
         }
+        if (!snow_wanted) snow_target = 0.0f;
     }
     g_rain = Ease(g_rain, rain_target, dt, 3.0f);
     g_snow = Ease(g_snow, snow_target, dt, 3.0f);
@@ -3898,6 +3922,8 @@ void __cdecl BeforeUiScene()
         const float cover_target = std::min(1.0f, g_snow * 1.1f);
         g_snow_cover = Ease(g_snow_cover, cover_target, dt, cover_target > g_snow_cover ? 45.0f : frontier_clear ? 3.0f : 240.0f);
     }
+    // Snow off: gone at once, flakes and settled snow alike (no melting).
+    if (!snow_wanted) g_snow = g_snow_cover = 0.0f;
 
     if (g_clock >= g_next_wind_change)
     {
@@ -4311,12 +4337,14 @@ void __cdecl OnUiScene()
     static int frames_without_draw = 1000;
     if (g_drawn_since_ui.exchange(0) > 0) frames_without_draw = 0;
     else if (frames_without_draw < 1000) ++frames_without_draw;
-    const bool hide = g_settings.enabled && g_settings.snow > 0.01f && frames_without_draw < 120;
+    // Snow off: the game's snowfall stays hidden too, btmod drawing or not.
+    const bool snow_off = !SnowWanted();
+    const bool hide = snow_off || (g_settings.enabled && g_settings.snow > 0.01f && frames_without_draw < 120);
     if (hide && !g_hide_game_snow)
     {
         g_hide_game_snow = true;
         HideGameSnowNow();
-        LogLine(L"the game's own snowfall hidden (btmod draws the flakes)");
+        LogLine(snow_off ? L"the game's own snowfall hidden (snow off)" : L"the game's own snowfall hidden (btmod draws the flakes)");
     }
     g_hide_game_snow = hide;
     BeforeUiScene();
@@ -4399,6 +4427,8 @@ void Status()
         s.enabled ? "on" : "off", s.rain, s.snow, s.haze, s.fog, s.mist, s.shafts, s.lightning ? "on" : "off",
         GameSoundLevel(), PreviewName(s.preview), s.low ? "low" : "high", g_rain, g_snow, g_storm);
     chat::Print(line);
+    if (g_server_snow_off.load()) chat::Print("Snow is turned off on this server.");
+    else if (!SnowWanted()) chat::Print(g_snow_session.load() == 0 ? "Snow is off for this session (/snow on)." : "Snow is off (launcher settings).");
     if (g_in_dungeon.load()) chat::Print("You are in a dungeon: no weather here (the preview too shows only outside).");
 }
 
@@ -4468,6 +4498,29 @@ void Command(const std::string& arguments)
         chat::Print(g_settings.debug ? "Weather debug on: timings go to btui-stats-panel.log every 5 s. /weatherfx cost shows the GPU cost here."
                                      : "Weather debug off.");
 }
+// /snow [on|off]: every player. Takes effect on the next frame and lasts this
+// session; the launcher's Snow setting is the saved one.
+void SnowCommand(const std::string& arguments)
+{
+    std::istringstream words(arguments);
+    std::string word;
+    words >> word;
+    for (char& c : word) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    bool on = false;
+    if (word.empty()) on = !SnowWanted();  // /snow alone toggles
+    else if (!ParseBool(word, &on))
+    {
+        chat::Print("Usage: /snow <on|off>");
+        return;
+    }
+    g_snow_session.store(on ? 1 : 0);
+    LogLine(on ? L"/snow on" : L"/snow off");
+    if (g_server_snow_off.load()) chat::Print("Snow is turned off on this server.");
+    else if (on) chat::Print("Snow on.");
+    else if (g_settings.snow_enabled) chat::Print("Snow off for this session. Turn off Snow in the launcher's settings to keep it off.");
+    else chat::Print("Snow off.");
+}
+
 // The 0x92 Weather handler: read Blackthorn's effects short before the game
 // handles the packet (ESI = payload, already byteswapped except that short).
 void* g_weather_packet{};
@@ -4488,6 +4541,16 @@ void __cdecl OnWeatherPacket(const unsigned char* payload)
     g_server_fog.store(fog);
     g_server_lightning.store(lightning);
     g_server_snow.store(snow);
+    // Blackthorn trailer after the effects short: 'B' 'T', flags, flags ^ 0x5A
+    // (bit 0: snow off server-wide). A server without it leaves other bytes
+    // there, which the check rejects.
+    unsigned char trailer[4]{};
+    bool server_snow_off = false;
+    if (ReadBytes(reinterpret_cast<std::uintptr_t>(payload) + 16, trailer, 4) &&
+        trailer[0] == 0x42 && trailer[1] == 0x54 && (trailer[2] ^ 0x5A) == trailer[3])
+        server_snow_off = (trailer[2] & 1) != 0;
+    if (g_server_snow_off.exchange(server_snow_off) != server_snow_off)
+        LogLine(server_snow_off ? L"server: snow off for everyone" : L"server: snow allowed again");
 }
 
 __declspec(naked) void WeatherPacketStub()
@@ -4526,6 +4589,11 @@ unsigned __cdecl SendTcpHook(const unsigned char* payload, unsigned opcode, unsi
                 Command(space == std::string::npos ? std::string() : line.substr(space + 1));
                 return length;
             }
+            if (name == "snow")
+            {
+                SnowCommand(space == std::string::npos ? std::string() : line.substr(space + 1));
+                return length;
+            }
         }
     }
     return g_send_tcp(payload, opcode, length, param);
@@ -4559,6 +4627,11 @@ float RainNow()
 bool InDungeon()
 {
     return g_in_dungeon.load();
+}
+
+bool SnowOff()
+{
+    return !SnowWanted();
 }
 
 bool LightNow(float fog[3], float sun[3], float toward_sun[3])
@@ -4606,6 +4679,7 @@ bool Install(LogFunction log)
     }
     chat::Install(log);
     chat::RegisterCommand("weatherfx", &Command);
+    chat::RegisterCommand("snow", &SnowCommand);
     LogLine(g_settings.enabled ? L"installed (on)" : L"installed (off in btmod-weather.txt)");
     return true;
 }

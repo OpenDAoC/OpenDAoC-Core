@@ -979,3 +979,61 @@ test("CEF lifecycle hides every surface at once and reports what was up", async 
   assert.ok(calls[0]?.includes("@windows"));
   assert.ok(calls[0]?.includes("hide_all"));
 });
+
+test("CEF host spawn UNKNOWN on Windows names the likely block", async () => {
+  const folder = await mkdtemp(path.join(os.tmpdir(), "bt-cef-blocked-"));
+  let attempts = 0;
+  const lifecycle = new CefLifecycle({
+    installer: {} as never,
+    processes: {
+      async run() {
+        return { stdout: "", stderr: "", exitCode: 0 };
+      },
+      spawn() {
+        attempts++;
+        const rejected = new EventEmitter() as ChildProcess;
+        queueMicrotask(() =>
+          rejected.emit(
+            "error",
+            Object.assign(new Error("spawn UNKNOWN"), { code: "UNKNOWN" }),
+          ),
+        );
+        return rejected;
+      },
+    } as unknown as ProcessAdapter,
+    windows,
+    platform: "win32",
+    environment: { SystemRoot: "C:\Windows" },
+    delay: async () => {},
+    async terminate() {},
+  });
+  const spawnHost = (
+    lifecycle as unknown as {
+      spawnHost(
+        spec: { command: string; args: string[]; cwd: string },
+        signal: AbortSignal,
+      ): Promise<ChildProcess>;
+    }
+  ).spawnHost.bind(lifecycle);
+
+  await assert.rejects(
+    spawnHost(
+      {
+        command: path.join(folder, "btui_cef_host.exe"),
+        args: [],
+        cwd: folder,
+      },
+      new AbortController().signal,
+    ),
+    (error: Error & { cefSpawnBlock?: { cause: string } }) => {
+      assert.match(error.message, /spawn UNKNOWN/);
+      assert.match(
+        error.message,
+        /likely cause: btui_cef_host\.exe is missing/,
+      );
+      assert.equal(error.cefSpawnBlock?.cause, "missing");
+      return true;
+    },
+  );
+  assert.equal(attempts, 3);
+});

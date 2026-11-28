@@ -2892,7 +2892,16 @@ namespace DOL.GS.PacketHandler
 				pak.WriteShort(intensity);
 				// Unused by the stock client (0x0508, 0xEB51, 0xFFBF seen live). Blackthorn's weather effects
 				// read it: high byte fog bank level, low byte lightning seed.
-				pak.WriteShort(effects);
+				// weather_snow_enabled off: no snow bit, and the trailer below says so.
+				bool snow = ServerProperties.Properties.WEATHER_SNOW_ENABLED;
+				pak.WriteShort(snow ? effects : (ushort)(effects & 0xFF7F));
+				// Blackthorn trailer, ignored by the game: 'B' 'T', flags (bit 0 = snow off
+				// server-wide), flags ^ 0x5A. btmod reads it after the effects short.
+				byte flags = (byte)(snow ? 0 : 1);
+				pak.WriteByte(0x42);
+				pak.WriteByte(0x54);
+				pak.WriteByte(flags);
+				pak.WriteByte((byte)(flags ^ 0x5A));
 				SendTCP(pak);
 			}
 		}

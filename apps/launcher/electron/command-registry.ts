@@ -1,3 +1,8 @@
+import type {
+  CefSpawnBlock,
+  CefSpawnBlockError,
+} from "../node-src/services/cef-spawn-diagnosis.ts";
+
 export type CommandHandler = (
   args: Record<string, unknown>,
   context: { senderId: number },
@@ -77,19 +82,46 @@ function failureCode(error: unknown): string {
   return "";
 }
 
+function failureSpawnBlock(error: unknown): CefSpawnBlock | undefined {
+  for (const current of failureChain(error)) {
+    const block = (current as CefSpawnBlockError | undefined)?.cefSpawnBlock;
+    if (block) return block;
+  }
+  return undefined;
+}
+
+// `spawn UNKNOWN` means Windows refused to start btui_cef_host.exe at all.
+// A missing VC++ DLL would let it start and then crash, so the guidance
+// points at what blocks a program from starting instead.
+function spawnBlockGuidance(block: CefSpawnBlock | undefined): string {
+  const folder = "%LOCALAPPDATA%\\Blackthorn\\btui-cef";
+  const companion =
+    "or set BTUI location to Companion in the launcher settings";
+  switch (block?.cause) {
+    case "missing":
+    case "damaged":
+      return ` The in-game UI program was removed or damaged, usually by antivirus. Allow btui_cef_host.exe in your antivirus, delete ${folder}, and launch again so it is downloaded fresh.`;
+    case "defender":
+      return ` Open Windows Security > Virus & threat protection > Protection history and allow or restore btui_cef_host.exe (a false positive), then launch again. If it was removed, delete ${folder} first.`;
+    case "smart-app-control":
+      return ` Smart App Control blocks the in-game UI program. Turn it off in Windows Security > App & browser control > Smart App Control, ${companion}.`;
+    default:
+      return ` Windows blocked the in-game UI program. Check Windows Security > Protection history (or your antivirus) for btui_cef_host.exe and allow it, check Controlled Folder Access for ${folder}, ${companion}.`;
+  }
+}
+
 function failureGuidance(command: string, error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   const code = failureCode(error);
 
   // CEF's native host is started from run_command immediately before DAoC.
-  // On Windows, CreateProcess can surface a missing/blocked dependency as the
-  // unhelpful `spawn UNKNOWN` error.  The old guidance sent players looking at
-  // the game executable even though DAoC had not been launched yet.
+  // On Windows, CreateProcess surfaces a blocked program as the unhelpful
+  // `spawn UNKNOWN` error; the CEF lifecycle attaches what it found.
   if (
     command === "run_command" &&
     (code === "UNKNOWN" || /spawn(?:sync)? unknown/i.test(message))
   ) {
-    return " Check %LOCALAPPDATA%\\Blackthorn\\btui-cef, antivirus/Controlled Folder Access, and the 32-bit (x86) Microsoft Visual C++ Redistributable.";
+    return spawnBlockGuidance(failureSpawnBlock(error));
   }
 
   if (command === "prepare_cef_runtime") {

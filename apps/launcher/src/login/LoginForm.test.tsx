@@ -120,6 +120,34 @@ describe("login startup failures", () => {
     expect(onKeyDown).not.toHaveBeenCalled();
   });
 
+  it("explains a possible antivirus block when the server cannot be reached", () => {
+    render(
+      <LoginForm
+        {...props()}
+        autoLoginStatus="failed"
+        serverStats={{ loaded: true, status: "Offline", unreachable: true }}
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /antivirus or firewall/,
+    );
+    expect(screen.getByText("Can’t reach Blackthorn")).toBeInTheDocument();
+  });
+
+  it("does not blame antivirus when the server reports it is offline", () => {
+    render(
+      <LoginForm
+        {...props()}
+        autoLoginStatus="failed"
+        serverStats={{ loaded: true, status: "Offline" }}
+      />,
+    );
+
+    expect(screen.queryByText(/antivirus/)).not.toBeInTheDocument();
+    expect(screen.getByText("Blackthorn is Offline")).toBeInTheDocument();
+  });
+
   it("hides the auto-login network failure while the main server is offline", () => {
     render(
       <LoginForm

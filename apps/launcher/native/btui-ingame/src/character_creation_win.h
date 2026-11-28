@@ -24,6 +24,10 @@ using LogFunction = void (*)(const wchar_t*);
 // slot. Every byte is checked first; on a mismatch nothing is changed.
 bool Install(LogFunction log);
 
+// Character select is showing: the next creation or customize screen opens
+// on the whole figure, describing its race.
+void Forget();
+
 // While creation is open: the rectangle the game's cursor is mapped into.
 bool CursorArea(character_screen::UiArea* area);
 }  // namespace btui::character_creation

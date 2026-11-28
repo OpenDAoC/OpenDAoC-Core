@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -381,6 +382,44 @@ Frustum g_written_frustum;
 std::uintptr_t g_camera_update = kCameraUpdateVa;
 int g_camera_state{};
 
+// Looking closer at the figure: the wheel (or a right drag, as the stock
+// screen said) zooms in towards the height under the cursor (the face, the
+// boots), the figure staying centred across; zooming out goes back the same
+// way. g_zoom is how many times larger than the whole figure, easing to
+// g_zoom_target; g_pan_y where the view is centred up and down, in the whole
+// figure's view (-1 to 1 edge to edge).
+constexpr float kMaxZoom = 4.0f;
+constexpr float kWheelZoomStep = 1.25f;
+// Each frame the zoom goes this share of the way to its target.
+constexpr float kZoomEase = 0.25f;
+float g_zoom = 1.0f;
+float g_zoom_target = 1.0f;
+float g_pan_y{};
+// The height zoomed towards (-1 bottom to 1 top of the view, the frustum's way).
+float g_zoom_anchor_y{};
+// Zoomed in, the figure is kept between the side columns.
+constexpr float kFigureClipLeft = 210.0f;
+constexpr float kFigureClipRight = 576.0f;
+constexpr float kFigureClipTop = 58.0f;
+constexpr float kFigureClipBottom = 564.0f;
+bool g_figure_clipped{};
+// Zooming asked for since the last frame: wheel notches (in, positive) and
+// a right drag's rise in client pixels (up zooms in), with where it was.
+std::atomic<int> g_wheel{};
+std::atomic<int> g_drag_rise{};
+POINT g_drag_at{};
+POINT g_wheel_at{};
+bool g_right_down{};
+int g_drag_last_y{};
+HWND GameWindow();
+
+// What the description box shows: the race or the class, whichever was last
+// chosen, or the attribute last clicked.
+enum class Described { Race, Class, Stat };
+Described g_described = Described::Race;
+int g_described_stat{};
+std::array<int, 3> g_described_choices{-1, -1, -1};
+
 struct Control
 {
     std::uintptr_t address{};
@@ -583,6 +622,8 @@ struct Feature
     const Control* plus{};
     // A slider row: no arrows, - and + step the slider.
     const Control* slider{};
+    // Which of its options shows ("3"), as the stock rows numbered them.
+    std::string value;
     float centre_y{};
     // The row's span: the whole left column, or half of it when there are many.
     float left{8.0f};
@@ -606,7 +647,11 @@ struct Model
     std::vector<Feature> features;
     std::string name;
     bool name_focused{};
-    std::string description;
+    // The race's, the class's and the last clicked attribute's descriptions;
+    // the box shows the one last chosen (DescriptionOf).
+    std::string race_text;
+    std::string class_text;
+    std::string stat_text;
     std::string points;
     std::array<std::string, kStatCount> values;
     // How far each attribute has been raised with the points.
@@ -744,6 +789,23 @@ std::vector<FeatureControls> ReadFeatureRows(const Window& w)
     return rows;
 }
 
+// A row's option as a number: a slider's step from 1, or the number the
+// arrows' value label ends with ("Face 3", "Hair Color 2"); none for words
+// such as a size.
+std::string FeatureValue(const FeatureControls& row)
+{
+    if (row.slider != nullptr)
+    {
+        int value{};
+        if (!ReadGame(row.slider->address + kSliderValueOffset, &value) || value < 0) return {};
+        return std::to_string(value + 1);
+    }
+    const std::string text = LabelText(row.value);
+    std::size_t start = text.size();
+    while (start > 0U && std::isdigit(static_cast<unsigned char>(text[start - 1U])) != 0) --start;
+    return start < text.size() ? text.substr(start) : std::string{};
+}
+
 // The screen whose name is being typed (its race and class step active).
 std::uintptr_t g_typing_screen{};
 
@@ -806,10 +868,11 @@ Model ReadModel(std::uintptr_t screen, int state)
             feature.minus = row.left;
             feature.plus = row.right;
             feature.slider = row.slider;
+            feature.value = FeatureValue(row);
             model.features.push_back(feature);
         }
         if (const Control* text = model.stats.Find(kStatTextId, kTextAreaVtable))
-            model.description = ReadStdString(text->address + kControlStringOffset);
+            model.stat_text = ReadStdString(text->address + kControlStringOffset);
         model.points = LabelText(model.stats.Find(kPointsId, kLabelVtable));
         for (int i = 0; i < kStatCount; ++i)
             model.values[static_cast<std::size_t>(i)] = LabelText(model.stats.Find(kFirstStatValueId + i, kLabelVtable));
@@ -817,12 +880,10 @@ Model ReadModel(std::uintptr_t screen, int state)
         ReadGame(screen + kStartingStatsOffset, &model.start);
         ReadGame(kPointsLeftVa, &model.left);
     }
-    if (model.description.empty())
-        if (const Control* text = model.main.Find(kClassTextId, kTextAreaVtable))
-            model.description = ReadStdString(text->address + kControlStringOffset);
-    if (model.description.empty())
-        if (const Control* text = model.main.Find(kRaceTextId, kTextAreaVtable))
-            model.description = ReadStdString(text->address + kControlStringOffset);
+    if (const Control* text = model.main.Find(kClassTextId, kTextAreaVtable))
+        model.class_text = ReadStdString(text->address + kControlStringOffset);
+    if (const Control* text = model.main.Find(kRaceTextId, kTextAreaVtable))
+        model.race_text = ReadStdString(text->address + kControlStringOffset);
     if (state == kStateRaceClass)
     {
         model.features.clear();
@@ -1593,6 +1654,37 @@ void ReallocTooltip(Scene& s, const Model& m)
     DrawTip(s, pieces, s.map.X(kReallocLeft - kTipGap - kTipWidth), s.map.Y(kReallocTop));
 }
 
+// A word's width as drawn (Word), before any squeezing.
+float LabelWidth(const std::string& word)
+{
+    if (const auto* strip = FindWord(word)) return static_cast<float>(strip->width);
+    return WordWidth(word);
+}
+
+const char* const kStatNames[kStatCount] = {"Strength", "Constitution", "Dexterity", "Quickness", "Intelligence",
+    "Piety", "Empathy", "Charisma"};
+
+std::string ChosenText(const std::vector<Choice>& choices)
+{
+    for (const Choice& choice : choices)
+        if (choice.look == Look::Selected) return choice.text;
+    return {};
+}
+
+// The box's name and text: the attribute last clicked, else the race or the
+// class (whichever was chosen last), falling back on whichever has text.
+std::pair<std::string, std::string> DescriptionOf(const Model& m)
+{
+    if (g_described == Described::Stat && !m.stat_text.empty() && m.state == kStateCustomize)
+        return {kStatNames[std::clamp(g_described_stat, 0, kStatCount - 1)], m.stat_text};
+    std::pair<std::string, std::string> race{ChosenText(m.races), m.race_text};
+    std::pair<std::string, std::string> cls{ChosenText(m.classes), m.class_text};
+    if (g_described == Described::Class && !cls.second.empty()) return cls;
+    if (!race.second.empty()) return race;
+    if (!cls.second.empty()) return cls;
+    return {{}, m.stat_text};
+}
+
 void BuildOverlay(Scene& s, const Model& m)
 {
     const bool first_step = m.state == kStateRaceClass;
@@ -1628,8 +1720,20 @@ void BuildOverlay(Scene& s, const Model& m)
         Icon(s, plus, true, enabled);
         // (In half a column "Select Face" is just "Face".)
         const std::string label = !WideRow(feature) && feature.label == "Select Face" ? "Face" : feature.label;
-        Word(s, label, (minus.right + plus.left) * 0.5f, feature.centre_y - row * 0.5f,
-            enabled ? kHeadingColour : kDisabledColour, plus.left - minus.right - 4.0f);
+        const float room = plus.left - minus.right - 4.0f;
+        if (feature.value.empty() || !enabled)
+        {
+            Word(s, label, (minus.right + plus.left) * 0.5f, feature.centre_y - row * 0.5f,
+                enabled ? kHeadingColour : kDisabledColour, room);
+            continue;
+        }
+        // The option's number after the word, the pair centred between the arrows.
+        const float number_width = 7.0f * static_cast<float>(feature.value.size()) + 3.0f;
+        const float word_width = std::min(LabelWidth(label), room - number_width);
+        const float left = (minus.right + plus.left - word_width - number_width) * 0.5f;
+        Word(s, label, left + word_width * 0.5f, feature.centre_y - row * 0.5f, kHeadingColour, word_width);
+        Text(s, Widen(feature.value), character_select_text::Face::Name, 13.0f, left + word_width + 3.0f,
+            feature.centre_y - 8.0f, kRaisedColour, number_width);
     }
 
     // Random face, hair and size (the first step shows it greyed).
@@ -1684,11 +1788,19 @@ void BuildOverlay(Scene& s, const Model& m)
             lit ? kHoverColour : raised ? kRaisedColour : lowered ? kLoweredColour : enabled ? kNormalColour : 0xFFB0B0B0U);
     }
 
-    // The description of what was last chosen.
+    // The description of what was last chosen, under its name.
     BoxFrame(s, {kDescLeft, kDescTop, kDescRight, kDescBottom}, kDescFill);
-    Text(s, Widen(m.description), character_select_text::Face::Body, 12.0f, kDescLeft + kDescPadding,
-        kDescTop + kDescPadding, kBodyColour, kDescRight - kDescLeft - 2.0f * kDescPadding, false, true,
-        kDescBottom - kDescTop - 2.0f * kDescPadding);
+    const auto [title, description] = DescriptionOf(m);
+    float text_top = kDescTop + kDescPadding;
+    if (!title.empty() && !description.empty())
+    {
+        Word(s, title, (kDescLeft + kDescRight) * 0.5f, kDescTop + 3.0f, kHeadingColour,
+            kDescRight - kDescLeft - 2.0f * kDescPadding);
+        text_top = kDescTop + row + 4.0f;
+    }
+    Text(s, Widen(description), character_select_text::Face::Body, 12.0f, kDescLeft + kDescPadding, text_top,
+        kBodyColour, kDescRight - kDescLeft - 2.0f * kDescPadding, false, true,
+        kDescBottom - text_top - kDescPadding);
 
     // Bottom: Cancel, the sizes, Proceed.
     const auto big = [&](const ArtRect& rect, int word_row) {
@@ -1761,6 +1873,53 @@ __declspec(naked) void __cdecl UpdateCamera(std::uintptr_t /*screen*/)
 
 // The 3D stone circle is hidden (the arch is drawn instead); the camera's
 // frustum is moved so the figure stands where SI put it.
+void ResetZoom()
+{
+    g_zoom = g_zoom_target = 1.0f;
+    g_pan_y = g_zoom_anchor_y = 0.0f;
+    g_wheel = 0;
+    g_drag_rise = 0;
+}
+
+// The wheel and right drags since the last frame set the zoom's target and,
+// zooming in, the height it goes towards (`sign_y` -1 where the camera's
+// frustum runs the other way); then the zoom eases a step towards it, the
+// anchor's height staying where it is on screen.
+void TakeZoomInput(const D3DVIEWPORT9& viewport, float sign_y)
+{
+    const int wheel = g_wheel.exchange(0);
+    const int rise = g_drag_rise.exchange(0);
+    if (wheel != 0 || rise != 0)
+    {
+        float factor = std::pow(kWheelZoomStep, static_cast<float>(wheel) / static_cast<float>(WHEEL_DELTA));
+        // A drag over a fifth of the window's height doubles it.
+        if (rise != 0 && viewport.Height > 0U)
+            factor *= std::pow(2.0f, static_cast<float>(rise) * 5.0f / static_cast<float>(viewport.Height));
+        // Zooming in from the whole figure: towards the wheel's point, or where
+        // the drag started. (Further in, or out, keeps the height it had.)
+        if (factor > 1.0f && g_zoom_target <= 1.001f)
+        {
+            RECT client{};
+            const HWND window = GameWindow();
+            if (window != nullptr && GetClientRect(window, &client) && client.bottom > 0)
+            {
+                const POINT at = rise != 0 ? g_drag_at : g_wheel_at;
+                const float fy = static_cast<float>(at.y) / static_cast<float>(client.bottom);
+                g_zoom_anchor_y = sign_y * (1.0f - 2.0f * std::clamp(fy, 0.0f, 1.0f));
+            }
+        }
+        g_zoom_target = std::clamp(g_zoom_target * factor, 1.0f, kMaxZoom);
+    }
+    if (g_zoom == g_zoom_target) return;
+    const float before = g_zoom;
+    float after = before + (g_zoom_target - before) * kZoomEase;
+    if (std::abs(after - g_zoom_target) < 0.002f) after = g_zoom_target;
+    g_pan_y += g_zoom_anchor_y * (1.0f / before - 1.0f / after);
+    g_zoom = after;
+    const float reach = 1.0f - 1.0f / after;
+    g_pan_y = after <= 1.0f ? 0.0f : std::clamp(g_pan_y, -reach, reach);
+}
+
 void StageScene(const Frame& frame, const D3DVIEWPORT9& viewport, const UiArea& area)
 {
     std::uintptr_t scene{};
@@ -1812,9 +1971,17 @@ void StageScene(const Frame& frame, const D3DVIEWPORT9& viewport, const UiArea& 
     const float view_x = frame.state == kStateCustomize ? kViewFigureXCustomize : kViewFigureX;
     const float shift_x = view_x - centre_x * half_width;
     const float shift_y = kViewFigureY - centre_y * half_height;
-    Frustum staged{shift_x - half_width, shift_x + half_width, shift_y + half_height, shift_y - half_height};
-    if (g_camera_frustum.left > g_camera_frustum.right) std::swap(staged.left, staged.right);
-    if (g_camera_frustum.top < g_camera_frustum.bottom) std::swap(staged.top, staged.bottom);
+    const bool flip_x = g_camera_frustum.left > g_camera_frustum.right;
+    const bool flip_y = g_camera_frustum.top < g_camera_frustum.bottom;
+    TakeZoomInput(viewport, flip_y ? -1.0f : 1.0f);
+    const float view_centre_x = shift_x;
+    const float view_centre_y = shift_y + g_pan_y * half_height;
+    const float zoomed_width = half_width / g_zoom;
+    const float zoomed_height = half_height / g_zoom;
+    Frustum staged{view_centre_x - zoomed_width, view_centre_x + zoomed_width, view_centre_y + zoomed_height,
+        view_centre_y - zoomed_height};
+    if (flip_x) std::swap(staged.left, staged.right);
+    if (flip_y) std::swap(staged.top, staged.bottom);
     WriteGame(frame.camera + kCameraFrustumOffset, staged);
     g_written_frustum = staged;
 }
@@ -1902,6 +2069,41 @@ LRESULT CALLBACK PressWatcher(HWND window, UINT message, WPARAM w, LPARAM l)
     {
         g_press = {static_cast<short>(LOWORD(l)), static_cast<short>(HIWORD(l))};
         ++g_press_count;
+    }
+    // On the creation screen the wheel and the right button zoom here only:
+    // the game's own right drag zoom (a close-up camera) fights the view.
+    const bool creating = CreationScreen() != 0U;
+    // (A release outside the window is seen as a move without the button.)
+    if (message == WM_MOUSEMOVE && (w & MK_RBUTTON) == 0U) g_right_down = false;
+    if (creating && (message == WM_RBUTTONDOWN || message == WM_RBUTTONUP || message == WM_RBUTTONDBLCLK ||
+                        (message == WM_MOUSEMOVE && g_right_down)))
+    {
+        if (message == WM_RBUTTONDOWN)
+        {
+            g_right_down = true;
+            g_drag_at = {static_cast<short>(LOWORD(l)), static_cast<short>(HIWORD(l))};
+            g_drag_last_y = g_drag_at.y;
+        }
+        else if (message == WM_RBUTTONUP)
+            g_right_down = false;
+        else if (message == WM_MOUSEMOVE)
+        {
+            const int y = static_cast<short>(HIWORD(l));
+            g_drag_rise += g_drag_last_y - y;
+            g_drag_last_y = y;
+            // (The cursor still moves for the game.)
+            return CallWindowProcW(g_game_proc, window, message, w & ~static_cast<WPARAM>(MK_RBUTTON), l);
+        }
+        return 0;
+    }
+    if (!creating) g_right_down = false;
+    if (creating && message == WM_MOUSEWHEEL)
+    {
+        // (The wheel's point is on the screen.)
+        POINT at{static_cast<short>(LOWORD(l)), static_cast<short>(HIWORD(l))};
+        if (ScreenToClient(window, &at)) g_wheel_at = at;
+        g_wheel += GET_WHEEL_DELTA_WPARAM(w);
+        return 0;
     }
     if (message == WM_KEYDOWN && (w == VK_RETURN || w == VK_TAB)) g_enter_pressed = true;
     return CallWindowProcW(g_game_proc, window, message, w, l);
@@ -2029,8 +2231,59 @@ void StepSliders(const Frame& frame)
     }
 }
 
+void DescribeStat(std::uintptr_t screen, int index);
+
+// The last left press (client pixels) in the art's pixels, through the
+// fitted 4:3 area the cursor maps into.
+bool PressAt(const Frame& frame, float* art_x, float* art_y)
+{
+    RECT client{};
+    const HWND window = GameWindow();
+    if (window == nullptr || !GetClientRect(window, &client) || client.right <= 0 || client.bottom <= 0) return false;
+    UiArea area{};
+    if (!CursorArea(&area) || area.width <= 0.0f || area.height <= 0.0f) return false;
+    const float fx = (static_cast<float>(g_press.x) / static_cast<float>(client.right) - area.left) / area.width;
+    const float fy = (static_cast<float>(g_press.y) / static_cast<float>(client.bottom) - area.top) / area.height;
+    *art_x = fx * static_cast<float>(frame.ui_width) / kArtScale;
+    *art_y = fy * static_cast<float>(frame.ui_height) / kArtScale;
+    return true;
+}
+
+// The description box follows the last choice: a new race or class, or a
+// press on an attribute (its word or arrows, which the game describes).
+std::uint32_t g_described_press{};
+
+void TrackDescribed(const Frame& frame)
+{
+    std::array<int, 3> chosen{};
+    if (ReadGame(kChosenVa, &chosen) && chosen != g_described_choices)
+    {
+        if (g_described_choices[0] >= 0 && chosen[0] == g_described_choices[0] && chosen[1] != g_described_choices[1])
+            g_described = Described::Class;
+        else if (chosen[0] != g_described_choices[0])
+            g_described = Described::Race;
+        g_described_choices = chosen;
+    }
+    if (frame.state != kStateCustomize || g_press_count == g_described_press) return;
+    g_described_press = g_press_count;
+    float x{};
+    float y{};
+    if (!PressAt(frame, &x, &y)) return;
+    for (int i = 0; i < kStatCount; ++i)
+        if (StatWord(i).Contains(x, y) || StatMinus(i).Contains(x, y) || StatPlus(i).Contains(x, y))
+        {
+            g_described = Described::Stat;
+            g_described_stat = i;
+            // The arrows describe it already; for its name the game's own
+            // minus is asked to, with nothing to take back.
+            if (StatWord(i).Contains(x, y)) DescribeStat(frame.screen, i);
+            return;
+        }
+}
+
 void OnePage(const Frame& frame)
 {
+    TrackDescribed(frame);
     Typing(frame);
     if (g_typing_screen == frame.screen) return;
     StepSliders(frame);
@@ -2044,6 +2297,10 @@ void OnePage(const Frame& frame)
     {
         for (WindowControls& known : g_windows) known = {};
         g_one_page_screen = frame.screen;
+        ResetZoom();
+        g_described = Described::Race;
+        g_described_choices = {-1, -1, -1};
+        g_described_press = g_press_count;
         g_refresh_in = 0;
         g_create_on_name = false;
         g_typing_screen = 0U;
@@ -2083,6 +2340,17 @@ int LoweredPoints()
 }
 
 bool ValidStatIndex(int index) { return index >= 0 && index < kStatCount; }
+
+// The game's minus with nothing put in only shows the attribute's description.
+void DescribeStat(std::uintptr_t screen, int index)
+{
+    if (!ValidStatIndex(index)) return;
+    int& raised = RaisedStats()[index];
+    const int kept = raised;
+    raised = 0;
+    reinterpret_cast<StatCommand>(kStatMinusVa)(screen, index);
+    raised = kept;
+}
 
 void __stdcall OnStatMinus(std::uintptr_t screen, int index)
 {
@@ -2160,11 +2428,23 @@ void __cdecl AfterFrameBegin(std::uintptr_t screen)
     const UiArea area = FitArea(viewport, frame->ui_width, frame->ui_height);
     DrawCreationBackground(frame->device, viewport, area);
     StageScene(*frame, viewport, area);
+    // Zoomed in, the figure stays out of the columns' words.
+    if (g_zoom > 1.001f)
+    {
+        const Mapper map = MapperFor(viewport, area);
+        const RECT clip{static_cast<LONG>(map.X(kFigureClipLeft)), static_cast<LONG>(map.Y(kFigureClipTop)),
+            static_cast<LONG>(map.X(kFigureClipRight)), static_cast<LONG>(map.Y(kFigureClipBottom))};
+        if (SUCCEEDED(frame->device->SetScissorRect(&clip)) &&
+            SUCCEEDED(frame->device->SetRenderState(D3DRS_SCISSORTESTENABLE, TRUE)))
+            g_figure_clipped = true;
+    }
 }
 
 void __cdecl BeginUiPass(std::uintptr_t screen)
 {
     const auto frame = CurrentFrame(screen);
+    if (frame && g_figure_clipped) frame->device->SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
+    g_figure_clipped = false;
     D3DVIEWPORT9 viewport{};
     if (!frame || FAILED(frame->device->GetViewport(&viewport)) || viewport.Width == 0U || viewport.Height == 0U)
         return;
@@ -2842,6 +3122,13 @@ bool CursorArea(UiArea* area)
     if (!g_fitted) return false;
     *area = g_area;
     return true;
+}
+
+void Forget()
+{
+    ResetZoom();
+    g_described = Described::Race;
+    g_described_choices = {-1, -1, -1};
 }
 
 bool Install(LogFunction log)

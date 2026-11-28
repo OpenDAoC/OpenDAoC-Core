@@ -50,10 +50,9 @@ test("run_command gives CEF recovery guidance for spawn UNKNOWN", async () => {
       (error: unknown) => {
         assert(error instanceof Error);
         assert.match(error.message, /spawn UNKNOWN/);
-        assert.match(
-          error.message,
-          /32-bit \(x86\).*Visual C\+\+ Redistributable/,
-        );
+        assert.match(error.message, /Protection history/);
+        assert.match(error.message, /Companion/);
+        assert.doesNotMatch(error.message, /Visual C\+\+/);
         assert.doesNotMatch(error.message, /configured game folder/);
         return true;
       },
@@ -62,3 +61,38 @@ test("run_command gives CEF recovery guidance for spawn UNKNOWN", async () => {
     unregister();
   }
 });
+
+for (const [cause, expected] of [
+  ["defender", /allow or restore btui_cef_host\.exe/],
+  ["smart-app-control", /Turn it off in Windows Security/],
+  ["missing", /removed or damaged.*downloaded fresh/],
+] as const) {
+  test(`run_command spawn UNKNOWN guidance for ${cause}`, async () => {
+    const unregister = registerCommand("run_command", async () => {
+      const spawnFailure = Object.assign(
+        new Error("CEF host spawn failed: spawn UNKNOWN", {
+          cause: Object.assign(new Error("spawn UNKNOWN"), {
+            code: "UNKNOWN",
+            syscall: "spawn",
+          }),
+        }),
+        { cefSpawnBlock: { cause, detail: "test" } },
+      );
+      throw new Error("Starting the in-game UI runtime failed", {
+        cause: spawnFailure,
+      });
+    });
+    try {
+      await assert.rejects(
+        invokeCommand("run_command", {}, 1),
+        (error: unknown) => {
+          assert(error instanceof Error);
+          assert.match(error.message, expected);
+          return true;
+        },
+      );
+    } finally {
+      unregister();
+    }
+  });
+}

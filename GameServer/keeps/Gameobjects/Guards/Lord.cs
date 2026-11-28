@@ -51,6 +51,35 @@ namespace DOL.GS.Keeps
         }
 
         public override int RespawnInterval { get => 1; set => base.RespawnInterval = value; }
+
+        /// <summary>
+        /// Old Thidranki is zone 299; databases that never ran tools/thidranki-zone299 still have it as zone 5.
+        /// </summary>
+        private bool IsThidrankiLord => CurrentZone is { ID: OldThidranki.ZoneId or 5 };
+
+        /// <summary>
+        /// True while the keep was taken (the lord respawned) less than lord_rp_worth_seconds ago.
+        /// </summary>
+        private bool WasRecentlyTaken => (GameLoop.GameLoopTime - m_lastSpawnTime) / 1000L < Properties.LORD_RP_WORTH_SECONDS;
+
+        /// <summary>
+        /// A Thidranki lord killed again within lord_rp_worth_seconds of the last capture pays nothing:
+        /// no kill XP, orb, participation, task or capture credit.
+        /// </summary>
+        private bool WithholdsThidrankiRewards => IsThidrankiLord && WasRecentlyTaken;
+
+        public override bool CanDropLoot => !WithholdsThidrankiRewards && base.CanDropLoot;
+
+        /// <summary>
+        /// The Thidranki lord holds its spot: it never chases, roams or walks home.
+        /// </summary>
+        protected override void SetSpeed()
+        {
+            base.SetSpeed();
+
+            if (IsThidrankiLord)
+                MaxSpeedBase = 0;
+        }
         public override int RealmPointsValue
         {
             get
@@ -267,6 +296,16 @@ namespace DOL.GS.Keeps
                 .Cast<BTPlayer>()
                 .ToList();
 
+            bool withholdRewards = WithholdsThidrankiRewards;
+
+            if (withholdRewards)
+            {
+                foreach (var player in alliedPlayersInRange)
+                    player.Out.SendMessage("This keep was taken too recently. Its lord gives no reward.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                alliedPlayersInRange = new List<BTPlayer>();
+            }
+
             if(CurrentZone is {ID: OldThidranki.ZoneId})
                 foreach (var player in alliedPlayersInRange)
                 {
@@ -464,6 +503,10 @@ namespace DOL.GS.Keeps
             if (base.AddToWorld())
             {
                 TetherRange = 300;
+
+                if (IsThidrankiLord)
+                    MaxSpeedBase = 0;
+
                 m_lastRealm = Realm;
                 m_lastSpawnTime = GameLoop.GameLoopTime;
                 

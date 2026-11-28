@@ -43,6 +43,8 @@ void WindNow(float* storm, float* angle, float* rain, float* snow);
 float RainNow();
 // In a dungeon (any thread): no weather of any kind there, trees included.
 bool InDungeon();
+// Snow turned off (launcher setting or /snow off): no snow on trees either. Any thread.
+bool SnowOff();
 bool LightNow(float fog[3], float sun[3], float toward_sun[3]);
 // Focus gate for the independent weather stream: follows the game's process
 // activation even when rendering pauses, and is safe to read from the mixer.

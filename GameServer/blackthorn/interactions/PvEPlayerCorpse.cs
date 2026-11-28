@@ -82,7 +82,7 @@ namespace Blackthorn.GS
             {
                 if (nearby != player)
                 {
-                    nearby.Out.SendMessage($"{player.Name} has discovered something from the remains of {Name}.",
+                    nearby.Out.SendMessage($"{player.Name} has found something among {Name}.",
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
@@ -107,27 +107,21 @@ namespace Blackthorn.GS
                 if (brain == null) continue;
                 if (enemy.EchoCamp != null) continue;
 
-                int chance = msgBeenSent ? 20 : 80;
-                if (Util.Chance(chance))
+                if (enemy.Brain is StandardMobBrain b && b.HasAggro) continue;
+                if (!GameServer.ServerRules.IsAllowedToAttack(enemy, player, true)) continue;
+                if (enemy.Faction != null && enemy.Faction.GetStandingToFaction(player) is Faction.Standing.Friendly) continue;
+
+                if (!msgBeenSent && Util.Chance(80))
                 {
                     msgBeenSent = true;
                     foreach (GamePlayer pl in enemy.GetPlayersInRadius(3000))
                     {
-                        if (remainsPlayerName == pl.Name)
-                        {
-                            pl.Out.SendMessage($"I slayed you before, I'll slay you again {pl.Name}!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                        }
-                        else
-                        {
-                            pl.Out.SendMessage($"Killing {remainsPlayerName} was easy! but you're next", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-
-                        }
+                        string thought = remainsPlayerName == pl.Name
+                            ? "Something stirs nearby. Whatever killed you here may still be close."
+                            : $"Something stirs nearby. Whatever killed {remainsPlayerName} may still be close.";
+                        pl.Out.SendMessage(thought, eChatType.CT_System, eChatLoc.CL_ChatWindow);
                     }
                 }
-
-                if (enemy.Brain is StandardMobBrain b && b.HasAggro) continue;
-                if (!GameServer.ServerRules.IsAllowedToAttack(enemy, player, true)) continue;
-                if (enemy.Faction != null && enemy.Faction.GetStandingToFaction(player) is Faction.Standing.Friendly) continue;
 
                 brain.AddToAggroList(player, 10);
                 brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
@@ -169,7 +163,7 @@ namespace Blackthorn.GS
                 if (pl.GainXP)
                 {
                     pl.GainExperience(new(this, expReward, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration));
-                    pl.Out.SendMessage($"You get {expReward:N0} experience from examining the remains of {Name}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                    pl.Out.SendMessage($"You gain {expReward:N0} experience from examining {Name}.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                 }
                 pl.TempProperties.SetProperty(tempPropertiesKey, false);
             }

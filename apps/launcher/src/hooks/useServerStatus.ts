@@ -12,6 +12,9 @@ export interface ServerStats {
   privLevel?: number;
   isGm?: boolean;
   loaded?: boolean;
+  /** True when the status request itself failed (no reply from the API),
+   *  as opposed to the API answering that the game server is offline. */
+  unreachable?: boolean;
 }
 
 export const SERVER_STATUS_POLL_MS = 30000;
@@ -59,7 +62,7 @@ export function useServerStatus(isPlayerInGame = false) {
         if (disposed || !isMounted) return;
         console.log("error server status", E);
         pollOffline = true;
-        setServerStats({ status: "Offline", loaded: true });
+        setServerStats({ status: "Offline", loaded: true, unreachable: true });
       } finally {
         clearTimeout(timeout);
         if (activeController === controller) activeController = null;

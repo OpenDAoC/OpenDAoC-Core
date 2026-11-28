@@ -54,7 +54,7 @@ import {
   resolveLauncherConfigPath,
   resolveStatsPanelDll,
   statsPanelStartExports,
-  writeWeatherQualitySettings,
+  writeWeatherSettings,
   type CefWindowManifest,
   type ClientOperationProgress,
   type LiveClientVerificationProgress,
@@ -1146,11 +1146,11 @@ async function registerServiceCommands(): Promise<void> {
     // btmod reads btmod-weather.txt again when it changes, so a running game
     // picks up the weather quality setting within a couple of seconds. Sound
     // volume comes from the game's Ambient Sounds option in-game.
-    await writeWeatherQualitySettings(
-      activeConfig.gamePath,
-      activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
-    ).catch((error) =>
-      console.warn("[Weather] could not write the quality setting", error),
+    await writeWeatherSettings(activeConfig.gamePath, {
+      quality: activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
+      snow: activeConfig.uiOptions.snowEnabled !== false,
+    }).catch((error) =>
+      console.warn("[Weather] could not write the weather settings", error),
     );
     if (activeConfig.uiOptions.mapSettings) {
       btStore.apply([
@@ -1744,7 +1744,11 @@ async function registerServiceCommands(): Promise<void> {
           : Boolean(findDaocProcess(await context.processes.list()))
         : await handlers.isCamelotExeRunning();
     const config = await handlers.getConfig();
-    const disableRuntimePatches = args.disableRuntimePatches === true;
+    // Off when the server says so, or when the player turned runtime patches
+    // off in Launcher Settings > Mac (Parallels).
+    const disableRuntimePatches =
+      args.disableRuntimePatches === true ||
+      config.uiOptions.runtimePatchesEnabled === false;
     // GM accounts only (the renderer reads the login's privilege level).
     const weatherCommandsAllowed = args.weatherCommandsAllowed === true;
     runtimePatchesAllowed = !disableRuntimePatches;
@@ -1913,11 +1917,11 @@ async function registerServiceCommands(): Promise<void> {
         });
       }
     }
-    await writeWeatherQualitySettings(
-      path.dirname(values[0]),
-      config.uiOptions.weatherEffectsLowCost ? "low" : "high",
-    ).catch((error) =>
-      console.warn("[Weather] could not write the quality setting", error),
+    await writeWeatherSettings(path.dirname(values[0]), {
+      quality: config.uiOptions.weatherEffectsLowCost ? "low" : "high",
+      snow: config.uiOptions.snowEnabled !== false,
+    }).catch((error) =>
+      console.warn("[Weather] could not write the weather settings", error),
     );
     const statsPanelDllPath = resolveStatsPanelDll(
       config.uiOptions,
@@ -2043,6 +2047,8 @@ async function registerServiceCommands(): Promise<void> {
         clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
         statsPanelScaleEnabled: config.uiOptions.statsPanelScaleEnabled,
         legacyIconsEnabled: config.uiOptions.legacyIconsEnabled,
+        weatherEnabled: config.uiOptions.weatherEnabled,
+        characterSelectEnabled: config.uiOptions.characterSelectEnabled,
         weatherCommandsAllowed,
       }),
     );
