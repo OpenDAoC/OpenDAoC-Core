@@ -37,6 +37,11 @@ import {
 } from "./cef-coordinator.ts";
 import { downloadFile, extractZipSecurely, sha256File } from "./files.ts";
 import { findDaocProcess } from "./processes.ts";
+import {
+  type CefSpawnBlock,
+  type CefSpawnBlockError,
+  diagnoseCefHostSpawnBlock,
+} from "./cef-spawn-diagnosis.ts";
 import type { Logger, ProcessAdapter, ProcessRecord } from "./types.ts";
 import { silentLogger } from "./types.ts";
 
@@ -1281,10 +1286,14 @@ export class CefLifecycle {
         const delayMs = CEF_HOST_SPAWN_RETRY_DELAYS_MS[attempt];
         if (delayMs === undefined || !this.isRetryableHostSpawnError(error)) {
           const detail = error instanceof Error ? error.message : String(error);
-          throw new Error(
-            `CEF host spawn failed: ${detail}; command=${spec.command}; cwd=${spec.cwd}`,
+          const block = await this.diagnoseSpawnBlock(spec.command, error);
+          const failure: CefSpawnBlockError = new Error(
+            `CEF host spawn failed: ${detail}; command=${spec.command}; cwd=${spec.cwd}` +
+              (block ? `; likely cause: ${block.detail}` : ""),
             error instanceof Error ? { cause: error } : undefined,
           );
+          if (block) failure.cefSpawnBlock = block;
+          throw failure;
         }
         this.options.logger?.warn(
           "[CEF lifecycle] OS rejected the host start; retrying",
@@ -1301,6 +1310,32 @@ export class CefLifecycle {
         await this.delay(delayMs, signal);
       }
     }
+  }
+
+  /** Windows `spawn UNKNOWN` hides the Win32 code; look for the usual blocks. */
+  private async diagnoseSpawnBlock(
+    command: string,
+    error: unknown,
+  ): Promise<CefSpawnBlock | undefined> {
+    if ((this.options.platform ?? process.platform) !== "win32")
+      return undefined;
+    const code =
+      error !== null && typeof error === "object" && "code" in error
+        ? String(error.code).toUpperCase()
+        : "";
+    const message = error instanceof Error ? error.message : String(error);
+    if (code !== "UNKNOWN" && !/spawn(?:sync)? unknown/iu.test(message))
+      return undefined;
+    const block = await diagnoseCefHostSpawnBlock(command, {
+      processes: this.options.processes,
+      environment: this.options.environment,
+    }).catch(() => undefined);
+    this.options.logger?.warn("[CEF lifecycle] host start blocked", {
+      command,
+      cause: block?.cause ?? "unknown",
+      detail: block?.detail,
+    });
+    return block;
   }
 
   private isRetryableHostSpawnError(error: unknown): boolean {
