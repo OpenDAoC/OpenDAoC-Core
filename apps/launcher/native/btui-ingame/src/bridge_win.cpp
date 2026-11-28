@@ -4139,7 +4139,14 @@ bool IsPrimaryBackBuffer(IDirect3DDevice9* device)
     return is_back_buffer && full_viewport;
 }
 
-void DrawSurfaces(IDirect3DDevice9* device)
+enum class SurfaceDrawPass
+{
+    All,
+    NonOverlay,
+    Overlay,
+};
+
+void DrawSurfaces(IDirect3DDevice9* device, SurfaceDrawPass pass = SurfaceDrawPass::All)
 {
     D3DVIEWPORT9 viewport{};
     if (SUCCEEDED(device->GetViewport(&viewport)))
@@ -4342,7 +4349,12 @@ void DrawSurfaces(IDirect3DDevice9* device)
         // waiting on the host's first heartbeat is kept, but not drawn.
         const bool textured = window->registered && window->state.visible &&
             UpdateTexture(device, *window);
-        if (textured) ordered.push_back(window.get());
+        const bool overlay = IsOverlayWindow(*window);
+        if (textured &&
+            (pass == SurfaceDrawPass::All ||
+                (pass == SurfaceDrawPass::Overlay && overlay) ||
+                (pass == SurfaceDrawPass::NonOverlay && !overlay)))
+            ordered.push_back(window.get());
     }
     if (ordered.empty() || !EnsureOverlayVertexBuffer(device)) return;
     std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
@@ -5205,6 +5217,7 @@ constexpr std::uintptr_t kNativeUiDrawVa = 0x0047e64aU;
 constexpr std::uintptr_t kUiSceneBeginVa = 0x00575ff7U;
 // Not a real clip plane index (D3D9 has at most 6).
 constexpr DWORD kBtuiDrawTag = 0x42545549U;
+constexpr DWORD kBtuiOverlayDrawTag = 0x42544f56U;
 VoidFn g_native_ui_draw_original{};
 VoidFn g_ui_scene_begin_original{};
 SetClipPlaneFn g_set_clip_plane_original{};
@@ -5224,6 +5237,13 @@ void __cdecl NativeUiDrawHook()
     ++g_native_ui_depth;
     g_native_ui_draw_original();
     --g_native_ui_depth;
+    IDirect3DDevice9* const device = g_last_device.load(std::memory_order_acquire);
+    if (device == nullptr || g_set_clip_plane_original == nullptr) return;
+    static const float kNoPlane[4]{};
+    // The tooltip overlay must be composited after the complete native UI pass,
+    // including the game's chat window. The tag is recorded on the game thread
+    // and replayed by btmod's D3D worker on the device thread when enabled.
+    device->SetClipPlane(kBtuiOverlayDrawTag, kNoPlane);
 }
 
 void __cdecl UiSceneBeginHook()
@@ -5237,12 +5257,17 @@ void __cdecl UiSceneBeginHook()
 
 HRESULT WINAPI SetClipPlaneHook(IDirect3DDevice9* device, DWORD index, const float* plane)
 {
-    if (index != kBtuiDrawTag) return g_set_clip_plane_original(device, index, plane);
+    if (index != kBtuiDrawTag && index != kBtuiOverlayDrawTag)
+        return g_set_clip_plane_original(device, index, plane);
     if (IsPrimaryBackBuffer(device))
     {
-        if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI (native UI scene) ----");
-        DrawSurfaces(device);
-        g_end_scenes_since_ui_draw = 0;
+        if (index == kBtuiDrawTag)
+        {
+            if (g_draw_dump_recording) g_draw_dump.push_back("---- BTUI (native UI scene) ----");
+            DrawSurfaces(device, SurfaceDrawPass::NonOverlay);
+            g_end_scenes_since_ui_draw = 0;
+        }
+        else DrawSurfaces(device, SurfaceDrawPass::Overlay);
     }
     return D3D_OK;
 }
