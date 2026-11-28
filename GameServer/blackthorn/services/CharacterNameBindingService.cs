@@ -44,6 +44,26 @@ namespace DOL.GS
                 && string.Equals(boundAccount, accountName, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// Every character name reserved for this account, sorted by name.
+        /// </summary>
+        public static List<string> GetNamesForAccount(string accountName)
+        {
+            List<string> names = new();
+
+            if (string.IsNullOrEmpty(accountName))
+                return names;
+
+            foreach (KeyValuePair<string, string> binding in _bindingsByName)
+            {
+                if (string.Equals(binding.Value, accountName, StringComparison.OrdinalIgnoreCase))
+                    names.Add(binding.Key);
+            }
+
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+            return names;
+        }
+
         private static Dictionary<string, string> LoadBindings()
         {
             Dictionary<string, string> bindings = new(StringComparer.OrdinalIgnoreCase);
