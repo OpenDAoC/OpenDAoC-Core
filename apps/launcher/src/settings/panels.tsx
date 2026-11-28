@@ -409,6 +409,25 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
           />
         }
       />
+      <SettingRow
+        title="Snow"
+        description="Falling snow, and snow settling on the ground and trees. Turning it off takes effect at once, also in a running game. /snow off in game does the same until the game closes."
+        control={
+          <SettingToggle
+            checked={config.uiOptions.snowEnabled ?? true}
+            ariaLabel="Snow"
+            onChange={(next) =>
+              onConfigChange({
+                ...config,
+                uiOptions: {
+                  ...config.uiOptions,
+                  snowEnabled: next,
+                },
+              })
+            }
+          />
+        }
+      />
 
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
       <SettingRow

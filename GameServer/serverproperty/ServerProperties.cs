@@ -989,6 +989,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "weather_log_events", "Should weather events be shown in the Log (and on the console).", true)]
 		public static bool WEATHER_LOG_EVENTS;
 
+		[ServerProperty("world", "weather_snow_enabled", "Snow for everyone. Off: no falling or settled snow on any launcher client (the weather packet tells btmod), and blizzards bring no snow. Changes reach players in the world within ~20 s.", true)]
+		public static bool WEATHER_SNOW_ENABLED;
+
 		[ServerProperty("world", "blizzard_enabled", "Scheduled blizzards over each realm's lands (see blizzard_regions).", true)]
 		public static bool BLIZZARD_ENABLED;
 

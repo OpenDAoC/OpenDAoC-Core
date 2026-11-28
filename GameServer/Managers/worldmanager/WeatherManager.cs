@@ -119,10 +119,22 @@ namespace DOL.GS
 		/// Fog follows each region's game clock: rolled once a night, thickest before
 		/// sunrise, burnt off by mid-morning. Every player in the region gets the same.
 		/// </summary>
+		private bool? _snowEnabledSent;
+
 		private int OnFogTick()
 		{
 			try
 			{
+				// weather_snow_enabled changed: everyone in the world gets fresh weather (its
+				// packet carries the setting), so snow goes or comes back at once.
+				var snowEnabled = ServerProperties.Properties.WEATHER_SNOW_ENABLED;
+				if (_snowEnabledSent is { } sent && sent != snowEnabled)
+				{
+					foreach (var player in ClientService.Instance.GetPlayers())
+						SendWeatherUpdate(player.CurrentRegionID, player);
+				}
+				_snowEnabledSent = snowEnabled;
+
 				List<RegionWeather> regions;
 				lock (_lock)
 					regions = RegionsWeather.Values.ToList();

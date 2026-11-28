@@ -316,6 +316,9 @@ export interface UiOptions extends BtuiRendererOptions {
   /** Storm effects at low cost for old graphics cards: simpler snow and wet
    * ground and fog, no sun shafts (btmod `quality low`). */
   weatherEffectsLowCost?: boolean;
+  /** Snow in game (btmod `snow-enabled`; default on). Off removes falling and
+   * settled snow at once, also in a running game. */
+  snowEnabled?: boolean;
 }
 
 export interface FloatingUiPosition {

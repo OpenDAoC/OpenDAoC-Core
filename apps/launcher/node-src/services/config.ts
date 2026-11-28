@@ -74,6 +74,8 @@ export interface LauncherConfig {
     legacyIconsEnabled: boolean;
     /** Storm effects at low cost (btmod `quality low`), for old graphics cards. */
     weatherEffectsLowCost: boolean;
+    /** Snow at all (btmod `snow-enabled`): off = no falling or settled snow. */
+    snowEnabled: boolean;
   };
 }
 
@@ -100,6 +102,7 @@ export const defaultLauncherConfig: LauncherConfig = {
     statsPanelScaleEnabled: true,
     legacyIconsEnabled: false,
     weatherEffectsLowCost: false,
+    snowEnabled: true,
   },
 };
 
@@ -275,6 +278,7 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
           ? ui.legacyIconsEnabled
           : false,
       weatherEffectsLowCost: ui.weatherEffectsLowCost === true,
+      snowEnabled: ui.snowEnabled !== false,
     },
   };
 }

@@ -54,7 +54,7 @@ import {
   resolveLauncherConfigPath,
   resolveStatsPanelDll,
   statsPanelStartExports,
-  writeWeatherQualitySettings,
+  writeWeatherSettings,
   type CefWindowManifest,
   type ClientOperationProgress,
   type LiveClientVerificationProgress,
@@ -1146,11 +1146,11 @@ async function registerServiceCommands(): Promise<void> {
     // btmod reads btmod-weather.txt again when it changes, so a running game
     // picks up the weather quality setting within a couple of seconds. Sound
     // volume comes from the game's Ambient Sounds option in-game.
-    await writeWeatherQualitySettings(
-      activeConfig.gamePath,
-      activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
-    ).catch((error) =>
-      console.warn("[Weather] could not write the quality setting", error),
+    await writeWeatherSettings(activeConfig.gamePath, {
+      quality: activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
+      snow: activeConfig.uiOptions.snowEnabled !== false,
+    }).catch((error) =>
+      console.warn("[Weather] could not write the weather settings", error),
     );
     if (activeConfig.uiOptions.mapSettings) {
       btStore.apply([
@@ -1913,11 +1913,11 @@ async function registerServiceCommands(): Promise<void> {
         });
       }
     }
-    await writeWeatherQualitySettings(
-      path.dirname(values[0]),
-      config.uiOptions.weatherEffectsLowCost ? "low" : "high",
-    ).catch((error) =>
-      console.warn("[Weather] could not write the quality setting", error),
+    await writeWeatherSettings(path.dirname(values[0]), {
+      quality: config.uiOptions.weatherEffectsLowCost ? "low" : "high",
+      snow: config.uiOptions.snowEnabled !== false,
+    }).catch((error) =>
+      console.warn("[Weather] could not write the weather settings", error),
     );
     const statsPanelDllPath = resolveStatsPanelDll(
       config.uiOptions,
