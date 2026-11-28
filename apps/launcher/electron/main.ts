@@ -1744,7 +1744,11 @@ async function registerServiceCommands(): Promise<void> {
           : Boolean(findDaocProcess(await context.processes.list()))
         : await handlers.isCamelotExeRunning();
     const config = await handlers.getConfig();
-    const disableRuntimePatches = args.disableRuntimePatches === true;
+    // Off when the server says so, or when the player turned runtime patches
+    // off in Launcher Settings > Mac (Parallels).
+    const disableRuntimePatches =
+      args.disableRuntimePatches === true ||
+      config.uiOptions.runtimePatchesEnabled === false;
     // GM accounts only (the renderer reads the login's privilege level).
     const weatherCommandsAllowed = args.weatherCommandsAllowed === true;
     runtimePatchesAllowed = !disableRuntimePatches;
@@ -2043,6 +2047,8 @@ async function registerServiceCommands(): Promise<void> {
         clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
         statsPanelScaleEnabled: config.uiOptions.statsPanelScaleEnabled,
         legacyIconsEnabled: config.uiOptions.legacyIconsEnabled,
+        weatherEnabled: config.uiOptions.weatherEnabled,
+        characterSelectEnabled: config.uiOptions.characterSelectEnabled,
         weatherCommandsAllowed,
       }),
     );

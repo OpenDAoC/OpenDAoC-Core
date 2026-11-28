@@ -234,3 +234,59 @@ test("/weatherfx is only turned on for GM accounts with weather on", () => {
     false,
   );
 });
+
+test("the Mac (Parallels) switches turn each runtime patch off", () => {
+  const all = [
+    STATS_PANEL_START_EXPORT,
+    CHARACTER_SELECT_START_EXPORT,
+    WEATHER_START_EXPORT,
+    MONSTER_CORPSES_START_EXPORT,
+  ];
+  assert.deepEqual(statsPanelStartExports({}, {}), all);
+  assert.deepEqual(
+    statsPanelStartExports(
+      {
+        weatherEnabled: true,
+        characterSelectEnabled: true,
+        monsterCorpsesEnabled: true,
+      },
+      {},
+    ),
+    all,
+  );
+  assert.deepEqual(
+    statsPanelStartExports({ weatherEnabled: false }, {}),
+    all.filter((name) => name !== WEATHER_START_EXPORT),
+  );
+  assert.deepEqual(
+    statsPanelStartExports({ characterSelectEnabled: false }, {}),
+    all.filter((name) => name !== CHARACTER_SELECT_START_EXPORT),
+  );
+  assert.deepEqual(
+    statsPanelStartExports({ monsterCorpsesEnabled: false }, {}),
+    all.filter((name) => name !== MONSTER_CORPSES_START_EXPORT),
+  );
+  // Weather off also takes /weatherfx away, even for a GM.
+  assert.deepEqual(
+    statsPanelStartExports(
+      { weatherEnabled: false, weatherCommandsAllowed: true },
+      {},
+    ).includes(WEATHER_COMMANDS_EXPORT),
+    false,
+  );
+  // Everything off: no DLL is loaded at all.
+  assert.equal(
+    resolveStatsPanelDll(
+      {
+        statsPanelScaleEnabled: false,
+        weatherEnabled: false,
+        characterSelectEnabled: false,
+        monsterCorpsesEnabled: false,
+      },
+      runtime,
+      {},
+      always,
+    ),
+    undefined,
+  );
+});

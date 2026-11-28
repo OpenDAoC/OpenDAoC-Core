@@ -2568,6 +2568,47 @@ const LAUNCHER_SETTINGS_CATEGORY: SettingsCategory = {
   description: "Game folder, account details and launcher-only options.",
 };
 
+/** Launcher Settings > Mac (Parallels): the runtime patches a player can
+ * turn off when Windows on ARM x86 emulation crashes the game. */
+const MAC_RUNTIME_PATCH_TOGGLES: {
+  key:
+    | "runtimePatchesEnabled"
+    | "weatherEnabled"
+    | "statsPanelScaleEnabled"
+    | "characterSelectEnabled"
+    | "monsterCorpsesEnabled";
+  title: string;
+  description: string;
+}[] = [
+  {
+    key: "runtimePatchesEnabled",
+    title: "Runtime patches",
+    description:
+      "All of Blackthorn's changes to the running game. Off starts the stock client, and the switches below do nothing.",
+  },
+  {
+    key: "weatherEnabled",
+    title: "Weather effects",
+    description: "Heavy rain, snow, storm haze, lightning and thunder.",
+  },
+  {
+    key: "statsPanelScaleEnabled",
+    title: "Resizable inventory window",
+    description:
+      "The inventory window you can enlarge. The same setting as in Gameplay.",
+  },
+  {
+    key: "characterSelectEnabled",
+    title: "Character select",
+    description: "The fitted character select layout and rested bars.",
+  },
+  {
+    key: "monsterCorpsesEnabled",
+    title: "Monster corpses",
+    description: "Monster bodies stay on the ground and answer a right-click.",
+  },
+];
+
 const LAUNCHER_SETTINGS_CATEGORIES: SettingsCategory[] = [
   LAUNCHER_SETTINGS_CATEGORY,
   ...SHARED_SETTINGS_CATEGORIES,
@@ -2975,6 +3016,58 @@ export function SettingsPanel({
                       </button>
                     ))}
                   </div>
+
+                  <div className="settings-section-label">
+                    Mac (Parallels)
+                  </div>
+                  <div
+                    className="settings-toggle-desc"
+                    style={{ marginBottom: "0.5rem" }}
+                  >
+                    For Macs running Windows in Parallels. If the game closes
+                    while loading, turn these off, then back on one at a time.
+                    Changes apply the next time the game starts.
+                  </div>
+                  {MAC_RUNTIME_PATCH_TOGGLES.map((toggle) => {
+                    const masterOff =
+                      config.uiOptions?.runtimePatchesEnabled === false;
+                    const isMaster = toggle.key === "runtimePatchesEnabled";
+                    const on = config.uiOptions?.[toggle.key] !== false;
+                    return (
+                      <button
+                        key={toggle.key}
+                        className="settings-toggle-row"
+                        aria-pressed={on}
+                        disabled={!isMaster && masterOff}
+                        style={
+                          !isMaster && masterOff ? { opacity: 0.5 } : undefined
+                        }
+                        onClick={() =>
+                          commitConfig({
+                            ...config,
+                            uiOptions: {
+                              ...config.uiOptions,
+                              [toggle.key]: !on,
+                            },
+                          })
+                        }
+                      >
+                        <span className="settings-toggle-copy">
+                          <span className="settings-toggle-title">
+                            {toggle.title}
+                          </span>
+                          <span className="settings-toggle-desc">
+                            {toggle.description}
+                          </span>
+                        </span>
+                        <span
+                          className={`settings-toggle ${on ? "settings-toggle-on" : ""}`}
+                        >
+                          <span className="settings-toggle-knob" />
+                        </span>
+                      </button>
+                    );
+                  })}
 
                   {linuxRuntimeStatus?.isLinux && (
                     <>

@@ -35,6 +35,8 @@ export interface DaocLaunchRequest {
   clipboardPasteEnabled?: boolean;
   statsPanelScaleEnabled?: boolean;
   legacyIconsEnabled?: boolean;
+  weatherEnabled?: boolean;
+  characterSelectEnabled?: boolean;
   weatherCommandsAllowed?: boolean;
   disableRuntimePatches?: boolean;
   charPatch?: readonly string[];
@@ -206,11 +208,19 @@ export class GameLauncher {
           )
             ? "1"
             : "",
-          BT_LAUNCHER_CHARACTER_SELECT: characterSelectPatchAllowed()
+          BT_LAUNCHER_CHARACTER_SELECT: characterSelectPatchAllowed(
+            process.env,
+            request.characterSelectEnabled,
+          )
             ? "1"
             : "",
           BT_LAUNCHER_LEGACY_ICONS: request.legacyIconsEnabled ? "1" : "",
-          BT_LAUNCHER_WEATHER: weatherEffectsAllowed() ? "1" : "",
+          BT_LAUNCHER_WEATHER: weatherEffectsAllowed(
+            process.env,
+            request.weatherEnabled,
+          )
+            ? "1"
+            : "",
           BT_LAUNCHER_WEATHER_COMMANDS: weatherCommandsAllowed(request)
             ? "1"
             : "",

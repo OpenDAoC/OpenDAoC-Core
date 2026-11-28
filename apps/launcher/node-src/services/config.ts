@@ -76,6 +76,11 @@ export interface LauncherConfig {
     weatherEffectsLowCost: boolean;
     /** Snow at all (btmod `snow-enabled`): off = no falling or settled snow. */
     snowEnabled: boolean;
+    /** Off: launch the stock client without runtime patches. */
+    runtimePatchesEnabled: boolean;
+    weatherEnabled: boolean;
+    characterSelectEnabled: boolean;
+    monsterCorpsesEnabled: boolean;
   };
 }
 
@@ -103,6 +108,10 @@ export const defaultLauncherConfig: LauncherConfig = {
     legacyIconsEnabled: false,
     weatherEffectsLowCost: false,
     snowEnabled: true,
+    runtimePatchesEnabled: true,
+    weatherEnabled: true,
+    characterSelectEnabled: true,
+    monsterCorpsesEnabled: true,
   },
 };
 
@@ -279,6 +288,10 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
           : false,
       weatherEffectsLowCost: ui.weatherEffectsLowCost === true,
       snowEnabled: ui.snowEnabled !== false,
+      runtimePatchesEnabled: ui.runtimePatchesEnabled !== false,
+      weatherEnabled: ui.weatherEnabled !== false,
+      characterSelectEnabled: ui.characterSelectEnabled !== false,
+      monsterCorpsesEnabled: ui.monsterCorpsesEnabled !== false,
     },
   };
 }
