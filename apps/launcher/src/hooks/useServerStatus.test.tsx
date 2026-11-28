@@ -117,6 +117,7 @@ describe("useServerStatus", () => {
     expect(result.current.serverStats).toMatchObject({
       status: "Offline",
       loaded: true,
+      unreachable: true,
     });
 
     await act(async () => {

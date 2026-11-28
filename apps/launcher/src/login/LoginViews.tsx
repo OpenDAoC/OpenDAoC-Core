@@ -483,6 +483,7 @@ interface LoginFormProps {
     Midgard?: number;
     Hibernia?: number;
     accessState?: "online" | "staff_only";
+    unreachable?: boolean;
     loaded?: boolean;
   };
   version: string;
@@ -523,6 +524,7 @@ export function LoginForm({
   onConfirmPasswordReset,
 }: LoginFormProps) {
   const isOffline = serverStats.status === "Offline";
+  const isUnreachable = isOffline && serverStats.unreachable === true;
   const isOfflineLoginNetworkError =
     isOffline && /^Login (?:failed|timed out) while /i.test(error);
   const visibleError = isOfflineLoginNetworkError ? "" : error;
@@ -723,7 +725,11 @@ export function LoginForm({
                   className="login-btn"
                   disabled={isOffline}
                   title={
-                    isOffline ? "The server is currently offline." : undefined
+                    isUnreachable
+                      ? "The launcher can't reach the Blackthorn servers."
+                      : isOffline
+                        ? "The server is currently offline."
+                        : undefined
                   }
                   onClick={async () => {
                     const ok = await onLogin();
@@ -744,6 +750,13 @@ export function LoginForm({
                   >
                     Forgot Password?
                   </button>
+                )}
+                {isUnreachable && (
+                  <div className="login-unreachable-hint" role="status">
+                    If your internet is working, your antivirus or firewall may
+                    be blocking the launcher. Allow Blackthorn Launcher through
+                    it and we&apos;ll reconnect automatically.
+                  </div>
                 )}
               </>
             ) : (
@@ -883,11 +896,13 @@ export function LoginForm({
           <span>
             {isChecking
               ? "Connecting\u2026"
-              : isOffline
-                ? "Blackthorn is Offline"
-                : isStaffOnly
-                  ? "Staff Only"
-                  : "Blackthorn is Online"}
+              : isUnreachable
+                ? "Can’t reach Blackthorn"
+                : isOffline
+                  ? "Blackthorn is Offline"
+                  : isStaffOnly
+                    ? "Staff Only"
+                    : "Blackthorn is Online"}
           </span>
         </div>
         <span>BT Launcher v{version}</span>

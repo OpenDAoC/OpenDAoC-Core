@@ -1123,6 +1123,18 @@
   color: rgba(232, 224, 210, 0.92);
 }
 
+.login-unreachable-hint {
+  width: 100%;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(241, 199, 109, 0.14);
+  color: rgba(191, 181, 163, 0.78);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
 .login-checking-credentials {
   color: rgba(232, 224, 210, 0.92);
 }
