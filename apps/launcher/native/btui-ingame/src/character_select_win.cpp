@@ -798,6 +798,7 @@ void OnListClick(const Frame& frame)
 
 void __cdecl AfterFrameBegin()
 {
+    character_creation::Forget();
     const auto frame = CurrentFrame();
     if (frame) OnListClick(*frame);
     D3DVIEWPORT9 viewport{};
