@@ -97,3 +97,78 @@ test("selects Windows crash events by lifetime and process id", () => {
     2,
   );
 });
+
+test("finds the btmod crash report of the crashed process", async () => {
+  const { mkdtemp, mkdir, writeFile } = await import("node:fs/promises");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { findBtmodCrashReport } = await import("./game-crash-diagnostics.ts");
+  const game = await mkdtemp(path.join(os.tmpdir(), "bt-crash-"));
+  await mkdir(path.join(game, "crashes"));
+  const report = [
+    "Blackthorn game crash report",
+    "thread: 33116 (game main thread)",
+    "in a zone: yes",
+    "",
+    "exception: 0xC0000005 ACCESS_VIOLATION",
+    "at: 0062825D  game1127.dll+0x2825D (VA 0x42825D) [patched by stability-packets]",
+    "access: read of address 0x00000010 (null pointer + offset)",
+    "",
+    "registers:",
+    "  EAX=00000000 EBX=00000000",
+    "",
+    "likely call stack (return addresses found on the stack, newest first):",
+    "   0  0062825D  game1127.dll+0x2825D (VA 0x42825D)",
+    "   1  0062FCD0  game1127.dll+0x22FCD0 (VA 0x42FCD0)",
+    "",
+    "memory:",
+    "  address space: 3900 MB used of 4095 MB",
+    "  largest free block: 12 MB  <-- LOW: the 32-bit client is close to out of memory",
+  ].join("\r\n");
+  await writeFile(
+    path.join(game, "crashes", "crash-20261128-182642-1234.txt"),
+    report,
+  );
+  await writeFile(
+    path.join(game, "crashes", "crash-20261128-182642-1234.dmp"),
+    "MDMP",
+  );
+  await writeFile(
+    path.join(game, "crashes", "crash-20261128-100000-999.txt"),
+    "other process",
+  );
+
+  const found = await findBtmodCrashReport(
+    game,
+    1234,
+    new Date(Date.now() + 60_000),
+  );
+  assert.ok(found);
+  assert.equal(path.basename(found.path), "crash-20261128-182642-1234.txt");
+  assert.equal(
+    path.basename(found.dumpPath ?? ""),
+    "crash-20261128-182642-1234.dmp",
+  );
+  assert.deepEqual(found.summary, [
+    "thread: 33116 (game main thread)",
+    "in a zone: yes",
+    "exception: 0xC0000005 ACCESS_VIOLATION",
+    "at: 0062825D  game1127.dll+0x2825D (VA 0x42825D) [patched by stability-packets]",
+    "access: read of address 0x00000010 (null pointer + offset)",
+    "0  0062825D  game1127.dll+0x2825D (VA 0x42825D)",
+    "1  0062FCD0  game1127.dll+0x22FCD0 (VA 0x42FCD0)",
+    "address space: 3900 MB used of 4095 MB",
+    "largest free block: 12 MB  <-- LOW: the 32-bit client is close to out of memory",
+  ]);
+
+  // Under Wine the pid differs: the newest report since the game started.
+  const wine = await findBtmodCrashReport(game, 4242, new Date(0));
+  assert.equal(
+    path.basename(wine?.path ?? ""),
+    "crash-20261128-182642-1234.txt",
+  );
+  assert.equal(
+    await findBtmodCrashReport(path.join(game, "missing"), 1, new Date(0)),
+    undefined,
+  );
+});

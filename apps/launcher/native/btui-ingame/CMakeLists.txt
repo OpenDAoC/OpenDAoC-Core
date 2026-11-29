@@ -91,6 +91,10 @@ if(BUILD_TESTING)
     target_include_directories(btmod_quickchat_config_tests PRIVATE include)
     add_test(NAME btmod_quickchat_config_tests COMMAND btmod_quickchat_config_tests)
 
+    add_executable(btmod_crash_report_tests tests/btmod_crash_report_tests.cpp)
+    target_include_directories(btmod_crash_report_tests PRIVATE include)
+    add_test(NAME btmod_crash_report_tests COMMAND btmod_crash_report_tests)
+
     add_executable(btui_edge_hit_mask_tests tests/edge_hit_mask_tests.cpp)
     target_include_directories(btui_edge_hit_mask_tests PRIVATE include)
     add_test(NAME btui_edge_hit_mask_tests COMMAND btui_edge_hit_mask_tests)
@@ -111,7 +115,8 @@ if(BUILD_TESTING)
         btui_clipboard_paste_policy_tests
         btui_tooltip_placement_tests
         btmod_patch_registry_tests
-        btmod_quickchat_config_tests)
+        btmod_quickchat_config_tests
+        btmod_crash_report_tests)
 endif()
 
 if(WIN32 AND BTUI_BUILD_BRIDGE)
@@ -163,13 +168,14 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/btmod/water_win.cpp
         src/btmod/monster_corpse_win.cpp
         src/btmod/probe_win.cpp
+        src/btmod/crash_report_win.cpp
     )
     include(cmake/WeatherShaders.cmake)
     target_include_directories(btmod_core PUBLIC include)
     target_compile_definitions(btmod_core PRIVATE
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     )
-    target_link_libraries(btmod_core PUBLIC minhook d3d9 user32 gdi32 comctl32 winmm synchronization)
+    target_link_libraries(btmod_core PUBLIC minhook d3d9 user32 gdi32 comctl32 winmm synchronization psapi)
 
     # Launcher runtime patches: the resizable Stats panel and the character
     # select patch (fitted layout, rested bars). Shipped in the in-game UI

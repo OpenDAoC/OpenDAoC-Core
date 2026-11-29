@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -44,6 +45,15 @@ export interface GameExitDiagnosticsOptions {
   signal?: string | null;
   platform?: string;
   logger?: GameCrashDiagnosticsLogger;
+  /** Folder of game1127.dll; btmod writes crash reports to its crashes/. */
+  gameDirectory?: string;
+}
+
+/** A report btmod's crash handler (native/btui-ingame btmod/crash_report.h) wrote. */
+export interface BtmodCrashReport {
+  path: string;
+  dumpPath?: string;
+  summary: string[];
 }
 
 const WINDOWS_EXIT_STATUS_NAMES = new Map<number, string>([
@@ -249,10 +259,78 @@ export async function queryWindowsApplicationEvents(): Promise<
   return parseWindowsApplicationEventJson(result.stdout);
 }
 
+const REPORT_SUMMARY_LINE =
+  /^(exception:|at:|access:|process exit|called from:|in a zone:|features:|thread:|\s+address space:|\s+largest free block:|\s+\d+\s+[0-9A-F]{8}\s)/u;
+
+/** The lines of a btmod crash report worth putting in launcher.log. */
+export function summarizeBtmodCrashReport(text: string): string[] {
+  const lines = text.split(/\r?\n/u);
+  const summary: string[] = [];
+  let frames = 0;
+  for (const line of lines) {
+    if (!REPORT_SUMMARY_LINE.test(line)) continue;
+    if (/^\s+\d+\s+[0-9A-F]{8}\s/u.test(line) && ++frames > 12) continue;
+    summary.push(line.trim());
+  }
+  return summary;
+}
+
+/**
+ * The btmod crash report for this game process: crashes/crash-*-<pid>.txt,
+ * or under Wine (whose pids differ from the launcher's) the newest report
+ * written since the game started.
+ */
+export async function findBtmodCrashReport(
+  gameDirectory: string,
+  processId: number,
+  startedAt: Date,
+): Promise<BtmodCrashReport | undefined> {
+  const directory = path.join(gameDirectory, "crashes");
+  let names: string[];
+  try {
+    names = (await readdir(directory)).filter((name) =>
+      /^crash-\d{8}-\d{6}-\d+\.txt$/u.test(name),
+    );
+  } catch {
+    return undefined;
+  }
+  let chosen = names
+    .filter((name) => name.endsWith(`-${processId}.txt`))
+    .sort()
+    .at(-1);
+  if (!chosen) {
+    const recent: string[] = [];
+    for (const name of names) {
+      const info = await stat(path.join(directory, name)).catch(
+        () => undefined,
+      );
+      if (info && info.mtimeMs >= startedAt.getTime() - 1_000)
+        recent.push(name);
+    }
+    chosen = recent.sort().at(-1);
+  }
+  if (!chosen) return undefined;
+  const reportPath = path.join(directory, chosen);
+  const text = await readFile(reportPath, "utf8").catch(() => "");
+  const dumpPath = reportPath.replace(/\.txt$/u, ".dmp");
+  const hasDump = await stat(dumpPath).then(
+    () => true,
+    () => false,
+  );
+  return {
+    path: reportPath,
+    ...(hasDump ? { dumpPath } : {}),
+    summary: summarizeBtmodCrashReport(text),
+  };
+}
+
 export async function recordGameExit(
   options: GameExitDiagnosticsOptions,
 ): Promise<
-  GameExitSummary & { windowsApplicationEvents?: WindowsApplicationEvent[] }
+  GameExitSummary & {
+    windowsApplicationEvents?: WindowsApplicationEvent[];
+    btmodCrashReport?: BtmodCrashReport;
+  }
 > {
   const logger = options.logger ?? console;
   const summary = summarizeGameExit(options);
@@ -280,11 +358,28 @@ export async function recordGameExit(
     }
   }
 
+  let btmodCrashReport: BtmodCrashReport | undefined;
+  if (options.gameDirectory) {
+    try {
+      btmodCrashReport = await findBtmodCrashReport(
+        options.gameDirectory,
+        options.processId,
+        options.startedAt,
+      );
+    } catch (error) {
+      logger.warn("[Game crash] could not read the btmod crash report", {
+        processId: options.processId,
+        error,
+      });
+    }
+  }
+
   const details = {
     ...summary,
     ...(windowsApplicationEvents
       ? { windowsApplicationEvents }
       : { windowsApplicationEvents: [] }),
+    ...(btmodCrashReport ? { btmodCrashReport } : {}),
   };
   if (summary.classification === "crash")
     logger.error("[Game crash] process terminated abnormally", details);

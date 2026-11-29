@@ -2021,6 +2021,7 @@ async function registerServiceCommands(): Promise<void> {
             exitCode,
             platform: context.platform,
             logger: console,
+            gameDirectory: path.dirname(values[0]),
           }).catch((error) =>
             console.warn("[Game crash] diagnostics could not be recorded", {
               processId: launch.processId,
@@ -2099,6 +2100,7 @@ async function registerServiceCommands(): Promise<void> {
             signal,
             platform: context.platform,
             logger: console,
+            gameDirectory: path.dirname(values[0]),
           }).catch((error) =>
             console.warn("[Game crash] diagnostics could not be recorded", {
               processId: gameProcessId,
