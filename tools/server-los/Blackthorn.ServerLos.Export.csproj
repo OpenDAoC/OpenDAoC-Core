@@ -13,6 +13,7 @@
     <Compile Include="KeepExporter.cs" />
     <Compile Include="NifScenePatches.cs" />
     <Compile Include="../../GameServer/world/Los/LosCollisionMesh.cs" Link="Validation/LosCollisionMesh.cs" />
+    <Compile Include="../../GameServer/world/Los/LosCollisionMesh.Cache.cs" Link="Validation/LosCollisionMesh.Cache.cs" />
     <Compile Include="../../GameServer/world/Los/ServerLosGrounding.cs" Link="Validation/ServerLosGrounding.cs" />
     <Compile Include="Vendor/NiLib/**/*.cs" />
     <PackageReference Include="OpenTK" Version="3.3.3" />

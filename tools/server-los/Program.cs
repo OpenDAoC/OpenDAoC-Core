@@ -596,7 +596,8 @@ internal sealed class Exporter
         {
             string line = raw.Trim();
             if (line.StartsWith(';') || line.StartsWith('#') || line.Length == 0) continue;
-            if (line.StartsWith('[') && line.EndsWith(']')) result[line[1..^1]] = section = new(StringComparer.OrdinalIgnoreCase);
+            if (line.StartsWith('[') && line.IndexOf(']') is int close && close > 1)
+                result[line[1..close]] = section = new(StringComparer.OrdinalIgnoreCase);
             else if (section != null && line.IndexOf('=') is int split && split >= 0) section[line[..split].Trim()] = line[(split + 1)..].Trim();
         }
         return result;
