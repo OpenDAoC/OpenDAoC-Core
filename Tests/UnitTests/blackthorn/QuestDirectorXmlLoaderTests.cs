@@ -2202,6 +2202,25 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void HiberniaFocusStolenOreTwoDirectsPlayersToSlevinInShannonEstuary()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-focus-epic-20-stolen-ore-ii.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-focus-epic-20-stolen-ore-ii.quest.xml"));
+        string npcDialogue = string.Join(" ", definition.Steps
+            .SelectMany(step => step.NpcBehaviors)
+            .SelectMany(behavior => behavior.Events)
+            .SelectMany(@event => @event.Actions)
+            .Select(action => action.Text));
+
+        Assert.Contains("travel to Shannon Estuary and seek Slevin at his tower there", npcDialogue, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Slevin, the merchant at the tower on the road to Innis Carthaig", npcDialogue, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void HiberniaFocusNuadasSilverOneRestoresBransDividedMapBetrayal()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

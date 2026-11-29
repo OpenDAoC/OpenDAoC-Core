@@ -446,6 +446,10 @@ public sealed class NpcDirectorXmlLoaderTests
             directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-focus-bas.npc.xml"));
 
         Assert.Equal((byte)0, definition.Realm);
+        Assert.Equal((short)200, definition.Speed);
+        Assert.False(definition.Passive);
+        Assert.Equal(0, definition.AggroLevel);
+        Assert.Equal(0, definition.AggroRange);
         Assert.NotNull(definition.Spawn);
         Assert.Equal((ushort)241, definition.Spawn.RegionId);
         Assert.Equal(319212, definition.Spawn.X);

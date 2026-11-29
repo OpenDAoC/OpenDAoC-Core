@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-20-stolen-ore-ii"
-       version="9"
+       version="10"
        name="Epic - Stolen Ore II"
        startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
        minLevel="20"
@@ -41,7 +41,7 @@
                     </on-interact>
                     <on-whisper phrase="these materials">
                         <actions>
-                            <say-to-player target="event-player">Begin in the Silvermine Mountains, where the Sheevra archers guard the approaches to the miners' country. Recover the silver-tipped arrow I need, and while you are in those hills, bring back a Hill Hound's pelt as well; its fibers may hold the residue while I work. Once those first traces are in your keeping, travel to Shannon Estuary and seek Slevin, the merchant at the tower on the road to Innis Carthaig. Tell him that Dera sent you and learn what terms he sets for the powder. Do not promise an exchange you have not yet heard, and return to me when the next part of the trail has become clear.</say-to-player>
+                            <say-to-player target="event-player">Begin in the Silvermine Mountains, where the Sheevra archers guard the approaches to the miners' country. Recover the silver-tipped arrow I need, and while you are in those hills, bring back a Hill Hound's pelt as well; its fibers may hold the residue while I work. Once those first traces are in your keeping, travel to Shannon Estuary and seek Slevin at his tower there. Tell him that Dera sent you and learn what terms he sets for the powder. Do not promise an exchange you have not yet heard, and return to me when the next part of the trail has become clear.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>

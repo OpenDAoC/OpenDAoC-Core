@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="epic-hibernia-focus-bas"
-     version="4"
+     version="5"
      name="Bas"
      model="304"
      level="7"
      size="50"
      realm="0"
-     speed="0"
+     speed="200"
      respawnInterval="5m">
     <spawn regionId="241"
            x="319212"
