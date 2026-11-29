@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-20-stolen-ore-ii"
-       version="8"
+       version="9"
        name="Epic - Stolen Ore II"
        startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
        minLevel="20"
@@ -9,7 +9,7 @@
        repeatLimit="1"
        nextQuestId="hibernia-focus-epic-25-secret-of-nuada-s-silver-i">
     <summary>Gather a silver-tipped Sheevra arrow and Hill Hound pelt, trade a Merman or Merrow Skin to Slevin for his powder, and return all three materials to Dera.</summary>
-    <story>Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra altered it. She needs three reagents from the country between Howth and Connla: a silver-tipped arrow, a Hill Hound's pelt, and Slevin's powder from his tower on the road to Innis Carthaig.</story>
+    <story>Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra altered it. She needs three reagents from the country between Howth and Connla: a silver-tipped arrow, a Hill Hound's pelt, and Slevin's powder from his tower in Shannon Estuary.</story>
     <notes>Source: Allakhazam quest 312 and its linked reward pages. The main archive walkthrough calls Slevin only a guard at the tower, while its archived comments identify him by name as the merchant and state that he trades his powder for a Merman or Merrow Skin. Live MariaDB data confirms Slevin as the merchant NPC at the Shannon Estuary tower, separate from the nearby guards. The archive's Patch 1.79 character-creation warning is historical; the current Quest Director XML has no character-creation-date condition and therefore does not block modern characters.</notes>
     
     <eligibility>
@@ -36,7 +36,7 @@
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Cucugar's ore may be kin to the silver once worked into Nuada's hand, but a single sample cannot tell me whether the Sheevra merely uncovered it or changed it through their digging. I can test the ore's nature, though the old craft demands a proper comparison. Bring me [these materials]: a silver-tipped arrow from one of the Sheevra archers, a Hill Hound's pelt from the high valleys, and Slevin's powder from his tower on the road to Innis Carthaig. Each reagent will expose a different memory in the metal, and together they may reveal why the stolen vein feels so unlike ordinary silver.</say-to-player>
+                            <say-to-player target="event-player">Cucugar's ore may be kin to the silver once worked into Nuada's hand, but a single sample cannot tell me whether the Sheevra merely uncovered it or changed it through their digging. I can test the ore's nature, though the old craft demands a proper comparison. Bring me [these materials]: a silver-tipped arrow from one of the Sheevra archers, a Hill Hound's pelt from the high valleys, and Slevin's powder from his tower in Shannon Estuary. Each reagent will expose a different memory in the metal, and together they may reveal why the stolen vein feels so unlike ordinary silver.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="these materials">
@@ -138,8 +138,8 @@
         </step>
         <step id="ask-slevin-for-his-powder">
             <title>Slevin's Price</title>
-            <description>Take the Silver-Tipped Sheevra Arrow and Hill Hound Pelt to Slevin, the merchant at his tower on the road to Innis Carthaig, then learn what he demands for his powder.</description>
-            <goal>Learn what price Slevin demands for the powder Dera needs in Innis Carthaig.</goal>
+            <description>Take the Silver-Tipped Sheevra Arrow and Hill Hound Pelt to Slevin, the merchant at his tower in Shannon Estuary, then learn what he demands for his powder.</description>
+            <goal>Learn what price Slevin demands for his powder at his tower in Shannon Estuary.</goal>
             <npc-behaviors>
                 <npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4">
                     <on-interact>
@@ -247,7 +247,7 @@
         </step>
         <step id="trade-the-skin-to-slevin">
             <title>Slevin's Powder</title>
-            <description>Return to Slevin at the tower on the road to Innis Carthaig and exchange the Merman or Merrow Skin for his powder.</description>
+            <description>Return to Slevin at his tower in Shannon Estuary and exchange the Merman or Merrow Skin for his powder.</description>
             <goal>Fulfill Slevin's bargain by placing the sea-folk skin in his hands.</goal>
             <npc-behaviors>
                 <npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4">
@@ -302,12 +302,12 @@
         <step id="give-dera-the-pelt">
             <title>The Second Reagent</title>
             <description>The Hill Hound Pelt is ready to preserve the ore's residue for Dera's examination. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Dera the Hill Hound Pelt so she can preserve the ore's residue in Innis Carthaig.</goal>
+            <goal>Give Dera the Hill Hound Pelt so she can preserve the ore's residue in Mag Mell.</goal>
             <npc-behaviors>
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-receive-item itemId="hibernia_focus_epic_20_hill_hound_pelt">
                         <actions>
-                            <say-to-player target="event-player">This pelt is sound enough to hold the residue without letting it escape into the air or into the ordinary dust of the forge. The arrow showed me that the Sheevra worked the silver deliberately; the hide will tell me whether their method left a living imprint behind. Only Slevin's powder remains. Return to his tower on the road to Innis, complete the bargain with a Merman or Merrow Skin, and bring the powder back without opening or wasting it. When all three reagents meet, I may learn why the ore answers to Nuada's name and whether the Sheevra understood the secret they disturbed.</say-to-player>
+                            <say-to-player target="event-player">This pelt is sound enough to hold the residue without letting it escape into the air or into the ordinary dust of the forge. The arrow showed me that the Sheevra worked the silver deliberately; the hide will tell me whether their method left a living imprint behind. Only Slevin's powder remains. Return to his tower in Shannon Estuary, complete the bargain with a Merman or Merrow Skin, and bring the powder back without opening or wasting it. When all three reagents meet, I may learn why the ore answers to Nuada's name and whether the Sheevra understood the secret they disturbed.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -325,7 +325,7 @@
         <step id="give-dera-the-powder">
             <title>The Silver of Nuada's Hand</title>
             <description>The arrow, pelt, and Slevin's Powder are ready for Dera's final test. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Deliver Slevin's Powder to Dera and complete her examination of the ore in Innis Carthaig.</goal>
+            <goal>Deliver Slevin's Powder to Dera and complete her examination of the ore in Mag Mell.</goal>
             <npc-behaviors>
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-interact>

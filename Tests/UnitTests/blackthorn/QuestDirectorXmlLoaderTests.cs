@@ -436,7 +436,7 @@ public sealed class QuestDirectorXmlLoaderTests
 
         string legend = ReadQuest(prologue, "albion", "albion-defenders-epic-15-legend-of-the-lake-i.quest.xml");
         Assert.Contains("Archibald Oakheart in Campacorentin Forest", legend);
-        Assert.Contains("Erstal Furlan at West Downs in Salisbury Plains", legend);
+        Assert.Contains("Erstal Furlan west of Adibard's Retreat in Avalon Marsh", legend);
 
         string subquests = Path.Combine(prologue, "albion", "subquests");
         string wizard = ReadQuest(subquests, "albion-defenders-epic-15-wizard-lost.quest.xml");
@@ -444,7 +444,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.DoesNotContain("Green Witch at night in Salisbury Plains", wizard);
 
         string forged = ReadQuest(subquests, "albion-defenders-epic-15-forged-excellence.quest.xml");
-        Assert.Contains("Give the Shard of Sequence to Erstal Furlan at West Downs", forged);
+        Assert.Contains("Give the Shard of Sequence to Erstal Furlan in Avalon Marsh", forged);
         Assert.Contains("Dooben in Salisbury Plains", forged);
         Assert.Contains("southeast of the bandit camp near the river", forged);
 
@@ -2529,8 +2529,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal(0, blademaster.AggroRange);
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.Contains("Battle of the Trees", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Ardee", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Shannon Estuary", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Connla", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Ardee", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Chief Neasan", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Harper Brac", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
@@ -2541,7 +2541,7 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void HiberniaFocusLevel45UnnaturalPowersDirectsPlayersToTorranceInArdee()
+    public void HiberniaFocusLevel45UnnaturalPowersDirectsPlayersToTorranceNearConnla()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-focus-epic-45-unnatural-powers-ii.quest.xml")))
@@ -2550,8 +2550,8 @@ public sealed class QuestDirectorXmlLoaderTests
 
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-focus-epic-45-unnatural-powers-ii.quest.xml"));
         QuestDirectorStep torranceStep = Assert.Single(definition.Steps, step => step.Id == "01-torrance");
-        Assert.Contains("Ardee", torranceStep.Description, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Shannon Estuary", torranceStep.Description, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Shannon Estuary", torranceStep.Description, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Ardee", torranceStep.Description, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

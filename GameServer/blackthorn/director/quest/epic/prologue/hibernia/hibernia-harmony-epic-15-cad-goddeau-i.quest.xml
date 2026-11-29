@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-15-cad-goddeau-i"
-       version="14"
+       version="15"
        name="Epic - Cad Goddeau I"
        startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
        minLevel="15"
@@ -9,7 +9,7 @@
        repeatLimit="1"
        nextQuestId="hibernia-harmony-epic-20-cad-goddeau-ii">
     <summary>Hear Torrance's tale of the Battle of the Trees, carry his Druid Plant to Chief Neasan, and awaken the Old Hermit in his Valley of Bri Leith refuge.</summary>
-    <story>Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Torrance believes the old battle has left a warning for this age. To understand it, you must follow a twisted living branch from Ardee to Chief Neasan, learn why King Handreas sleeps beneath an oak, and face the ageless Blademaster who guards him in the Valley of Bri Leith.</story>
+    <story>Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Torrance believes the old battle has left a warning for this age. To understand it, you must follow a twisted living branch from Connla to Chief Neasan, learn why King Handreas sleeps beneath an oak, and face the ageless Blademaster who guards him in the Valley of Bri Leith.</story>
     <offer-npcs>
         <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
              class="43" />
@@ -42,7 +42,7 @@
             <conditions><class value="56" /></conditions>
             <objectives><interact-npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" /></objectives>
             <on-complete>
-                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+                <message>Your Path of Harmony trainer sends you to Torrance near Connla in Shannon Estuary.</message>
             </on-complete>
         </step>
         <step id="receive-the-trainers-charge-blademaster" optional="true">
@@ -52,7 +52,7 @@
             <conditions><class value="43" /></conditions>
             <objectives><interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" /></objectives>
             <on-complete>
-                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+                <message>Your Path of Harmony trainer sends you to Torrance near Connla in Shannon Estuary.</message>
             </on-complete>
         </step>
         <step id="receive-the-trainers-charge-druid" optional="true">
@@ -62,7 +62,7 @@
             <conditions><class value="47" /></conditions>
             <objectives><interact-npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" /></objectives>
             <on-complete>
-                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+                <message>Your Path of Harmony trainer sends you to Torrance near Connla in Shannon Estuary.</message>
             </on-complete>
         </step>
         <step id="receive-the-trainers-charge-mentalist" optional="true">
@@ -72,7 +72,7 @@
             <conditions><class value="42" /></conditions>
             <objectives><interact-npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" /></objectives>
             <on-complete>
-                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+                <message>Your Path of Harmony trainer sends you to Torrance near Connla in Shannon Estuary.</message>
             </on-complete>
         </step>
         <step id="receive-the-trainers-charge-animist" optional="true">
@@ -82,13 +82,13 @@
             <conditions><class value="55" /></conditions>
             <objectives><interact-npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" /></objectives>
             <on-complete>
-                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+                <message>Your Path of Harmony trainer sends you to Torrance near Connla in Shannon Estuary.</message>
             </on-complete>
         </step>
         <step id="ask-torrance-about-cad-goddeau">
             <title>The Battle of the Trees</title>
             <description>It never hurts to revisit the past; there is much to learn. Have you heard the tale of Cad Goddeau? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Torrance in Ardee about Cad Goddeau.</goal>
+            <goal>Speak with Torrance near Connla in Shannon Estuary about Cad Goddeau.</goal>
             <npc-behaviors>
                 <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
                     <on-interact>
@@ -112,7 +112,7 @@
         <step id="hear-how-the-battle-began">
             <title>Gwydion's Living Army</title>
             <description>Amaethon's theft lit the quarrel. Ask how the battle began. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Torrance in Ardee about the began.</goal>
+            <goal>Speak with Torrance near Connla in Shannon Estuary about the began.</goal>
             <npc-behaviors>
                 <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
                     <on-interact>
@@ -136,7 +136,7 @@
         <step id="name-the-alder-warrior">
             <title>Bran of the Glittering Branches</title>
             <description>The armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Torrance in Ardee about the name.</goal>
+            <goal>Speak with Torrance near Connla in Shannon Estuary about the name.</goal>
             <npc-behaviors>
                 <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
                     <on-interact>

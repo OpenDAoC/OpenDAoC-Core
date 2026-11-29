@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-45-unnatural-powers-ii"
-       version="4"
+       version="5"
        name="Epic - Unnatural Powers II"
        startNpcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"
        minLevel="45"
@@ -24,8 +24,8 @@
     <steps>
         <step id="01-torrance">
             <title>Torrance's Course</title>
-            <description>Torrance, a Druid Trainer in Ardee, has followed troubling rumors about crystals moving through Hibernia. Hear what he has learned and accept the next lead in the Druid Court's investigation.</description>
-            <goal>Speak with Torrance in Ardee.</goal>
+            <description>Torrance, a Druid Trainer at the tower near Connla in Shannon Estuary, has followed troubling rumors about crystals moving through Hibernia. Hear what he has learned and accept the next lead in the Druid Court's investigation.</description>
+            <goal>Speak with Torrance near Connla in Shannon Estuary.</goal>
             <npc-behaviors>
                 <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
                     <on-interact>

@@ -25,7 +25,7 @@ public sealed class ForgedExcellenceQuestTests
 
         Assert.Equal(QuestId, definition.Id);
         Assert.Equal("Epic - Forged Excellence", definition.Name);
-        Assert.Equal(11, definition.Version);
+        Assert.Equal(12, definition.Version);
         Assert.Equal(15, definition.MinLevel);
         Assert.Equal(50, definition.MaxLevel);
         Assert.Equal(1, definition.RepeatLimit);
@@ -38,9 +38,9 @@ public sealed class ForgedExcellenceQuestTests
         Assert.Equal(
             new[] { "ask-about-sequence", "recover-shard", "return-to-erstal", "recover-amulet", "reforge-sequence" },
             definition.Steps.Select(step => step.Id));
-        Assert.Equal("Ask Erstal Furlan at West Downs about the shards of Sequence.", definition.Steps[0].Goal);
+        Assert.Equal("Ask Erstal Furlan in Avalon Marsh about the shards of Sequence.", definition.Steps[0].Goal);
         Assert.Equal("Defeat Dooben in Salisbury Plains and recover the Shard of Sequence.", definition.Steps[1].Goal);
-        Assert.Equal("Give the Shard of Sequence to Erstal Furlan at West Downs.", definition.Steps[2].Goal);
+        Assert.Equal("Give the Shard of Sequence to Erstal Furlan in Avalon Marsh.", definition.Steps[2].Goal);
         Assert.Equal("Defeat Vagdush in Salisbury Plains and recover his Seer Amulet.", definition.Steps[3].Goal);
         Assert.Equal("Interact with the Forge in Ludlow Village in Black Mountains South.", definition.Steps[4].Goal);
     }

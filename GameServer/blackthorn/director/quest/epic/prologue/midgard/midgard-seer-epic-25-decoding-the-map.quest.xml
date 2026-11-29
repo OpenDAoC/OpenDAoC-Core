@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-seer-epic-25-decoding-the-map"
-       version="11"
+       version="12"
        name="Epic - Decoding the Map"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="25"
@@ -133,7 +133,7 @@
         <step id="survive-niswens-challenge">
             <title>The Map Taken by Force</title>
             <description>Niswen refuses Salevia's request and will surrender the cipher map only to someone capable of taking it by force.</description>
-            <goal>Tell Niswen in Fort Atla that you will take it from him.</goal>
+            <goal>Tell Niswen near the northern road fork in Myrkwood Forest that you will take it from him.</goal>
             <npc-behaviors>
                 <npc npcId="773626eb-87cd-429b-829b-469ba93da9f6">
                     <on-interact>
