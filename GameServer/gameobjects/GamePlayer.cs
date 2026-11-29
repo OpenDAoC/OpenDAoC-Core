@@ -7033,26 +7033,32 @@ namespace DOL.GS
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
             }
 
-            if (killer != this && killer is not GameKeepGuard && ReleaseType != eReleaseType.Duel)
+            try
             {
-                BTPlayer participationKiller = GetParticipationKiller(killer);
-
-                if (participationKiller != null)
+                if (killer != this && killer is not GameKeepGuard && ReleaseType != eReleaseType.Duel)
                 {
-                    if (CurrentZone is { ID: OldThidranki.ZoneId })
-                        ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
+                    BTPlayer participationKiller = GetParticipationKiller(killer);
+
+                    if (participationKiller != null)
+                    {
+                        if (CurrentZone is { ID: OldThidranki.ZoneId })
+                            ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
+                        else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
+                            FrontierParticipationService.DiesToPlayer(participationKiller, this as BTPlayer);
+                    }
+                }
+
+                if (killer is GameKeepGuard)
+                {
+                    if(killer.CurrentZone is {ID: OldThidranki.ZoneId})
+                        ThidrankiParticipationService.DiesToGuard(this as BTPlayer);
                     else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
-                        FrontierParticipationService.DiesToPlayer(participationKiller, this as BTPlayer);
+                        FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
                 }
             }
-
-            // [BT]
-            if (killer is GameKeepGuard)
+            catch (Exception ex)
             {
-                if(killer.CurrentZone is {ID: OldThidranki.ZoneId})
-                    ThidrankiParticipationService.DiesToGuard(this as BTPlayer);
-                else if (CurrentZone.IsRvR && !CurrentZone.IsBG) 
-                    FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
+                log.Error($"Failed to record death participation for {Name}.", ex);
             }
 
             bool frontierKillSpam = messageDistance == 0 && KillSpamSettingsService.IsFrontierKill(this, killer);
