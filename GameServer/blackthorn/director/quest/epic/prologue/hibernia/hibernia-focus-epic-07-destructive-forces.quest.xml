@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-07-destructive-forces"
-       version="12"
+       version="13"
        name="Epic - Destructive Forces"
        startNpcId="755b787d-73ce-4b38-86de-b2775642247e"
        minLevel="7"
@@ -356,7 +356,7 @@
                         <actions>
                             <broadcast radius="900">As Windaille falls, Fearg tears free of the earth beside the firepit.</broadcast>
                             <spawn-npc-director definitionId="epic-hibernia-focus-fearg"
-                                                target="director:epic-hibernia-focus-bas"
+                                                target="event-player"
                                                 count="1"
                                                 radius="120" />
                         </actions>
@@ -396,10 +396,6 @@
                     <on-death>
                         <actions>
                             <broadcast radius="900">Bas falls. A faceted gem slips from his robe as an Empyrean appears within the firepit.</broadcast>
-                            <spawn-npc-director definitionId="epic-hibernia-focus-empyrean"
-                                                target="event-player"
-                                                count="1"
-                                                radius="80" />
                         </actions>
                     </on-death>
                 </npc>
@@ -410,6 +406,14 @@
             <on-complete>
                 <give-item itemId="hibernia_focus_epic_07_bas_gem"
                            count="1" />
+                <!-- Fixed placement: the next step restores it after logout or a restart. -->
+                <spawn-npc-director definitionId="epic-hibernia-focus-empyrean"
+                                    count="1"
+                                    regionId="241"
+                                    x="319290"
+                                    y="441380"
+                                    z="5761"
+                                    heading="2412" />
                 <message>You receive Bas' Gem.</message>
             </on-complete>
         </step>

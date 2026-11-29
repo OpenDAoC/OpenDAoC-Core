@@ -1934,16 +1934,19 @@ public sealed class QuestDirectorXmlLoaderTests
             action => action.Type == NpcDirectorActionType.Broadcast && action.Text.Contains("Bas waits", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(defeatFearg.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions),
             action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value.Contains("bas", StringComparison.OrdinalIgnoreCase));
-        QuestDirectorStep confrontBas = Assert.Single(definition.Steps, step => step.Id == "confront-bas");
-        QuestDirectorObjective confrontBasObjective = Assert.Single(confrontBas.Objectives);
-        Assert.Equal("interact-npc", confrontBasObjective.Type);
-        Assert.Equal("epic-hibernia-focus-bas", confrontBasObjective.Target);
-        Assert.Contains(confrontBas.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions),
-            action => action.Type == NpcDirectorActionType.StartAttack);
+        Assert.Contains(windailleDeathActions, action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-hibernia-focus-fearg" && action.Target == "event-player");
         QuestDirectorStep defeatBas = Assert.Single(definition.Steps, step => step.Id == "defeat-bas");
         QuestDirectorObjective defeatBasObjective = Assert.Single(defeatBas.Objectives);
         Assert.Equal("kill", defeatBasObjective.Type);
         Assert.Equal("epic-hibernia-focus-bas", defeatBasObjective.Target);
+        // The Empyrean must be a fixed quest spawn, not a summon of Bas' death handler:
+        // summons vanish on logout and only fixed placements are restored for the next step.
+        Assert.DoesNotContain(defeatBas.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions),
+            action => action.Type == NpcDirectorActionType.SpawnNpcDirector);
+        QuestDirectorAction empyreanSpawn = Assert.Single(defeatBas.OnComplete, action => action.Type == "spawn-npc-director");
+        Assert.Equal("epic-hibernia-focus-empyrean", empyreanSpawn.Target);
+        Assert.NotNull(empyreanSpawn.Spawn);
+        Assert.Equal((ushort)241, empyreanSpawn.Spawn!.RegionId);
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-focus-empyrean" && objective.Phrase == "ancient groves");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be" && objective.Phrase == "ancient groves");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be" && objective.Phrase == "guarding the grove");
