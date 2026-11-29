@@ -4086,6 +4086,8 @@ namespace DOL.GS
 
                     level = (int)(BolsterLevel * percentage);
                     if (level < 1) level = 1;
+                    // [BT] A Thidranki/Old Frontiers level-up keeps the previous projection until trained.
+                    level = Math.Max(level, BolsterSkills.GetHeldSpecLevel(this, keyName, spec.Level, BolsterLevel));
                 }
                 // TODO: should be all in calculator later, right now
                 // needs specKey -> eProperty conversion to find calculator and then

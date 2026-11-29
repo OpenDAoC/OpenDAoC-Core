@@ -1,5 +1,7 @@
 #include "btmod/game.h"
 
+#include "btmod/crash_report.h"
+
 #include "btmod/game1127_symbols.generated.h"
 
 #include <windows.h>
@@ -19,6 +21,9 @@ std::mutex g_log_mutex;
 
 void Log(const wchar_t* owner, const wchar_t* message)
 {
+    wchar_t crumb[200]{};
+    swprintf_s(crumb, L"[%s] %.*s", owner, 180, message);
+    crash::Breadcrumb(crumb);
     OutputDebugStringW(L"[btmod:");
     OutputDebugStringW(owner);
     OutputDebugStringW(L"] ");

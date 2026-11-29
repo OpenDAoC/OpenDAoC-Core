@@ -24,6 +24,7 @@
 #include "legacy_icons_win.h"
 #include "stats_window_scale_win.h"
 
+#include "btmod/crash_report.h"
 #include "btmod/d3d_queue.h"
 #include "btmod/monster_corpse.h"
 #include "btmod/stability.h"
@@ -61,6 +62,7 @@ std::atomic_bool g_want_weather{};
 
 void Log(const wchar_t* message)
 {
+    btmod::crash::Breadcrumb(message);
     OutputDebugStringW(L"[btui-stats-panel] ");
     OutputDebugStringW(message);
     OutputDebugStringW(L"\n");
@@ -169,12 +171,21 @@ void StartGraphics()
     if (thread != nullptr) CloseHandle(thread);
     else g_started.store(false);
 }
+
+// Crash reports (btmod/crash_report.h) for every launch that loads this DLL:
+// the first export the launcher calls installs them, each notes its feature.
+void StartCrashReports(const char* feature)
+{
+    btmod::crash::Install(&Log);
+    btmod::crash::NoteFeature(feature);
+}
 }  // namespace
 
 // Called once by the launcher's entry hook, on the game's main thread before
 // its own startup code runs; the work happens on a thread of its own.
 extern "C" __declspec(dllexport) void WINAPI BtuiStartStatsPanel()
 {
+    StartCrashReports("stats-panel");
     g_want_panel.store(true);
     StartGraphics();
 }
@@ -184,6 +195,7 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartStatsPanel()
 // character select patch needs.
 extern "C" __declspec(dllexport) void WINAPI BtuiStartCharacterSelect()
 {
+    StartCrashReports("character-select");
     static std::atomic_bool started{};
     if (started.exchange(true)) return;
     btui::character_select::Install(&Log);
@@ -193,6 +205,7 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartCharacterSelect()
 // its own startup code runs: the icon tables are read later in startup.
 extern "C" __declspec(dllexport) void WINAPI BtuiStartLegacyIcons()
 {
+    StartCrashReports("legacy-icons");
     static std::atomic_bool started{};
     if (started.exchange(true)) return;
     btui::legacy_icons::Install(&Log);
@@ -202,6 +215,7 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartLegacyIcons()
 // to the server. Order against BtuiStartWeather does not matter.
 extern "C" __declspec(dllexport) void WINAPI BtuiAllowWeatherCommands()
 {
+    StartCrashReports("weather-commands");
     btmod::weather::AllowCommands();
 }
 
@@ -210,6 +224,7 @@ extern "C" __declspec(dllexport) void WINAPI BtuiAllowWeatherCommands()
 // D3D worker has the device (started here too, so the Stats panel is optional).
 extern "C" __declspec(dllexport) void WINAPI BtuiStartWeather()
 {
+    StartCrashReports("weather");
     static std::atomic_bool started{};
     if (started.exchange(true)) return;
     g_want_weather.store(true);
@@ -232,6 +247,7 @@ extern "C" __declspec(dllexport) void WINAPI BtuiStartWeather()
 // answers a right-click (the server sends the body; see btmod/monster_corpse.h).
 extern "C" __declspec(dllexport) void WINAPI BtuiStartMonsterCorpses()
 {
+    StartCrashReports("monster-corpses");
     static std::atomic_bool started{};
     if (started.exchange(true)) return;
     const MH_STATUS status = MH_Initialize();

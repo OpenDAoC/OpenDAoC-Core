@@ -313,17 +313,18 @@ export interface UiOptions extends BtuiRendererOptions {
   /** Draw spell and style icons the Shrouded Isles way (borders painted into
    * each picture) from the next game start. */
   legacyIconsEnabled?: boolean;
-  /** Storm effects at low cost for old graphics cards: simpler snow and wet
-   * ground and fog, no sun shafts (btmod `quality low`). */
+  /** Storm effects at low cost when custom weather is enabled: simpler snow
+   * and wet ground and fog, no sun shafts (btmod `quality low`). */
   weatherEffectsLowCost?: boolean;
-  /** Snow in game (btmod `snow-enabled`; default on). Off removes falling and
-   * settled snow at once, also in a running game. */
+  /** Snow in game when custom weather is enabled (btmod `snow-enabled`). Off
+   * removes falling and settled snow at once, also in a running game. */
   snowEnabled?: boolean;
   /** Launcher runtime patches into the game at start (default on). Off
    * starts the stock client: no BTUI-side code patches, weather, corpses or
    * resizable panels. For Windows on ARM (Parallels on Mac) troubleshooting. */
   runtimePatchesEnabled?: boolean;
-  /** btmod weather effects (default on); applies at the next game start. */
+  /** btmod weather effects when the source switch is enabled; applies at the
+   * next game start. */
   weatherEnabled?: boolean;
   /** Character select patch: fitted layout and rested bars (default on). */
   characterSelectEnabled?: boolean;

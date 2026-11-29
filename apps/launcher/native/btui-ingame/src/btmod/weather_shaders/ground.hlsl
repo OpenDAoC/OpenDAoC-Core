@@ -83,9 +83,13 @@ float4 Haze(float2 uv, float z, out float3 ray, out float dist)
     float optical_depth = haze_colour.w * travel;
     if (haze_banks.x > 0)
     {
-        float k = haze_banks.y * dot(normalize(ray), world_up.xyz) * travel;
+        // As fog.hlsl: the banks keep their floor's density (200 under the
+        // eye) below it, so ground seen from a bridge is not buried in fog.
+        float u = dot(normalize(ray), world_up.xyz);
+        float above = u < 0 ? min(travel, 200 / -u) : travel;
+        float k = haze_banks.y * u * above;
         float spread = abs(k) > 0.001 ? (1 - exp(-k)) / k : 1 - 0.5 * k;
-        float banks = haze_banks.x * exp(-haze_banks.y * 200) * travel * spread;
+        float banks = haze_banks.x * (exp(-haze_banks.y * 200) * above * spread + (travel - above));
 #if !LOW
         float3 sample_pos = eye.xyz + ray * vz * 0.6;
         float2 coord = float2(dot(sample_pos, axis1.xyz), dot(sample_pos, axis2.xyz)) / 4200;

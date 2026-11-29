@@ -50,9 +50,16 @@ float4 main(float2 uv : TEXCOORD0) : COLOR
     dist = max(dist - (covered * 0.25 * reach + last * 120) * roof.w, 0);
     float banks = 0;
 #if !HAZE_ONLY
-    float k = fog.z * dot(ray, world_up.xyz) * dist;
+    // The banks' floor lies world_up.w under the eye; they thin out above it
+    // and keep the floor's density below it. Without that floor the density
+    // grew as exp(depth) under it, so from a bridge or a hilltop the ray down
+    // to the water or the valley met fog many times thicker than the banks
+    // ever are, and the whole view off the bridge went white.
+    float u = dot(ray, world_up.xyz);
+    float above = u < 0 ? min(dist, world_up.w / -u) : dist;
+    float k = fog.z * u * above;
     float spread = abs(k) > 0.001 ? (1 - exp(-k)) / k : 1 - 0.5 * k;
-    banks = fog.y * exp(-fog.z * world_up.w) * dist * spread;
+    banks = fog.y * (exp(-fog.z * world_up.w) * above * spread + (dist - above));
     float3 p = eye.xyz + offset * 0.6;
     float2 n_uv = float2(dot(p, axis1.xyz), dot(p, axis2.xyz)) * axis1.w;
 #if !LOW

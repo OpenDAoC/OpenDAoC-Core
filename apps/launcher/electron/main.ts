@@ -37,6 +37,7 @@ import {
 import { createDiscordPresenceService } from "./discord-presence.js";
 import {
   createSystemProcessAdapter,
+  applyWindowsGameCompatibility,
   findDaocProcess,
   findGameProcesses,
   getLinuxHardwareInventory,
@@ -69,6 +70,7 @@ import {
   registerRuntimeCommands,
   setLauncherConfigFile,
 } from "./runtime-commands.js";
+import { CUSTOM_WEATHER_TREE_EFFECTS_ENABLED } from "../src/models/developer-flags.ts";
 import {
   dispatchProgressChannel,
   closeCompanionWindowsForGameExit,
@@ -1146,12 +1148,14 @@ async function registerServiceCommands(): Promise<void> {
     // btmod reads btmod-weather.txt again when it changes, so a running game
     // picks up the weather quality setting within a couple of seconds. Sound
     // volume comes from the game's Ambient Sounds option in-game.
-    await writeWeatherSettings(activeConfig.gamePath, {
-      quality: activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
-      snow: activeConfig.uiOptions.snowEnabled !== false,
-    }).catch((error) =>
-      console.warn("[Weather] could not write the weather settings", error),
-    );
+    if (CUSTOM_WEATHER_TREE_EFFECTS_ENABLED) {
+      await writeWeatherSettings(activeConfig.gamePath, {
+        quality: activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
+        snow: activeConfig.uiOptions.snowEnabled !== false,
+      }).catch((error) =>
+        console.warn("[Weather] could not write the weather settings", error),
+      );
+    }
     if (activeConfig.uiOptions.mapSettings) {
       btStore.apply([
         {
@@ -1849,6 +1853,22 @@ async function registerServiceCommands(): Promise<void> {
         );
       return "Game already running";
     }
+    if (context.platform === "win32") {
+      const compatibility = await applyWindowsGameCompatibility(values[0], {
+        processes: context.processes,
+        environment: context.environment,
+      });
+      console.info("[Windows compatibility] per-game launch settings", {
+        gamePath: compatibility.gamePath,
+        arm64ChpeDisabled: compatibility.arm64ChpeDisabled,
+        highPerformanceGpu: compatibility.highPerformanceGpu,
+      });
+      if (compatibility.errors.length > 0)
+        console.warn(
+          "[Windows compatibility] could not apply every per-game setting",
+          compatibility.errors,
+        );
+    }
     if (context.platform === "linux") {
       const preflight = await handlers.checkLinuxWineSetup({
         wineExecutable: config.uiOptions.linuxWineExecutable,
@@ -1917,12 +1937,14 @@ async function registerServiceCommands(): Promise<void> {
         });
       }
     }
-    await writeWeatherSettings(path.dirname(values[0]), {
-      quality: config.uiOptions.weatherEffectsLowCost ? "low" : "high",
-      snow: config.uiOptions.snowEnabled !== false,
-    }).catch((error) =>
-      console.warn("[Weather] could not write the weather settings", error),
-    );
+    if (CUSTOM_WEATHER_TREE_EFFECTS_ENABLED) {
+      await writeWeatherSettings(path.dirname(values[0]), {
+        quality: config.uiOptions.weatherEffectsLowCost ? "low" : "high",
+        snow: config.uiOptions.snowEnabled !== false,
+      }).catch((error) =>
+        console.warn("[Weather] could not write the weather settings", error),
+      );
+    }
     const statsPanelDllPath = resolveStatsPanelDll(
       config.uiOptions,
       cefRuntime,
@@ -1999,6 +2021,7 @@ async function registerServiceCommands(): Promise<void> {
             exitCode,
             platform: context.platform,
             logger: console,
+            gameDirectory: path.dirname(values[0]),
           }).catch((error) =>
             console.warn("[Game crash] diagnostics could not be recorded", {
               processId: launch.processId,
@@ -2077,6 +2100,7 @@ async function registerServiceCommands(): Promise<void> {
             signal,
             platform: context.platform,
             logger: console,
+            gameDirectory: path.dirname(values[0]),
           }).catch((error) =>
             console.warn("[Game crash] diagnostics could not be recorded", {
               processId: gameProcessId,

@@ -6,8 +6,8 @@
         <examine>A grave-cairn on the north road, its stones thrown down on every side. The ground around it is soft, and the prints in it are not boots.</examine>
     </object>
     <!-- Local Tales, Midgard 2: Nalliten's beacon on the north shore, Gotar. Model: campfire 2656.
-         About 2100 units from Nalliten's NPCs (Nyr Gothi 771146, 836220, z 4624); z between the spindly rock crab rows (771607, 832986, 4434) and the town (4624). -->
-    <object id="tale-mid-02-beacon" name="Nalliten beacon" model="2656" regionId="240" x="770200" y="834300" z="4540" heading="0">
+         About 2100 units from Nalliten's NPCs (Nyr Gothi 771146, 836220, z 4624); z 4570 = client terrain height at this spot (it was 4540, under the ground, so the beacon could not be seen or used). -->
+    <object id="tale-mid-02-beacon" name="Nalliten beacon" model="2656" regionId="240" x="770200" y="834300" z="4570" heading="0">
         <examine>Nalliten's beacon-fire on the north shore, banked and cold. Boats coming home at dusk steer by it to keep off the rocks.</examine>
     </object>
 </objects>

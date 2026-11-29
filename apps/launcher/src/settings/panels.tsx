@@ -18,6 +18,7 @@ import {
   StatusEffectsOrientation,
   StatusEffectsPolarity,
 } from "../models/config";
+import { CUSTOM_WEATHER_TREE_EFFECTS_ENABLED } from "../models/developer-flags";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { toggleTips } from "../btui/api/tips";
 import { toggleBtuiMenuOnLogin } from "../btui/api/btuiMenu";
@@ -389,45 +390,49 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
         }
       />
 
-      <SettingsSectionLabel>Weather</SettingsSectionLabel>
-      <SettingRow
-        title="Low-cost storm effects"
-        description="For older graphics cards: simpler settled snow, wet ground and fog, and no sun shafts."
-        control={
-          <SettingToggle
-            checked={config.uiOptions.weatherEffectsLowCost ?? false}
-            ariaLabel="Low-cost storm effects"
-            onChange={(next) =>
-              onConfigChange({
-                ...config,
-                uiOptions: {
-                  ...config.uiOptions,
-                  weatherEffectsLowCost: next,
-                },
-              })
+      {CUSTOM_WEATHER_TREE_EFFECTS_ENABLED && (
+        <>
+          <SettingsSectionLabel>Weather</SettingsSectionLabel>
+          <SettingRow
+            title="Low-cost storm effects"
+            description="For older graphics cards: simpler settled snow, wet ground and fog, and no sun shafts."
+            control={
+              <SettingToggle
+                checked={config.uiOptions.weatherEffectsLowCost ?? false}
+                ariaLabel="Low-cost storm effects"
+                onChange={(next) =>
+                  onConfigChange({
+                    ...config,
+                    uiOptions: {
+                      ...config.uiOptions,
+                      weatherEffectsLowCost: next,
+                    },
+                  })
+                }
+              />
             }
           />
-        }
-      />
-      <SettingRow
-        title="Snow"
-        description="Falling snow, and snow settling on the ground and trees. Turning it off takes effect at once, also in a running game. /snow off in game does the same until the game closes."
-        control={
-          <SettingToggle
-            checked={config.uiOptions.snowEnabled ?? true}
-            ariaLabel="Snow"
-            onChange={(next) =>
-              onConfigChange({
-                ...config,
-                uiOptions: {
-                  ...config.uiOptions,
-                  snowEnabled: next,
-                },
-              })
+          <SettingRow
+            title="Snow"
+            description="Falling snow, and snow settling on the ground and trees. Turning it off takes effect at once, also in a running game. /snow off in game does the same until the game closes."
+            control={
+              <SettingToggle
+                checked={config.uiOptions.snowEnabled ?? true}
+                ariaLabel="Snow"
+                onChange={(next) =>
+                  onConfigChange({
+                    ...config,
+                    uiOptions: {
+                      ...config.uiOptions,
+                      snowEnabled: next,
+                    },
+                  })
+                }
+              />
             }
           />
-        }
-      />
+        </>
+      )}
 
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
       <SettingRow

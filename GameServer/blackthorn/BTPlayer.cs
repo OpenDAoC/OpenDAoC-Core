@@ -3041,7 +3041,14 @@ namespace DOL.GS
         }
         public override void OnLevelUp(int previouslevel)
         {
+            // Before base.OnLevelUp refreshes the skill list: keep the bolstered skills (and the quickbars
+            // pointing at them) until the new points are trained.
+            bool held = BolsterSkills.HoldProjectionOnLevelUp(this, previouslevel) > 0;
+
             base.OnLevelUp(previouslevel);
+
+            if (held)
+                Out.SendMessage("Your bolstered specializations keep their strength until you train your new points. Train them before your next level to keep your skills.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
             if (this is not Commands.FakePlayer)

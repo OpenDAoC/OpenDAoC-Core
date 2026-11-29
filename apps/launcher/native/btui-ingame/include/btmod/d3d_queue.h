@@ -56,11 +56,22 @@ const float* Camera();
 // some frames without drawing the world again. Game thread.
 bool WorldDrawnThisFrame();
 
+// Whether a world draw has written depth into the readable depth surface
+// (RedirectDepth's target) since it was last cleared. Without it the surface
+// reads as open sky everywhere, and a pass reading it would fog the whole
+// world. elsewhere: world draws that wrote depth into another surface since
+// that clear. Game thread.
+bool WorldDepthDrawn(std::uint32_t* elsewhere);
+
 // The game's device once the worker hooked it, else null.
 IDirect3DDevice9* GameDevice();
 
-// The view and projection the world was last drawn with (game thread, as set).
+// The view and projection the world was drawn with (game thread, as set):
+// this frame's first world draw that wrote depth, else the last world view set.
 bool WorldMatrices(D3DMATRIX* view, D3DMATRIX* projection);
+// Depth-writing world draws since the last call that used another camera than
+// the frame's first one (a 3D scene drawn after the world). Game thread.
+std::uint32_t OtherDepthCameraDraws();
 
 // Whether the draw currently being replayed targets the presentable back
 // buffer. Device-thread filters must not replace geometry in reflections,

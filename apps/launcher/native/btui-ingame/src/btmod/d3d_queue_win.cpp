@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cmath>
 #include <cstring>
 #include <vector>
 
@@ -146,6 +147,21 @@ DWORD g_game_fog_colour{0xFF808080U};
 // Depth redirect: the game's main depth surface swapped for a readable one.
 std::atomic<IDirect3DSurface9*> g_depth_from{};
 std::atomic<IDirect3DSurface9*> g_depth_to{};
+// Game thread: whether a world draw has written depth into the readable
+// surface since it was last cleared, and how many world draws wrote depth
+// into some other surface meanwhile (see WorldDepthDrawn).
+bool g_world_depth_drawn{};
+std::uint32_t g_world_depth_elsewhere{};
+// The camera of the frame's first world draw that wrote depth: the one the
+// readable depth was drawn with. The world camera from NoteView is the last
+// view set away from the origin on the back buffer, which a small 3D scene
+// drawn after the world (a figure in a window) can replace; the weather then
+// rebuilt the world's depth with that scene's camera (2026-11-29, logged
+// projections near 4 / far 1000 in the world).
+D3DMATRIX g_depth_view{};
+D3DMATRIX g_depth_projection{};
+std::uint32_t g_depth_camera_frame{0xFFFFFFFFU};
+std::uint32_t g_depth_camera_other{};
 // Set around btmod's own passes, on the thread drawing them (the worker, while
 // the game thread records the next frame): their states are not the game's.
 thread_local bool t_external_draw{};
@@ -1044,6 +1060,7 @@ HRESULT __stdcall SetDepthStencil(Device* device, IDirect3DSurface9* surface)
         IDirect3DSurface9* const to = g_depth_to.load(std::memory_order_acquire);
         if (to != nullptr) surface = to;
     }
+    if (ThreadId() == g_owner) g_track_ds = Word(surface);
     if (!Recording())
     {
         Sync();
@@ -1081,6 +1098,12 @@ HRESULT __stdcall EndSceneHook(Device* device)
 
 HRESULT __stdcall ClearHook(Device* device, DWORD count, const D3DRECT* rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)
 {
+    if ((flags & D3DCLEAR_ZBUFFER) != 0 && ThreadId() == g_owner && g_track_ds != 0 &&
+        g_track_ds == Word(g_depth_to.load(std::memory_order_acquire)))
+    {
+        g_world_depth_drawn = false;
+        g_world_depth_elsewhere = 0;
+    }
     if (!Recording() || count != 0)
     {
         Sync();
@@ -1641,10 +1664,36 @@ Highlight MakeHighlight(const DrawCall& call)
     return highlight;
 }
 
+// A world draw that writes depth: into the readable surface (what the weather
+// and water read) or, unexpectedly, into another one. Game thread.
+void NoteDepthWrite()
+{
+    if (ThreadId() != g_owner || !g_view_is_world || !OnPrimaryTarget()) return;
+    if (g_track_render[D3DRS_ZWRITEENABLE] != TRUE || g_track_render[D3DRS_ZENABLE] == D3DZB_FALSE) return;
+    IDirect3DSurface9* const readable = g_depth_to.load(std::memory_order_acquire);
+    if (readable == nullptr) return;
+    if (g_track_ds == Word(readable)) g_world_depth_drawn = true;
+    else ++g_world_depth_elsewhere;
+    // A perspective projection only (row-vector D3D: _34 = 1, _44 = 0).
+    if (g_current_projection._34 != 1.0f || g_current_projection._44 != 0.0f) return;
+    if (g_depth_camera_frame != g_frame)
+    {
+        g_depth_camera_frame = g_frame;
+        g_depth_view = g_track_view;
+        g_depth_projection = g_current_projection;
+    }
+    else if (std::memcmp(&g_depth_projection, &g_current_projection, sizeof(D3DMATRIX)) != 0 ||
+             std::memcmp(&g_depth_view, &g_track_view, sizeof(D3DMATRIX)) != 0)
+    {
+        ++g_depth_camera_other;
+    }
+}
+
 HRESULT __stdcall Draw(Device* device, D3DPRIMITIVETYPE type, UINT start, UINT count)
 {
     ++g_draws;
     g_triangles += count;
+    NoteDepthWrite();
     if (!Recording())
     {
         Sync();
@@ -1700,6 +1749,7 @@ HRESULT __stdcall DrawIndexed(Device* device, D3DPRIMITIVETYPE type, INT base, U
 {
     ++g_draws;
     g_triangles += count;
+    NoteDepthWrite();
     if (!Recording())
     {
         Sync();
@@ -1803,6 +1853,7 @@ HRESULT __stdcall OuterSetPixelShader(Device* device, IDirect3DPixelShader9* sha
 
 HRESULT __stdcall DrawUpHook(Device* device, D3DPRIMITIVETYPE type, UINT count, const void* vertices, UINT stride)
 {
+    NoteDepthWrite();
     if (g_tag_pending && Recording() && InterfaceDraw()) FlushPendingTag();
     if (g_probe_frames > 0) ProbeDraw("up", count);
     Sync();
@@ -2280,6 +2331,12 @@ bool WorldDrawnThisFrame()
     return g_world_frame == g_frame;
 }
 
+bool WorldDepthDrawn(std::uint32_t* elsewhere)
+{
+    if (elsewhere != nullptr) *elsewhere = g_world_depth_elsewhere;
+    return g_world_depth_drawn;
+}
+
 IDirect3DDevice9* GameDevice()
 {
     return g_real_classes_ok ? static_cast<IDirect3DDevice9*>(g_device) : nullptr;
@@ -2288,9 +2345,44 @@ IDirect3DDevice9* GameDevice()
 bool WorldMatrices(D3DMATRIX* view, D3DMATRIX* projection)
 {
     if (!g_have_world_matrices) return false;
+    if (g_depth_camera_frame == g_frame)
+    {
+        *view = g_depth_view;
+        *projection = g_depth_projection;
+        // The last world view's projection differs from the one the world drew
+        // its depth with: logged once a minute (what the weather used before).
+        if (std::fabs(g_world_projection._43 - g_depth_projection._43) > 0.01f * std::fabs(g_depth_projection._43) ||
+            std::fabs(g_world_projection._11 - g_depth_projection._11) > 0.01f * std::fabs(g_depth_projection._11))
+        {
+            static std::uint32_t strays = 0;
+            static ULONGLONG next = 0;
+            ++strays;
+            const ULONGLONG now = GetTickCount64();
+            if (now >= next && g_log != nullptr)
+            {
+                next = now + 60000;
+                const D3DMATRIX& m = g_world_projection;
+                const float n = m._33 != 0.0f ? -m._43 / m._33 : 0.0f;
+                const float f = m._33 != 1.0f ? m._33 * n / (m._33 - 1.0f) : 0.0f;
+                wchar_t line[200];
+                swprintf_s(line, L"[d3d-queue] world camera kept for %u frame(s): the last projection set was another scene's (near %.1f far %.0f _11 %.3f)",
+                    strays, n, f, m._11);
+                g_log(line);
+                strays = 0;
+            }
+        }
+        return true;
+    }
     *view = g_world_view;
     *projection = g_world_projection;
     return true;
+}
+
+std::uint32_t OtherDepthCameraDraws()
+{
+    const std::uint32_t count = g_depth_camera_other;
+    g_depth_camera_other = 0;
+    return count;
 }
 
 bool DeviceOnPrimaryTarget()
