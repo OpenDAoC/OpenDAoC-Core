@@ -166,6 +166,10 @@ struct Frame
     bool have_sun{};
     bool figure_marks{};  // figures were marked in the stencil this frame
     bool depth_only{};    // no weather: keep the readable depth for the water, draw nothing
+    // The world wrote depth into the readable surface since its last clear
+    // (d3d_queue::WorldDepthDrawn); depth_elsewhere: world draws into another.
+    bool world_depth{true};
+    std::uint32_t depth_elsewhere{};
     Bolt bolt;
 };
 
@@ -1501,6 +1505,24 @@ void ReleaseDepth()
     d.depth_texture = nullptr;
     d.game_depth = nullptr;
     d.depth_frames = 0;
+}
+
+// Frames whose world left the readable depth empty (DrawFrame): logged the
+// first time and then once a minute, with how many there were.
+void NoteEmptyDepth(std::uint32_t elsewhere)
+{
+    static std::uint32_t frames = 0, total = 0;
+    static ULONGLONG next = 0;
+    ++frames;
+    ++total;
+    const ULONGLONG now = GetTickCount64();
+    if (now < next) return;
+    next = now + 60000;
+    wchar_t line[200];
+    swprintf_s(line, L"fog skipped on %u frame(s) (%u so far): the world drew no depth into the readable surface (%u world draws wrote another depth surface)",
+        frames, total, elsewhere);
+    LogLine(line);
+    frames = 0;
 }
 
 // True once the world has drawn a whole frame into the readable depth.
@@ -3396,7 +3418,17 @@ void DrawFrame(IDirect3DDevice9* device, DWORD slot)
         return;
     }
     // From the first frame: the world's depth goes to the readable surface.
-    const bool depth_ready = PrepareDepth(device, target);
+    bool depth_ready = PrepareDepth(device, target);
+    // A frame whose world drew no depth there (cleared after the world, or the
+    // world drawn into another depth surface) reads as open sky at every
+    // pixel: the always-on mist then covered the whole world in fog colour
+    // (players on the Thidranki bridges, 2026-11-29). Nothing depth-based
+    // draws on such a frame.
+    if (depth_ready && !f.world_depth)
+    {
+        depth_ready = false;
+        NoteEmptyDepth(f.depth_elsewhere);
+    }
     if (f.depth_only)
     {
         if (f.figure_marks) device->Clear(0, nullptr, D3DCLEAR_STENCIL, 0, 1.0f, 0);
@@ -3828,6 +3860,13 @@ void Strike(const View& view, float storm, bool ahead = false, std::uint32_t sha
     g_thunder_loudness = (0.35f + 0.75f * g_strike_nearness) * std::min(1.0f, 0.5f + storm);
 }
 
+// The pass at Present for a world frame the interface skipped (OnPresent),
+// and the projection the last interface frame's pass used (BeforeUiScene).
+bool g_catch_up{};
+D3DMATRIX g_ui_projection{};
+bool g_have_ui_projection{};
+std::uint32_t g_catch_up_refused{};
+
 void __cdecl BeforeUiScene()
 {
     LARGE_INTEGER now{};
@@ -3963,9 +4002,10 @@ void __cdecl BeforeUiScene()
         float rms = 0.0f, peak = 0.0f;
         audio::Stats(&blocks, &rms, &peak);
         wchar_t counts[320];
-        swprintf_s(counts, L"debug passes: ui %d (world set %d) present %d tags %d drawn %d fog %d not-back-buffer %d no-depth %d",
-            g_count_ui.exchange(0), g_count_ui_world.exchange(0), g_count_present.exchange(0), g_count_tags.exchange(0), g_count_drawn.exchange(0),
+        swprintf_s(counts, L"debug passes: ui %d (world set %d) present %d (refused %u) tags %d drawn %d fog %d not-back-buffer %d no-depth %d",
+            g_count_ui.exchange(0), g_count_ui_world.exchange(0), g_count_present.exchange(0), g_catch_up_refused, g_count_tags.exchange(0), g_count_drawn.exchange(0),
             g_count_fog.exchange(0), g_count_not_back.exchange(0), g_count_no_depth.exchange(0));
+        g_catch_up_refused = 0;
         LogLine(counts);
         std::uint32_t depth_draws = 0, depth_triangles = 0, plate_draws = 0, not_plates = 0;
         d3d_queue::BlendDepthStats(&depth_draws, &depth_triangles, &plate_draws, &not_plates);
@@ -4084,6 +4124,27 @@ void __cdecl BeforeUiScene()
             LogLine(L"storm, but no D3D worker device or world camera yet: nothing drawn");
         }
         return;
+    }
+    // The catch-up pass at Present (a world frame without the interface) took
+    // whatever 3D camera was set last: on every such frame in the logs that was
+    // a small scene's (near 4, far 1000, narrow and tall), and the fog then
+    // rebuilt the world's depth with it. It only draws with the projection the
+    // last interface frame's pass used.
+    if (g_catch_up)
+    {
+        const D3DMATRIX& last = g_ui_projection;
+        const auto near_same = [](float a, float b) { return std::fabs(a - b) <= 0.01f * std::max(std::fabs(a), std::fabs(b)) + 1e-6f; };
+        if (!g_have_ui_projection || !near_same(projection._11, last._11) || !near_same(projection._22, last._22) ||
+            !near_same(projection._43, last._43))
+        {
+            ++g_catch_up_refused;
+            return;
+        }
+    }
+    else
+    {
+        g_ui_projection = projection;
+        g_have_ui_projection = true;
     }
     if (!g_logged_running)
     {
@@ -4272,6 +4333,24 @@ void __cdecl BeforeUiScene()
     f.snow_cover = s.cover * g_snow_cover;
     f.figure_marks = d3d_queue::FigureMarksOn();
     f.depth_only = depth_only;
+    // Recorded draws only: the queue tracks the render states it records.
+    f.world_depth = !d3d_queue::Enabled() || d3d_queue::WorldDepthDrawn(&f.depth_elsewhere);
+    {
+        // A 3D scene drawn after the world with its own camera (logged once a
+        // minute): the weather keeps the world's camera (d3d_queue::WorldMatrices).
+        static std::uint32_t other = 0;
+        static ULONGLONG next_other = 0;
+        other += d3d_queue::OtherDepthCameraDraws();
+        const ULONGLONG now_ms = GetTickCount64();
+        if (other > 0 && now_ms >= next_other)
+        {
+            next_other = now_ms + 60000;
+            wchar_t line[160];
+            swprintf_s(line, L"%u depth-writing draws used another camera than the world's (a 3D scene after the world): the weather keeps the world's", other);
+            LogLine(line);
+            other = 0;
+        }
+    }
     f.splash = std::min(1.0f, g_rain) * std::min(1.0f, s.rain);
     {
         float direction[3]{}, colour[3]{};
@@ -4358,7 +4437,9 @@ void __cdecl OnPresent()
     if (!g_drew_this_frame && g_frames_since_ui < 8 && d3d_queue::WorldDrawnThisFrame())
     {
         ++g_count_present;
+        g_catch_up = true;
         BeforeUiScene();
+        g_catch_up = false;
     }
     g_drew_this_frame = false;
     if (g_frames_since_ui < 1000) ++g_frames_since_ui;
