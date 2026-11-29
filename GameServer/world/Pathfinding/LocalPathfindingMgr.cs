@@ -261,11 +261,13 @@ namespace DOL.GS
             if (!result.Success)
                 return new(PathfindingStatus.NoPathFound, 0);
 
+            int outputCount = Math.Min(result.PointCount, nodes.Length);
+
+            for (int i = 0; i < outputCount; i++)
+                nodes[i] = new(positions[i], flags[i]);
+
             if (result.BufferTooSmall || nodes.Length < result.PointCount)
                 return new(PathfindingStatus.BufferTooSmall, result.PointCount);
-
-            for (int i = 0; i < result.PointCount; i++)
-                nodes[i] = new(positions[i], flags[i]);
 
             PathfindingStatus pathfindingStatus = result.Partial ? PathfindingStatus.PartialPathFound : PathfindingStatus.PathFound;
             return new(pathfindingStatus, result.PointCount);

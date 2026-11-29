@@ -71,14 +71,16 @@ namespace OpenDAoC.Pathing
                 if (!status.Succeeded())
                     return new(status, 0);
 
-                if (outPositions.Length < pointCount || outFlags.Length < pointCount)
-                    return new(status | EDtStatus.DT_BUFFER_TOO_SMALL, pointCount);
+                int outputCount = Math.Min(pointCount, Math.Min(outPositions.Length, outFlags.Length));
 
-                for (int i = 0; i < pointCount; i++)
+                for (int i = 0; i < outputCount; i++)
                 {
                     outPositions[i] = RecastCoords.FromRecastFloats(buffer.Slice(i * 3, 3));
                     outFlags[i] = flags[i];
                 }
+
+                if (outputCount < pointCount)
+                    status |= EDtStatus.DT_BUFFER_TOO_SMALL;
 
                 return new(status, pointCount);
             }
