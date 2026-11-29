@@ -83,19 +83,19 @@ namespace DOL.GS
         public const string Diamond = "DiamondSeal";
 
         /// <summary>What <see cref="GetDropChancePercent"/> answers for anything that is not a seal.</summary>
-        public const int DefaultDropChancePercent = 5;
+        public const int DefaultDropChancePercent = 10;
 
         private static readonly DarknessFallsSealTier[] TierTable =
         {
-            new(Emerald, "emerald seals", rank: 0, startingLevelFloor: 20, maximumLevel: 36, dropChancePercent: 10,
+            new(Emerald, "emerald seals", rank: 0, startingLevelFloor: 20, maximumLevel: 36, dropChancePercent: 20,
                 merchantClassType: "DOL.GS.GameEmeraldSealsMerchant",
                 acceptedIds: new[] { Emerald, "FieryEmeraldSeal" }),
 
-            new(Sapphire, "sapphire seals", rank: 1, startingLevelFloor: 30, maximumLevel: 44, dropChancePercent: 5,
+            new(Sapphire, "sapphire seals", rank: 1, startingLevelFloor: 30, maximumLevel: 44, dropChancePercent: 10,
                 merchantClassType: "DOL.GS.GameSapphireSealsMerchant",
                 acceptedIds: new[] { Sapphire, "FierySapphireSeal" }),
 
-            new(Diamond, "diamond seals", rank: 2, startingLevelFloor: 40, maximumLevel: 49, dropChancePercent: 5,
+            new(Diamond, "diamond seals", rank: 2, startingLevelFloor: 40, maximumLevel: 49, dropChancePercent: 10,
                 merchantClassType: "DOL.GS.GameDiamondSealsMerchant",
                 acceptedIds: new[] { Diamond, "FieryDiamondSeal", "MasterDaemonSeal" })
         };

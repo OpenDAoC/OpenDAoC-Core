@@ -81,6 +81,8 @@ export interface LauncherConfig {
     weatherEnabled: boolean;
     characterSelectEnabled: boolean;
     monsterCorpsesEnabled: boolean;
+    /** Blackthorn item tooltips (native tooltip runtime patch); off = stock DAoC tooltips. */
+    itemTooltipsEnabled: boolean;
   };
 }
 
@@ -112,6 +114,7 @@ export const defaultLauncherConfig: LauncherConfig = {
     weatherEnabled: true,
     characterSelectEnabled: true,
     monsterCorpsesEnabled: true,
+    itemTooltipsEnabled: true,
   },
 };
 
@@ -292,6 +295,7 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
       weatherEnabled: ui.weatherEnabled !== false,
       characterSelectEnabled: ui.characterSelectEnabled !== false,
       monsterCorpsesEnabled: ui.monsterCorpsesEnabled !== false,
+      itemTooltipsEnabled: ui.itemTooltipsEnabled !== false,
     },
   };
 }

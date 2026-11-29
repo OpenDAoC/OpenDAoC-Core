@@ -459,6 +459,27 @@ namespace DOL.GS
             return "Magical effects require this item to be lower than purple con to you.";
         }
 
+        /// <summary>Shows the minimum activation level even when the inspecting player meets it.</summary>
+        public static string GetMagicalPropertiesActivationRule(DbInventoryItem item)
+        {
+            if (item == null || (item.ProcSpellID <= 0 && item.ProcSpellID1 <= 0 &&
+                                 item.SpellID <= 0 && item.SpellID1 <= 0))
+                return null;
+
+            int requiredLevel = Math.Max(1, item.LevelRequirement);
+            if (!IsPotion(item))
+            {
+                // Invert the existing equipment con check; level 36 bypasses item con.
+                for (requiredLevel = 1; requiredLevel < 36; requiredLevel++)
+                {
+                    if (ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(requiredLevel, item.Level)) < ConColor.Purple)
+                        break;
+                }
+            }
+
+            return $"Magical effects require level {requiredLevel}.";
+        }
+
         public static bool IsPotion(DbInventoryItem item)
         {
             return IsPotion(item.Template);
@@ -769,7 +790,7 @@ namespace DOL.GS
             if (IsIndestructible)
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CannotDestroyed"));
 
-            string magicalRequirementMessage = GetMagicalPropertiesRequirementMessage(player, this);
+            string magicalRequirementMessage = GetMagicalPropertiesActivationRule(this);
             if (!string.IsNullOrEmpty(magicalRequirementMessage))
             {
                 delve.Add(" ");

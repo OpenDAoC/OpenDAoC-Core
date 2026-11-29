@@ -47,6 +47,8 @@ export interface NativeGameLaunchRequest {
   statsPanelDllPath?: string;
   /** Start exports of statsPanelDllPath to call; the Stats panel's alone when omitted. */
   statsPanelStartExports?: string[];
+  /** Off: keep the stock DAoC item tooltip (no native tooltip patch). */
+  itemTooltipsEnabled?: boolean;
   /** Lift the client's two-copies limit (tooling that runs many clients). */
   allowManyInstances?: boolean;
 }
@@ -177,8 +179,11 @@ export async function launchWindowsGameSuspended(
     if (!request.disableRuntimePatches) {
       // Reserve the tooltip's fixed address before relocatable draw-distance
       // allocations can occupy it.
-      applyTooltipStartupPatch(api, process.processId);
-      if (globalThis.process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH !== "1")
+      if (request.itemTooltipsEnabled !== false)
+        applyTooltipStartupPatch(api, process.processId);
+      if (
+        globalThis.process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH !== "1"
+      )
         applyDrawDistanceStartupPatch(api, process.processId);
       applyInstrumentScaleStartupPatch(api, process.processId);
       if (request.statsPanelDllPath)
@@ -252,9 +257,11 @@ export async function launchWindowsGameSuspended(
     resumed = true;
     api.closeHandle(process.threadHandle);
     if (!request.disableRuntimePatches) {
-      void applyLiveGameBranding(api, process.processId, request.iconPath).catch(
-        (error) => console.warn("DAoC live branding failed", error),
-      );
+      void applyLiveGameBranding(
+        api,
+        process.processId,
+        request.iconPath,
+      ).catch((error) => console.warn("DAoC live branding failed", error));
       void (async () => {
         const deadline = Date.now() + 30_000;
         do {

@@ -330,6 +330,10 @@ export interface UiOptions extends BtuiRendererOptions {
   characterSelectEnabled?: boolean;
   /** Monster corpses stay on the ground (default on). */
   monsterCorpsesEnabled?: boolean;
+  /** Blackthorn item tooltips: the item hover window with Blackthorn's rows
+   * (description, magical stats, merchant sell value). Off = the game's own tooltip.
+   * Applies at the next game start (default on). */
+  itemTooltipsEnabled?: boolean;
 }
 
 export interface FloatingUiPosition {

@@ -113,9 +113,9 @@ public sealed class DarknessFallsMerchantDropTests
     }
 
     [Theory]
-    [InlineData("EmeraldSeal", 10)]
-    [InlineData("SapphireSeal", 5)]
-    [InlineData("DiamondSeal", 5)]
+    [InlineData("EmeraldSeal", 20)]
+    [InlineData("SapphireSeal", 10)]
+    [InlineData("DiamondSeal", 10)]
     public void DropChance_DependsOnSelectedSealTier(string sealId, int expectedChance)
     {
         Assert.Equal(expectedChance, DarknessFallsMerchantDropService.GetDropChancePercent(sealId));

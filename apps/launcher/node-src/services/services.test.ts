@@ -490,6 +490,7 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);
   assert.equal(config.uiOptions.statsPanelScaleEnabled, true);
   assert.equal(config.uiOptions.legacyIconsEnabled, false);
+  assert.equal(config.uiOptions.itemTooltipsEnabled, true);
   assert.deepEqual(config.uiOptions.btuiDisplayMode, { mode: "inGame" });
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);
@@ -592,6 +593,7 @@ test("config normalization keeps renderer-owned settings the launcher never read
       uiOptions: {
         iconVersion: "sideways",
         clipboardPasteEnabled: false,
+        itemTooltipsEnabled: false,
         statusEffectWindows,
         btuiAutoOpenWindows: { map: false },
       },
@@ -604,6 +606,7 @@ test("config normalization keeps renderer-owned settings the launcher never read
   assert.deepEqual(reloaded.uiOptions.btuiAutoOpenWindows, { map: false });
   assert.equal(reloaded.lastPatchVersion, "1.2.3");
   assert.equal(reloaded.uiOptions.clipboardPasteEnabled, false);
+  assert.equal(reloaded.uiOptions.itemTooltipsEnabled, false);
   // Fields the launcher does validate are still its own, however they arrived.
   assert.equal(reloaded.uiOptions.iconVersion, undefined);
 });

@@ -847,7 +847,9 @@ bool patch_runtime(HANDLE process) {
             {0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}))
         return false;
     if (!bt_world_entry::apply_startup(process)) return false;
-    if (!bt_tooltips::apply_startup(process)) {
+    // Launcher setting "Blackthorn item tooltips" off: stock DAoC tooltips.
+    if (environment_value(L"BT_LAUNCHER_DISABLE_ITEM_TOOLTIPS") != L"1" &&
+        !bt_tooltips::apply_startup(process)) {
         std::wcerr << L"Native item tooltip runtime patch failed. See the preceding Native tooltip patch diagnostics in launcher.log.\n";
         return false;
     }
