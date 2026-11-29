@@ -2520,6 +2520,51 @@
       "DPS_AF": 0,
       "SPD_ABS": 0,
       "Type_Damage": 0
+    },
+    {
+      "Id_nb": "albion_shadows_epic_11_reward_infiltrator_feline",
+      "Name": "Amulet of Feline Graces",
+      "Level": 13,
+      "Realm": 1,
+      "AllowedClasses": "9",
+      "Object_Type": 41,
+      "Item_Type": 29,
+      "LevelRequirement": 11,
+      "BonusLevel": 10,
+      "Quality": 100,
+      "DPS_AF": 0,
+      "SPD_ABS": 0,
+      "Type_Damage": 0
+    },
+    {
+      "Id_nb": "dbe_544043",
+      "Name": "Bookworm's Ring",
+      "Level": 13,
+      "Realm": 1,
+      "AllowedClasses": "13",
+      "Object_Type": 41,
+      "Item_Type": 35,
+      "LevelRequirement": 0,
+      "BonusLevel": 3,
+      "Quality": 100,
+      "DPS_AF": 0,
+      "SPD_ABS": 0,
+      "Type_Damage": 0
+    },
+    {
+      "Id_nb": "dbe_980587",
+      "Name": "Flayed Skin Necklace",
+      "Level": 13,
+      "Realm": 1,
+      "AllowedClasses": "",
+      "Object_Type": 41,
+      "Item_Type": 29,
+      "LevelRequirement": 0,
+      "BonusLevel": 50,
+      "Quality": 100,
+      "DPS_AF": 0,
+      "SPD_ABS": 0,
+      "Type_Damage": 0
     }
   ],
   "questIds": [
