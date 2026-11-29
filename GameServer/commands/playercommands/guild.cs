@@ -616,8 +616,7 @@ namespace DOL.GS.Commands
 								case "2": //enable/disable social windows
 									{
 										// "P,ShowGuildWindow,ShowAllianceWindow,?,ShowLFGuildWindow(only with guild),0,0" // news and friend windows always showed
-										client.Out.SendMessage($"P,{(client.Player.Guild == null ? "0" : "1")},{(string.IsNullOrEmpty(client.Player.Guild.AllianceId) ? "0" : "1")},0,0,0,0", eChatType.CT_SocialInterface, eChatLoc.CL_SystemWindow);
-										break;
+										client.Out.SendMessage($"P,{(client.Player.Guild == null ? "0" : "1")},{(string.IsNullOrEmpty(client.Player.Guild.AllianceId) ? "0" : "1")},0,0,0,{(client.Player.Guild != null && client.Player.Guild.HasRank(client.Player, Guild.eRank.Withdraw) ? "1" : "0")}", eChatType.CT_SocialInterface, eChatLoc.CL_SystemWindow);										break;
 									}
 								default:
 									break;
