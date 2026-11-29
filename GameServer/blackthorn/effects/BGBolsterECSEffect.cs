@@ -114,7 +114,10 @@ namespace DOL.GS
                 .Select(spec =>
                 {
                     int projectedLevel = Math.Max(1, (int)(OwnerPlayer.BolsterLevel * ((double)spec.Level / OwnerPlayer.Level)));
-                    return $"{spec.Name}: {spec.Level} -> {projectedLevel}";
+                    int held = BolsterSkills.GetHeldSpecLevel(OwnerPlayer, spec.KeyName, spec.Level, OwnerPlayer.BolsterLevel);
+                    return held > projectedLevel
+                        ? $"{spec.Name}: {spec.Level} -> {held} (held until you train or level)"
+                        : $"{spec.Name}: {spec.Level} -> {projectedLevel}";
                 })
                 .ToList();
         }

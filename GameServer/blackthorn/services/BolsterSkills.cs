@@ -25,14 +25,71 @@ namespace DOL.GS
         // Set while GetHybridSpellRenames lists a spec as trained (0) or as bolstered (the live level).
         [ThreadStatic] private static int? _listGrantOverride;
 
+        // Projections held through a level-up (HoldProjectionOnLevelUp).
+        private static readonly ConditionalWeakTable<GamePlayer, HeldProjection> Held = new();
+
+        private sealed record HeldProjection(int PlayerLevel, int BolsterLevel, Dictionary<string, (int SpecLevel, int Projected)> Specs);
+
         public static void SetLive(GamePlayer player, bool live)
         {
             if (player == null)
                 return;
+            Held.Remove(player);
             if (live)
                 Live.AddOrUpdate(player, null);
             else
                 Live.Remove(player);
+        }
+
+        /// <summary>
+        /// Levelling up lowers every projection (bolster x spec / level) until the new points are trained,
+        /// which dropped the higher granted spells and styles off the bolster quickbars. For the new level
+        /// each spec keeps the projection it had before, as long as it is not trained lower (a respec or
+        /// spec swap) and the bolster stays; training only raises it. A second level-up without
+        /// training holds from the previous level's untrained projection, so the grace is one level.
+        /// Returns how many specs are held.
+        /// </summary>
+        public static int HoldProjectionOnLevelUp(GamePlayer player, int previousLevel)
+        {
+            if (player == null)
+                return 0;
+
+            Held.Remove(player);
+            int live = GetLiveGrantLevel(player);
+            if (live <= 0 || previousLevel <= 0 || previousLevel >= player.Level)
+                return 0;
+
+            var specs = new Dictionary<string, (int SpecLevel, int Projected)>(StringComparer.OrdinalIgnoreCase);
+            foreach (Specialization spec in player.GetSpecList())
+            {
+                if (!spec.Trainable || spec.Level <= 0)
+                    continue;
+
+                int before = ProjectSpecLevel(spec.Level, previousLevel, live);
+                if (before > ProjectSpecLevel(spec.Level, player.Level, live))
+                    specs[spec.KeyName] = (spec.Level, before);
+            }
+
+            if (specs.Count > 0)
+                Held.AddOrUpdate(player, new HeldProjection(player.Level, live, specs));
+            return specs.Count;
+        }
+
+        /// <summary>The projection held for this spec at this bolster level, or 0.</summary>
+        public static int GetHeldSpecLevel(GamePlayer player, string specKey, int specLevel, int bolsterLevel)
+        {
+            if (player == null || string.IsNullOrEmpty(specKey) || !Held.TryGetValue(player, out HeldProjection held))
+                return 0;
+            if (held.PlayerLevel != player.Level || held.BolsterLevel != bolsterLevel)
+                return 0;
+            return held.Specs.TryGetValue(specKey, out var hold) && specLevel >= hold.SpecLevel ? hold.Projected : 0;
+        }
+
+        /// <summary>The projected spec level including a level-up hold, never below the trained one.</summary>
+        public static int ProjectSpecLevel(GamePlayer player, string specKey, int specLevel, int bolsterLevel)
+        {
+            int projected = ProjectSpecLevel(specLevel, player.Level, bolsterLevel);
+            return Math.Max(projected, GetHeldSpecLevel(player, specKey, specLevel, bolsterLevel));
         }
 
         /// <summary>
@@ -94,7 +151,7 @@ namespace DOL.GS
                 return specLevel;
 
             int grantLevel = GetGrantLevel(player);
-            return grantLevel > 0 ? ProjectSpecLevel(specLevel, player.Level, grantLevel) : specLevel;
+            return grantLevel > 0 ? ProjectSpecLevel(player, spec.KeyName, specLevel, grantLevel) : specLevel;
         }
 
         /// <summary>
@@ -107,7 +164,11 @@ namespace DOL.GS
                 return line?.Level ?? 0;
 
             int grantLevel = GetGrantLevel(player);
-            return grantLevel > 0 ? ProjectSpecLevel(line.Level, player.Level, grantLevel) : line.Level;
+            if (grantLevel <= 0)
+                return line.Level;
+            return line.IsBaseLine
+                ? ProjectSpecLevel(line.Level, player.Level, grantLevel)
+                : ProjectSpecLevel(player, line.Spec, line.Level, grantLevel);
         }
 
         /// <summary>
@@ -225,7 +286,9 @@ namespace DOL.GS
                 return false;
 
             int earned = GetEarnedLineLevel(player, line, out _);
-            return spell.Level <= ProjectSpecLevel(earned, player.Level, live);
+            return spell.Level <= (line.IsBaseLine
+                ? ProjectSpecLevel(earned, player.Level, live)
+                : ProjectSpecLevel(player, line.Spec, earned, live));
         }
 
         /// <summary>
