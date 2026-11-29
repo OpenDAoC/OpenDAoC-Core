@@ -37,6 +37,8 @@ export interface DaocLaunchRequest {
   legacyIconsEnabled?: boolean;
   weatherEnabled?: boolean;
   characterSelectEnabled?: boolean;
+  /** Off: the helper skips the native item tooltip patch (stock tooltips). */
+  itemTooltipsEnabled?: boolean;
   weatherCommandsAllowed?: boolean;
   disableRuntimePatches?: boolean;
   charPatch?: readonly string[];
@@ -129,7 +131,9 @@ export class GameLauncher {
         env: {
           ...process.env,
           ...environment,
-          BT_LAUNCHER_DISABLE_RUNTIME_PATCHES: request.disableRuntimePatches ? "1" : "0",
+          BT_LAUNCHER_DISABLE_RUNTIME_PATCHES: request.disableRuntimePatches
+            ? "1"
+            : "0",
           ...(request.winePrefix?.trim()
             ? { WINEPREFIX: request.winePrefix.trim() }
             : {}),
@@ -177,7 +181,9 @@ export class GameLauncher {
         env: {
           ...process.env,
           ...environment,
-          BT_LAUNCHER_DISABLE_RUNTIME_PATCHES: request.disableRuntimePatches ? "1" : "0",
+          BT_LAUNCHER_DISABLE_RUNTIME_PATCHES: request.disableRuntimePatches
+            ? "1"
+            : "0",
           ...(request.winePrefix?.trim()
             ? { WINEPREFIX: request.winePrefix.trim() }
             : {}),
@@ -215,6 +221,8 @@ export class GameLauncher {
             ? "1"
             : "",
           BT_LAUNCHER_LEGACY_ICONS: request.legacyIconsEnabled ? "1" : "",
+          BT_LAUNCHER_DISABLE_ITEM_TOOLTIPS:
+            request.itemTooltipsEnabled === false ? "1" : "",
           BT_LAUNCHER_WEATHER: weatherEffectsAllowed(
             process.env,
             request.weatherEnabled,
@@ -334,7 +342,9 @@ export class GameLauncher {
                 !request.customCommand?.trim(),
             );
             await patcher.patchGame(record.pid, {
-              ...(request.disableRuntimePatches ? { disableRuntimePatches: true } : {}),
+              ...(request.disableRuntimePatches
+                ? { disableRuntimePatches: true }
+                : {}),
               charPatch: request.charPatch,
               buttonPatch: request.buttonPatch,
               ...(request.monsterRange === undefined

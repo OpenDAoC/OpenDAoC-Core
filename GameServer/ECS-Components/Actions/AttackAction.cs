@@ -131,6 +131,7 @@ namespace DOL.GS
             // * Clean up ranged attack type and state.
 
             _nextRangedTick = GameLoop.GameLoopTime;
+            _owner.rangeAttackComponent.AutoFireTarget = null;
 
             if (_owner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
             {

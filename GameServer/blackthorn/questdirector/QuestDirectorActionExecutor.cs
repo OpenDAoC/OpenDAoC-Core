@@ -274,9 +274,8 @@ public static class QuestDirectorActionExecutor
                     }
                     else if (action.SpawnRadius > 0 && player.CurrentRegion != null)
                     {
-                        int x = player.X + Util.Random(-action.SpawnRadius, action.SpawnRadius);
-                        int y = player.Y + Util.Random(-action.SpawnRadius, action.SpawnRadius);
-                        spawned = NpcDirectorRegistry.TrySpawnAt(action.Target, player.CurrentRegion, x, y, player.Z, player.Heading, out spawnedNpc);
+                        (int x, int y, int z) = PickSpawnPointNearPlayer(player, action.SpawnRadius);
+                        spawned = NpcDirectorRegistry.TrySpawnAt(action.Target, player.CurrentRegion, x, y, z, player.Heading, out spawnedNpc);
                         spawnError = "The NPC Director instance could not be created near the player.";
                     }
                     else
@@ -464,6 +463,40 @@ public static class QuestDirectorActionExecutor
             remaining -= take;
         }
         return remaining;
+    }
+
+    /// <summary>
+    /// Picks a spawn point within <paramref name="radius"/> of the player. Where the zone has a navmesh the point is
+    /// taken from the mesh around the player, so it is connected to where the player stands: a random X/Y at the
+    /// player's Z can land in a lake or inside a hill, where the mob cannot path, gets anti-exploit damage immunity
+    /// and the kill objective cannot be finished.
+    /// </summary>
+    private static (int X, int Y, int Z) PickSpawnPointNearPlayer(GamePlayer player, int radius)
+    {
+        Zone zone = player.CurrentZone;
+        if (zone != null && zone.IsPathfindingEnabled)
+        {
+            var filters = PathfindingProvider.Instance.DefaultFilters;
+            var origin = new System.Numerics.Vector3(player.X, player.Y, player.Z);
+            // A swimming player has no mesh within the default search box; start from the nearest shore instead.
+            System.Numerics.Vector3 start = PathfindingProvider.Instance.GetClosestPoint(zone, origin, filters)
+                ?? PathfindingProvider.Instance.GetClosestPoint(zone, origin, radius, radius, 512, filters)
+                ?? origin;
+            System.Numerics.Vector3? best = null;
+            // Detour returns a random point on a polygon reached from the circle, which can lie past the radius.
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                System.Numerics.Vector3? point = PathfindingProvider.Instance.GetRandomPoint(zone, start, radius, filters);
+                if (!point.HasValue) break;
+                best = point;
+                if (System.Numerics.Vector2.Distance(new(point.Value.X, point.Value.Y), new(start.X, start.Y)) <= radius) break;
+            }
+
+            if (best.HasValue)
+                return ((int) best.Value.X, (int) best.Value.Y, (int) best.Value.Z);
+        }
+
+        return (player.X + Util.Random(-radius, radius), player.Y + Util.Random(-radius, radius), player.Z);
     }
 
     private static void StartSpawnAttack(GameNPC npc, GamePlayer player)

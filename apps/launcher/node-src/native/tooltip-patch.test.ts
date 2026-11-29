@@ -234,7 +234,9 @@ test("a server-disabled launch resumes the game without opening it for patches",
     threadHandle: 3,
   });
   f.api.openProcess = () => ++opened;
-  f.api.resumeThread = () => { resumed = true; };
+  f.api.resumeThread = () => {
+    resumed = true;
+  };
   f.api.pollProcessExit = () => 0;
   const launch = await launchWindowsGameSuspended(f.api, {
     gamePath: "game1127.dll",
@@ -251,4 +253,45 @@ test("a server-disabled launch resumes the game without opening it for patches",
   assert.equal(resumed, true);
   assert.equal(opened, 0);
   assert.deepEqual(f.writes, []);
+});
+
+test("item tooltips off keeps the stock tooltip and still patches the rest", async () => {
+  const f = fixture();
+  for (const write of drawDistancePayload.writes)
+    f.memory.set(BigInt(write.address), Buffer.from(write.expected, "hex"));
+  let drawDistanceReached = false;
+  f.api.createSuspendedProcess = () => ({
+    processId: 42,
+    processHandle: 2,
+    threadHandle: 3,
+  });
+  f.api.terminateProcess = () => {};
+  f.api.allocateExecutableProcessMemory = () => {
+    drawDistanceReached = true;
+    throw new Error("stop after the tooltip step");
+  };
+  const old = process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+  delete process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+  try {
+    await assert.rejects(
+      launchWindowsGameSuspended(f.api, {
+        gamePath: "C:\game1127.dll",
+        ip: "127.0.0.1",
+        port: 10300,
+        account: "test",
+        password: "test",
+        iconPath: "",
+        itemTooltipsEnabled: false,
+      }),
+      /stop after the tooltip step/,
+    );
+    assert.equal(drawDistanceReached, true);
+    assert.equal(f.allocated(), 0);
+    for (const hook of payload.hooks)
+      assert.ok(!f.writes.includes(BigInt(hook.address)));
+  } finally {
+    if (old === undefined)
+      delete process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+    else process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH = old;
+  }
 });
