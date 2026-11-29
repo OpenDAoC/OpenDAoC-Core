@@ -8,6 +8,7 @@ import {
   WEATHER_COMMANDS_EXPORT,
   WEATHER_START_EXPORT,
 } from "../native/stats-panel-patch.ts";
+import { CUSTOM_WEATHER_TREE_EFFECTS_ENABLED } from "../../src/models/developer-flags.ts";
 
 // btui_stats_panel.dll carries the launcher runtime patches that need code in
 // the game: the resizable Stats panel and the character select patch. It
@@ -19,19 +20,18 @@ import {
 //   BT_LAUNCHER_DISABLE_CHARACTER_SELECT=1 turns it off.
 // - Legacy icons (Shrouded Isles spell and style icons with their borders
 //   painted in): the player's setting decides, off by default.
-// - Weather effects (heavy rain, snow, storm haze, lightning and thunder):
-//   always on (no player setting), with or without the resizable Stats
-//   panel (the DLL starts their D3D worker either way);
-//   BT_LAUNCHER_DISABLE_WEATHER=1 turns them off. Their /weatherfx chat
-//   command is for GM accounts only (weatherCommandsAllowed, from the
+// - Weather/tree effects (heavy rain, snow, storm haze, lightning, thunder
+//   and tree movement): only when CUSTOM_WEATHER_TREE_EFFECTS_ENABLED is true;
+//   BT_LAUNCHER_DISABLE_WEATHER=1 turns them off as well. Their /weatherfx
+//   chat command is for GM accounts only (weatherCommandsAllowed, from the
 //   account's privilege level at login).
 // - Monster corpses (a monster's body stays on the ground and answers a
 //   right-click; the server sends the body): always on;
 //   BT_LAUNCHER_DISABLE_MONSTER_CORPSES=1 turns it off.
 // The switches are for recovery or comparison with the stock client. The
-// Launcher Settings "Mac (Parallels)" section has player switches for weather,
-// character select and corpses too (weatherEnabled, characterSelectEnabled,
-// monsterCorpsesEnabled): off there or in the environment = off.
+// Launcher Settings "Mac (Parallels)" section has player switches for the
+// remaining runtime patches; the weather setting is retained in config for
+// compatibility and becomes visible again when the source switch is enabled.
 // BTUI_STATS_PANEL_DEV_DLL points at a locally built DLL instead of the
 // runtime's. Changes apply at the next start.
 export const STATS_PANEL_DLL = "btui_stats_panel.dll";
@@ -46,12 +46,16 @@ export function statsPanelScaleAllowed(
   );
 }
 
-/** Weather is on unless the player or the environment switch turns it off. */
+/** Weather is on only when the source switch and runtime switches allow it. */
 export function weatherEffectsAllowed(
   environment: NodeJS.ProcessEnv = process.env,
   enabled?: boolean,
 ): boolean {
-  return enabled !== false && environment.BT_LAUNCHER_DISABLE_WEATHER !== "1";
+  return (
+    CUSTOM_WEATHER_TREE_EFFECTS_ENABLED &&
+    enabled !== false &&
+    environment.BT_LAUNCHER_DISABLE_WEATHER !== "1"
+  );
 }
 
 export function monsterCorpsesAllowed(
@@ -59,8 +63,7 @@ export function monsterCorpsesAllowed(
   enabled?: boolean,
 ): boolean {
   return (
-    enabled !== false &&
-    environment.BT_LAUNCHER_DISABLE_MONSTER_CORPSES !== "1"
+    enabled !== false && environment.BT_LAUNCHER_DISABLE_MONSTER_CORPSES !== "1"
   );
 }
 
@@ -78,7 +81,7 @@ export function characterSelectPatchAllowed(
 export interface RuntimePatchSettings {
   statsPanelScaleEnabled?: boolean;
   legacyIconsEnabled?: boolean;
-  /** Weather effects; default on. */
+  /** Weather effects; retained for compatibility and source-switch re-enable. */
   weatherEnabled?: boolean;
   /** Character select patch (fitted layout, rested bars); default on. */
   characterSelectEnabled?: boolean;
@@ -108,7 +111,10 @@ export function statsPanelStartExports(
     ...(statsPanelScaleAllowed(settings.statsPanelScaleEnabled, environment)
       ? [STATS_PANEL_START_EXPORT]
       : []),
-    ...(characterSelectPatchAllowed(environment, settings.characterSelectEnabled)
+    ...(characterSelectPatchAllowed(
+      environment,
+      settings.characterSelectEnabled,
+    )
       ? [CHARACTER_SELECT_START_EXPORT]
       : []),
     ...(settings.legacyIconsEnabled === true

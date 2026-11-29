@@ -7,6 +7,7 @@ import {
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import { Config } from "../models/config";
+import { CUSTOM_WEATHER_TREE_EFFECTS_ENABLED } from "../models/developer-flags";
 import { CONFIG } from "../config";
 import { isTauri } from "../http/http";
 import { invoke } from "../runtime";
@@ -3017,9 +3018,7 @@ export function SettingsPanel({
                     ))}
                   </div>
 
-                  <div className="settings-section-label">
-                    Mac (Parallels)
-                  </div>
+                  <div className="settings-section-label">Mac (Parallels)</div>
                   <div
                     className="settings-toggle-desc"
                     style={{ marginBottom: "0.5rem" }}
@@ -3028,7 +3027,11 @@ export function SettingsPanel({
                     while loading, turn these off, then back on one at a time.
                     Changes apply the next time the game starts.
                   </div>
-                  {MAC_RUNTIME_PATCH_TOGGLES.map((toggle) => {
+                  {MAC_RUNTIME_PATCH_TOGGLES.filter(
+                    (toggle) =>
+                      CUSTOM_WEATHER_TREE_EFFECTS_ENABLED ||
+                      toggle.key !== "weatherEnabled",
+                  ).map((toggle) => {
                     const masterOff =
                       config.uiOptions?.runtimePatchesEnabled === false;
                     const isMaster = toggle.key === "runtimePatchesEnabled";

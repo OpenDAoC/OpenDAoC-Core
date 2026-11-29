@@ -70,6 +70,7 @@ import {
   registerRuntimeCommands,
   setLauncherConfigFile,
 } from "./runtime-commands.js";
+import { CUSTOM_WEATHER_TREE_EFFECTS_ENABLED } from "../src/models/developer-flags.ts";
 import {
   dispatchProgressChannel,
   closeCompanionWindowsForGameExit,
@@ -1147,12 +1148,14 @@ async function registerServiceCommands(): Promise<void> {
     // btmod reads btmod-weather.txt again when it changes, so a running game
     // picks up the weather quality setting within a couple of seconds. Sound
     // volume comes from the game's Ambient Sounds option in-game.
-    await writeWeatherSettings(activeConfig.gamePath, {
-      quality: activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
-      snow: activeConfig.uiOptions.snowEnabled !== false,
-    }).catch((error) =>
-      console.warn("[Weather] could not write the weather settings", error),
-    );
+    if (CUSTOM_WEATHER_TREE_EFFECTS_ENABLED) {
+      await writeWeatherSettings(activeConfig.gamePath, {
+        quality: activeConfig.uiOptions.weatherEffectsLowCost ? "low" : "high",
+        snow: activeConfig.uiOptions.snowEnabled !== false,
+      }).catch((error) =>
+        console.warn("[Weather] could not write the weather settings", error),
+      );
+    }
     if (activeConfig.uiOptions.mapSettings) {
       btStore.apply([
         {
@@ -1934,12 +1937,14 @@ async function registerServiceCommands(): Promise<void> {
         });
       }
     }
-    await writeWeatherSettings(path.dirname(values[0]), {
-      quality: config.uiOptions.weatherEffectsLowCost ? "low" : "high",
-      snow: config.uiOptions.snowEnabled !== false,
-    }).catch((error) =>
-      console.warn("[Weather] could not write the weather settings", error),
-    );
+    if (CUSTOM_WEATHER_TREE_EFFECTS_ENABLED) {
+      await writeWeatherSettings(path.dirname(values[0]), {
+        quality: config.uiOptions.weatherEffectsLowCost ? "low" : "high",
+        snow: config.uiOptions.snowEnabled !== false,
+      }).catch((error) =>
+        console.warn("[Weather] could not write the weather settings", error),
+      );
+    }
     const statsPanelDllPath = resolveStatsPanelDll(
       config.uiOptions,
       cefRuntime,
