@@ -362,10 +362,12 @@ namespace DOL.GS.Commands
             foreach (LootRollPlayerState roll in rolls)
                 DisplayRoll(client, roll);
 
-            bool needGreed = rolls.Count > 0 && IsNeedGreed(rolls[0]);
-            client.Out.SendMessage(needGreed
-                ? "Use /lootroll need [#], /lootroll greed [#], or /lootroll pass [#]."
-                : "Use /lootroll roll [#] or /lootroll close [#].", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            // Rolls keep the mode they started with, so a mode change can leave both kinds open at once.
+            if (rolls.Exists(IsNeedGreed))
+                client.Out.SendMessage("Need/Greed rolls: use /lootroll need [#], /lootroll greed [#], or /lootroll pass [#].", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (!rolls.TrueForAll(IsNeedGreed))
+                client.Out.SendMessage("Raid rolls: use /lootroll roll [#] or /lootroll pass [#].", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void DisplayRoll(GameClient client, LootRollPlayerState roll)

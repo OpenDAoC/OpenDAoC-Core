@@ -514,21 +514,18 @@ namespace DOL.GS
             return player.Group != null && player.Group.Leader == player;
         }
 
-        // The mode decides how a roll resolves, so leave it alone until rolls in flight finish.
+        // Each roll keeps the mode it started with (LootRollSession.Mode), so the mode can change while rolls
+        // are in flight: they finish under their old rules and only new drops use the new mode. Blocking the
+        // change on pending rolls made Need/Greed impossible to leave while farming, since almost every drop
+        // starts a Need/Greed roll.
         public static bool TrySetMode(BTPlayer player, LootRollMode mode, out string error)
         {
             if (!TryResolveSettingsLeader(player, "loot roll mode", out BattleGroup battleGroup, out Group group, out error))
                 return false;
 
-            // Nothing to change, so skip the pending-roll guard and the member broadcast.
+            // Nothing to change, so skip the member broadcast.
             if (mode == (battleGroup != null ? battleGroup.LootRollMode : group.LootRollMode))
                 return true;
-
-            if (HasPendingRoll(player))
-            {
-                error = "You cannot change the loot roll mode while a loot roll is pending. Wait for it to finish.";
-                return false;
-            }
 
             // Held drops are Raid rolls; resume them before switching modes so the held loot isn't left behind.
             if (IsScopePaused((object) battleGroup ?? group))
@@ -537,15 +534,17 @@ namespace DOL.GS
                 return false;
             }
 
+            string openRollsNote = HasPendingRoll(player) ? " Loot rolls already open finish under the old mode." : string.Empty;
+
             if (battleGroup != null)
             {
                 battleGroup.LootRollMode = mode;
-                battleGroup.SendMessageToBattleGroupMembers($"{player.Name} set the loot roll mode to {(mode == LootRollMode.Treasurer ? "Treasurer/Autosplit" : mode)}.", eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
+                battleGroup.SendMessageToBattleGroupMembers($"{player.Name} set the loot roll mode to {(mode == LootRollMode.Treasurer ? "Treasurer/Autosplit" : mode)}.{openRollsNote}", eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
             }
             else
             {
                 group.LootRollMode = mode;
-                group.SendMessageToGroupMembers($"{player.Name} set the loot roll mode to {(mode == LootRollMode.Treasurer ? "Autosplit" : mode)}.", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+                group.SendMessageToGroupMembers($"{player.Name} set the loot roll mode to {(mode == LootRollMode.Treasurer ? "Autosplit" : mode)}.{openRollsNote}", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
             }
 
             return true;
