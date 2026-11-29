@@ -2611,6 +2611,13 @@ bool __cdecl OnCustomizeCommand(std::uintptr_t window, std::uintptr_t control)
     if (!frame || frame->state != kStateCustomize || !ReadGame(frame->screen + kCustomizeWindowOffset, &customize) ||
         customize != window)
         return false;
+    if (id == kCustomizeCancelIcon || id == kCustomizeCancelLabel)
+    {
+        g_create_on_name = false;
+        g_typing_screen = 0U;
+        g_refresh_in = 0;
+        return false;
+    }
     // An existing character: only its looks (and attributes) change, and its
     // Proceed is the game's own (no name check, nothing created).
     if (Existing(frame->screen))
@@ -2670,6 +2677,11 @@ bool __cdecl OnCustomizeCommand(std::uintptr_t window, std::uintptr_t control)
 // a creation waiting, the face step's Proceed is pressed instead.
 void __cdecl OnNamePassed(std::uintptr_t screen)
 {
+    if (CreationScreen() != screen)
+    {
+        g_create_on_name = false;
+        return;
+    }
     std::uintptr_t customize{};
     int state{};
     if (!g_create_on_name || !ReadGame(screen + kStateOffset, &state) || state != kStateCustomize ||
@@ -3129,6 +3141,8 @@ void Forget()
     ResetZoom();
     g_described = Described::Race;
     g_described_choices = {-1, -1, -1};
+    g_create_on_name = false;
+    g_typing_screen = 0U;
 }
 
 bool Install(LogFunction log)
