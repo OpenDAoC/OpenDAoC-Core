@@ -37,6 +37,7 @@ import {
 import { createDiscordPresenceService } from "./discord-presence.js";
 import {
   createSystemProcessAdapter,
+  applyWindowsGameCompatibility,
   findDaocProcess,
   findGameProcesses,
   getLinuxHardwareInventory,
@@ -1848,6 +1849,22 @@ async function registerServiceCommands(): Promise<void> {
           console.warn("[CEF] could not stop inactive in-game renderer", error),
         );
       return "Game already running";
+    }
+    if (context.platform === "win32") {
+      const compatibility = await applyWindowsGameCompatibility(values[0], {
+        processes: context.processes,
+        environment: context.environment,
+      });
+      console.info("[Windows compatibility] per-game launch settings", {
+        gamePath: compatibility.gamePath,
+        arm64ChpeDisabled: compatibility.arm64ChpeDisabled,
+        highPerformanceGpu: compatibility.highPerformanceGpu,
+      });
+      if (compatibility.errors.length > 0)
+        console.warn(
+          "[Windows compatibility] could not apply every per-game setting",
+          compatibility.errors,
+        );
     }
     if (context.platform === "linux") {
       const preflight = await handlers.checkLinuxWineSetup({
