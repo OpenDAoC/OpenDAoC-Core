@@ -60,6 +60,17 @@ export function resolveWindowsPowerShellPath(
     : "powershell.exe";
 }
 
+/** Resolve Windows' built-in registry utility without relying on PATH. */
+export function resolveWindowsRegPath(
+  environment: Environment = process.env,
+): string {
+  const systemRoot =
+    environment.SystemRoot ?? environment.windir ?? environment.WINDIR;
+  return systemRoot
+    ? path.win32.join(systemRoot, "System32", "reg.exe")
+    : "reg.exe";
+}
+
 function parseTasklistCsv(text: string): ProcessRecord[] {
   const records: ProcessRecord[] = [];
   for (const line of text.split(/\r?\n/)) {

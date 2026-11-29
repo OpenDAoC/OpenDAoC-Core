@@ -7,8 +7,8 @@ import {
   MONSTER_CORPSES_START_EXPORT,
   STATS_PANEL_START_EXPORT,
   WEATHER_COMMANDS_EXPORT,
-  WEATHER_START_EXPORT,
 } from "../native/stats-panel-patch.ts";
+import { CUSTOM_WEATHER_TREE_EFFECTS_ENABLED } from "../../src/models/developer-flags.ts";
 import {
   monsterCorpsesAllowed,
   resolveStatsPanelDll,
@@ -86,11 +86,7 @@ test("the recovery switch turns the stats panel off", () => {
   assert.equal(statsPanelScaleAllowed(true, environment), false);
   assert.deepEqual(
     statsPanelStartExports({ statsPanelScaleEnabled: true }, environment),
-    [
-      CHARACTER_SELECT_START_EXPORT,
-      WEATHER_START_EXPORT,
-      MONSTER_CORPSES_START_EXPORT,
-    ],
+    [CHARACTER_SELECT_START_EXPORT, MONSTER_CORPSES_START_EXPORT],
   );
 });
 
@@ -100,28 +96,19 @@ test("each runtime patch that is on gets its start export", () => {
     [
       STATS_PANEL_START_EXPORT,
       CHARACTER_SELECT_START_EXPORT,
-      WEATHER_START_EXPORT,
       MONSTER_CORPSES_START_EXPORT,
     ],
   );
   assert.deepEqual(
     statsPanelStartExports({ statsPanelScaleEnabled: false }, {}),
-    [
-      CHARACTER_SELECT_START_EXPORT,
-      WEATHER_START_EXPORT,
-      MONSTER_CORPSES_START_EXPORT,
-    ],
+    [CHARACTER_SELECT_START_EXPORT, MONSTER_CORPSES_START_EXPORT],
   );
   assert.deepEqual(
     statsPanelStartExports(
       { statsPanelScaleEnabled: true },
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
     ),
-    [
-      STATS_PANEL_START_EXPORT,
-      WEATHER_START_EXPORT,
-      MONSTER_CORPSES_START_EXPORT,
-    ],
+    [STATS_PANEL_START_EXPORT, MONSTER_CORPSES_START_EXPORT],
   );
   assert.deepEqual(
     statsPanelStartExports(
@@ -173,11 +160,15 @@ test("legacy icons are on only when the player turns them on", () => {
   );
 });
 
-test("weather effects are always on, with or without the stats panel", () => {
-  assert.equal(weatherEffectsAllowed({}), true);
-  assert.equal(weatherEffectsAllowed({ BT_LAUNCHER_DISABLE_WEATHER: "1" }), false);
-  // The DLL starts their D3D worker itself: the panel is not needed (players
-  // who turned it off lost weather, trees and water).
+test("the source switch disables custom weather and tree effects", () => {
+  assert.equal(CUSTOM_WEATHER_TREE_EFFECTS_ENABLED, false);
+  assert.equal(weatherEffectsAllowed({}), false);
+  assert.equal(
+    weatherEffectsAllowed({ BT_LAUNCHER_DISABLE_WEATHER: "1" }),
+    false,
+  );
+  // The remaining runtime patches still load the DLL, but the weather start
+  // export is absent, so its bundled weather/tree/water hooks are not installed.
   assert.equal(
     resolveStatsPanelDll(
       { statsPanelScaleEnabled: false },
@@ -192,11 +183,7 @@ test("weather effects are always on, with or without the stats panel", () => {
       { statsPanelScaleEnabled: true },
       { BT_LAUNCHER_DISABLE_CHARACTER_SELECT: "1" },
     ),
-    [
-      STATS_PANEL_START_EXPORT,
-      WEATHER_START_EXPORT,
-      MONSTER_CORPSES_START_EXPORT,
-    ],
+    [STATS_PANEL_START_EXPORT, MONSTER_CORPSES_START_EXPORT],
   );
 });
 
@@ -228,9 +215,12 @@ test("/weatherfx is only turned on for GM accounts with weather on", () => {
     );
   assert.equal(exports({}), false);
   assert.equal(exports({ weatherCommandsAllowed: false }), false);
-  assert.equal(exports({ weatherCommandsAllowed: true }), true);
+  assert.equal(exports({ weatherCommandsAllowed: true }), false);
   assert.equal(
-    exports({ weatherCommandsAllowed: true }, { BT_LAUNCHER_DISABLE_WEATHER: "1" }),
+    exports(
+      { weatherCommandsAllowed: true },
+      { BT_LAUNCHER_DISABLE_WEATHER: "1" },
+    ),
     false,
   );
 });
@@ -239,7 +229,6 @@ test("the Mac (Parallels) switches turn each runtime patch off", () => {
   const all = [
     STATS_PANEL_START_EXPORT,
     CHARACTER_SELECT_START_EXPORT,
-    WEATHER_START_EXPORT,
     MONSTER_CORPSES_START_EXPORT,
   ];
   assert.deepEqual(statsPanelStartExports({}, {}), all);
@@ -254,10 +243,7 @@ test("the Mac (Parallels) switches turn each runtime patch off", () => {
     ),
     all,
   );
-  assert.deepEqual(
-    statsPanelStartExports({ weatherEnabled: false }, {}),
-    all.filter((name) => name !== WEATHER_START_EXPORT),
-  );
+  assert.deepEqual(statsPanelStartExports({ weatherEnabled: false }, {}), all);
   assert.deepEqual(
     statsPanelStartExports({ characterSelectEnabled: false }, {}),
     all.filter((name) => name !== CHARACTER_SELECT_START_EXPORT),
@@ -266,7 +252,7 @@ test("the Mac (Parallels) switches turn each runtime patch off", () => {
     statsPanelStartExports({ monsterCorpsesEnabled: false }, {}),
     all.filter((name) => name !== MONSTER_CORPSES_START_EXPORT),
   );
-  // Weather off also takes /weatherfx away, even for a GM.
+  // The source switch keeps /weatherfx away, even for a GM.
   assert.deepEqual(
     statsPanelStartExports(
       { weatherEnabled: false, weatherCommandsAllowed: true },

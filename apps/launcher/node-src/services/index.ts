@@ -2,6 +2,7 @@ export * from "./types.ts";
 export * from "./platform-runtime.ts";
 export * from "./config.ts";
 export * from "./processes.ts";
+export * from "./windows-game-compatibility.ts";
 export * from "./game-launcher.ts";
 export * from "./files.ts";
 export * from "./cef-coordinator.ts";
