@@ -40,7 +40,7 @@ public sealed class PlayerKillRewardMathTests
     }
 
     [Fact]
-    public void ThidrankiReduction_PreservesLegacyFortyPercentAndRounding()
+    public void ThidrankiReduction_FortyPercentRewardsFiftyTwoPercentXp()
     {
         int realmPoints = 101;
         long experience = 103;
@@ -49,7 +49,7 @@ public sealed class PlayerKillRewardMathTests
         PlayerKillRewardMath.ApplyThidrankiReduction(ref realmPoints, ref experience, ref money, true);
 
         Assert.Equal(40, realmPoints);
-        Assert.Equal(41, experience);
+        Assert.Equal(54, experience);
         Assert.Equal(43, money);
     }
 

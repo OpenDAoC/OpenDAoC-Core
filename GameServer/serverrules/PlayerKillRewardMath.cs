@@ -6,6 +6,8 @@ public static class PlayerKillRewardMath
 {
     public const int ThidrankiZoneId = OldThidranki.ZoneId;
     public const double ThidrankiRewardMultiplier = 0.4;
+    // Thidranki PvP XP is 30% above the shared reward reduction (0.4 * 1.3).
+    public const double ThidrankiExperienceMultiplier = 0.52;
 
     public static double CalculateDamagePercent(double entityDamage, double totalDamage)
     {
@@ -36,7 +38,7 @@ public static class PlayerKillRewardMath
             return;
 
         realmPoints = (int) Math.Round(realmPoints * ThidrankiRewardMultiplier);
-        experience = (long) Math.Round(experience * ThidrankiRewardMultiplier);
+        experience = (long) Math.Round(experience * ThidrankiExperienceMultiplier);
         money = (long) Math.Round(money * ThidrankiRewardMultiplier);
     }
 
