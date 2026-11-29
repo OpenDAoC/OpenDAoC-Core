@@ -451,6 +451,14 @@ namespace DOL.GS
                 return eAttackResult.TargetNotVisible;
             }
 
+            if (!isRangedAttack &&
+                _owner is GameNPC &&
+                ServerLineOfSight.IsAuthoritative(_owner, livingTarget) &&
+                !ServerLineOfSight.HasLineOfSight(_owner, livingTarget))
+            {
+                return eAttackResult.TargetNotVisible;
+            }
+
             if (isRangedAttack && ServerLineOfSight.IsAuthoritative(_owner, livingTarget) && !ServerLineOfSight.HasLineOfSight(_owner, livingTarget))
                 return eAttackResult.TargetNotVisible;
 
