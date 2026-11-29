@@ -369,6 +369,26 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
         }
       />
 
+      <SettingRow
+        title="Blackthorn item tooltips"
+        description="Blackthorn's item hover window, with item descriptions, magical stats and the merchant sell value. Off shows the game's own item tooltip instead. Applies the next time the game starts."
+        control={
+          <SettingToggle
+            checked={config.uiOptions.itemTooltipsEnabled ?? true}
+            ariaLabel="Blackthorn item tooltips"
+            onChange={(next) =>
+              onConfigChange({
+                ...config,
+                uiOptions: {
+                  ...config.uiOptions,
+                  itemTooltipsEnabled: next,
+                },
+              })
+            }
+          />
+        }
+      />
+
       <SettingsSectionLabel>Icons</SettingsSectionLabel>
       <SettingRow
         title="Classic spell and style icons"

@@ -1997,6 +1997,7 @@ async function registerServiceCommands(): Promise<void> {
             btuiRegistryPath: cefBridgeRegistryPath,
             launcherConfigPath: handlers.getLauncherConfigPath(),
             clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+            itemTooltipsEnabled: config.uiOptions.itemTooltipsEnabled,
             statsPanelDllPath,
             statsPanelStartExports: runtimePatchStartExports,
             allowManyInstances: launcherAutomation.allowOtherClients,
@@ -2072,6 +2073,7 @@ async function registerServiceCommands(): Promise<void> {
         legacyIconsEnabled: config.uiOptions.legacyIconsEnabled,
         weatherEnabled: config.uiOptions.weatherEnabled,
         characterSelectEnabled: config.uiOptions.characterSelectEnabled,
+        itemTooltipsEnabled: config.uiOptions.itemTooltipsEnabled,
         weatherCommandsAllowed,
       }),
     );
