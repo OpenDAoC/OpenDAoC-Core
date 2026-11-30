@@ -94,7 +94,10 @@ namespace DOL.GS
                 _owner.UpdateEncumbrance();
 
             if ((requestedUpdates & EffectHelper.PlayerUpdate.Concentration) != 0)
+            {
+                _owner.OnUsedConcentrationChanged();
                 _owner.Out.SendConcentrationList();
+            }
 
             if ((requestedUpdates & EffectHelper.PlayerUpdate.PetWindow) != 0)
                 _owner.ControlledBrain?.UpdatePetWindow();
