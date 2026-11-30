@@ -132,7 +132,7 @@ GamePlayer.Shade.NoLongerShade:				You are no longer a shade!
 GamePlayer.CastEnd.Fail.BadRegion:                  You can't do that here!
 
 ## Summon Animist FnF Turret
-SummonAnimistFnF.CheckBeginCast.NoGroundTarget:		You can't summon a turret without a ground target !
+SummonAnimistFnF.CheckBeginCast.NoGroundTarget:		You can't summon a turret without a ground target!
 SummonAnimistFnF.CheckBeginCast.TurretAreaCap:	You can't summon any more turrets in this area!
 SummonAnimistFnF.CheckBeginCast.TurretPlayerCap:	You cannot control any more turrets!
 

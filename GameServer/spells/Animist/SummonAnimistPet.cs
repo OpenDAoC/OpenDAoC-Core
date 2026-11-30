@@ -1,115 +1,124 @@
+using System;
+using System.Numerics;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.Language;
 
 namespace DOL.GS.Spells
 {
-	/// <summary>
-	/// Summon an animist pet.
-	/// </summary>
-	public abstract class SummonAnimistPet : SummonSpellHandler
-	{
-		protected SummonAnimistPet(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
+    public abstract class SummonAnimistPet : SummonSpellHandler
+    {
+        private int _summonX;
+        private int _summonY;
+        private int _summonZ;
 
-		/// <summary>
-		/// Check whether it's possible to summon a pet.
-		/// </summary>
-		/// <param name="selectedTarget"></param>
-		/// <returns></returns>
-		public override bool CheckBeginCast(GameLiving selectedTarget)
-		{
-			if (!Caster.GroundTarget.IsValid)
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNull"), eChatType.CT_SpellResisted);
-				return false;
-			}
+        protected SummonAnimistPet(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
-			if (!Caster.GroundTargetInView)
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
-				return false;
-			}
+        public override bool CheckBeginCast(GameLiving selectedTarget)
+        {
+            return ValidateCast() && base.CheckBeginCast(selectedTarget);
+        }
 
-			if (!Caster.IsWithinRadius(Caster.GroundTarget, Spell.CalculateEffectiveRange(Caster)))
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInSpellRange"), eChatType.CT_SpellResisted);
-				return false;
-			}
+        public override void FinishSpellCast(GameLiving target)
+        {
+            if (ValidateCast())
+                base.FinishSpellCast(target);
+        }
 
-			return base.CheckBeginCast(selectedTarget);
-		}
+        public override void ApplyEffectOnTarget(GameLiving target)
+        {
+            base.ApplyEffectOnTarget(target);
 
-		public override void FinishSpellCast(GameLiving target)
-		{
-			if (!Caster.GroundTarget.IsValid)
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNull"), eChatType.CT_SpellResisted);
-				return;
-			}
+            if (m_pet is TurretPet turretPet && m_pet.Spells != null && m_pet.Spells.Count > 0)
+                turretPet.TurretSpell = m_pet.Spells[0];
+        }
 
-			if (!Caster.GroundTargetInView)
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
-				return;
-			}
+        protected override GameSummonedPet GetGamePet(INpcTemplate template)
+        {
+            return new TurretPet(template);
+        }
 
-			if (!Caster.IsWithinRadius(Caster.GroundTarget, Spell.CalculateEffectiveRange(Caster)))
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInSpellRange"), eChatType.CT_SpellResisted);
-				return;
-			}
+        protected override IControlledBrain GetPetBrain(GameLiving owner)
+        {
+            return new TurretBrain(owner);
+        }
 
-			base.FinishSpellCast(target);
-		}
+        protected override void GetPetLocation(out int x, out int y, out int z, out ushort heading, out Region region)
+        {
+            x = _summonX;
+            y = _summonY;
+            z = _summonZ;
+            heading = Caster.Heading;
+            region = Caster.CurrentRegion;
+        }
 
-		public override void ApplyEffectOnTarget(GameLiving target)
-		{
-			base.ApplyEffectOnTarget(target);
+        private bool ValidateCast()
+        {
+            if (!Caster.GroundTarget.IsValid)
+            {
+                if (Caster is GamePlayer playerCaster)
+                    MessageToCaster(LanguageMgr.GetTranslation(playerCaster.Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNull"), eChatType.CT_SpellResisted);
 
-			//m_pet.Name = Spell.Name;
+                return false;
+            }
 
-			if (m_pet is TurretPet)
-			{
-				//[Ganrod] Nidel: Set only one spell.
-				if (m_pet.Spells != null && m_pet.Spells.Count > 0)
-				{
-					(m_pet as TurretPet).TurretSpell = m_pet.Spells[0] as Spell;
-				}
-			}
-		}
+            if (!Caster.GroundTargetInView)
+            {
+                if (Caster is GamePlayer playerCaster)
+                    MessageToCaster(LanguageMgr.GetTranslation(playerCaster.Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
 
-		//[Ganrod] Nidel: use TurretPet
-		protected override GameSummonedPet GetGamePet(INpcTemplate template)
-		{
-			return new TurretPet(template);
-		}
+                return false;
+            }
 
-		protected override IControlledBrain GetPetBrain(GameLiving owner)
-		{
-			return new TurretBrain(owner);
-		}
+            if (!Caster.IsWithinRadius(Caster.GroundTarget, Spell.CalculateEffectiveRange(Caster)))
+            {
+                if (Caster is GamePlayer playerCaster)
+                    MessageToCaster(LanguageMgr.GetTranslation(playerCaster.Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInSpellRange"), eChatType.CT_SpellResisted);
 
-		protected override void GetPetLocation(out int x, out int y, out int z, out ushort heading, out Region region)
-		{
-			x = Caster.GroundTarget.X;
-			y = Caster.GroundTarget.Y;
-			z = Caster.GroundTarget.Z;
-			heading = Caster.Heading;
-			region = Caster.CurrentRegion;
-		}
-		
-		/// <summary>
-		/// Do not trigger SubSpells
-		/// </summary>
-		/// <param name="target"></param>
-		public override void CastSubSpells(GameLiving target)
-		{
-		}
-	}
+                return false;
+            }
+
+            if (!TryResolveSummonLocation(out _summonX, out _summonY, out _summonZ))
+            {
+                // Live shows "You can't see your target location from here!", which is misleading.
+                MessageToCaster("There is no valid location near your ground target.", eChatType.CT_SpellResisted);
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool TryResolveSummonLocation(out int x, out int y, out int z)
+        {
+            x = Caster.GroundTarget.X;
+            y = Caster.GroundTarget.Y;
+            z = Caster.GroundTarget.Z;
+
+            Zone zone = Caster.CurrentRegion.GetZone(x, y);
+
+            if (zone == null)
+                return false;
+
+            if (!zone.IsPathfindingEnabled || zone.IsUnderwater(x, y, z))
+                return true;
+
+            float snapMaxDistance = Properties.ANIMIST_PET_SPAWN_SNAP_MAX_DISTANCE;
+
+            if (snapMaxDistance <= 0)
+                return true;
+
+            Vector3 position = new(x, y, z);
+
+            if (!PathfindingProvider.Instance.TrySnapToMesh(zone, ref position, snapMaxDistance))
+                return false;
+
+            x = (int) Math.Round(position.X);
+            y = (int) Math.Round(position.Y);
+            z = (int) Math.Round(position.Z);
+            return true;
+        }
+
+        public override void CastSubSpells(GameLiving target) { }
+    }
 }
