@@ -97,8 +97,11 @@ namespace DOL.GS
                                     if (log.IsWarnEnabled)
                                         log.Warn($"Watchdog: Thread \"{worker.Name}\" is taking too long. Attempting to restart it...");
 
-                                    worker.Interrupt();
-                                    worker.Join(); // Will never return if the thread is stuck in an infinite loop.
+                                    do
+                                    {
+                                        worker.Interrupt();
+                                    } while (!worker.Join(500)); // Will never return if the thread is stuck in an infinite loop.
+
                                     _workersToRestart.Add(i);
                                 }
                             }
