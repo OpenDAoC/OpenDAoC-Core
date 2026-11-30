@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -2609,32 +2608,28 @@ namespace DOL.GS
 		protected int _cachedMaxEnduranceAtPercentCalc = int.MinValue;
 		protected int _cachedMaxConcentrationAtPercentCalc = int.MinValue;
 
-		protected byte UpdateCachedHealthPercent(int maxHealth)
+		protected void UpdateCachedHealthPercent(int maxHealth)
 		{
 			_cachedMaxHealthAtPercentCalc = maxHealth;
 			_cachedHealthPercent = (byte) (maxHealth <= 0 ? 0 : Math.Clamp(m_health * 100 / maxHealth, 0, 100));
-			return _cachedHealthPercent;
 		}
 
-		protected byte UpdateCachedManaPercent(int maxMana)
+		protected void UpdateCachedManaPercent(int maxMana)
 		{
 			_cachedMaxManaAtPercentCalc = maxMana;
 			_cachedManaPercent = (byte) (maxMana <= 0 ? 0 : Math.Clamp(m_mana * 100 / maxMana, 0, 100));
-			return _cachedManaPercent;
 		}
 
-		protected byte UpdateCachedEndurancePercent(int maxEndurance)
+		protected void UpdateCachedEndurancePercent(int maxEndurance)
 		{
 			_cachedMaxEnduranceAtPercentCalc = maxEndurance;
 			_cachedEndurancePercent = (byte) (maxEndurance <= 0 ? 0 : Math.Clamp(m_endurance * 100 / maxEndurance, 0, 100));
-			return _cachedEndurancePercent;
 		}
 
-		protected byte UpdateCachedConcentrationPercent(int maxConcentration, int concentration)
+		protected void UpdateCachedConcentrationPercent(int maxConcentration, int concentration)
 		{
 			_cachedMaxConcentrationAtPercentCalc = maxConcentration;
 			_cachedConcentrationPercent = (byte) (maxConcentration <= 0 ? 0 : Math.Clamp(concentration * 100 / maxConcentration, 0, 100));
-			return _cachedConcentrationPercent;
 		}
 
 		protected int ResolveMaxHealthAndUpdateCache(int computedMaxHealth)
