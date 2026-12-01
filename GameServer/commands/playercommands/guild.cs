@@ -620,8 +620,23 @@ namespace DOL.GS.Commands
 									}
 								case "2": //enable/disable social windows
 									{
-										// "P,ShowGuildWindow,ShowAllianceWindow,?,ShowLFGuildWindow,CanPromoteDemote,CanWithdraw" // news and friend windows always showed
-										client.Out.SendMessage($"P,{(client.Player.Guild == null ? "0" : "1")},{(string.IsNullOrEmpty(client.Player.Guild.AllianceId) ? "0" : "1")},0,0,0,{(client.Player.Guild != null && client.Player.Guild.HasRank(client.Player, Guild.eRank.Withdraw) ? "1" : "0")}", eChatType.CT_SocialInterface, eChatLoc.CL_SystemWindow);										
+										Guild guild = client.Player.Guild;
+										bool hasGuild = guild != null;
+										bool hasAlliance = hasGuild && !string.IsNullOrEmpty(guild.AllianceId);
+										bool canWithdraw = hasGuild && guild.HasRank(client.Player, Guild.eRank.Withdraw);
+
+										// "P,ShowGuildWindow,ShowAllianceWindow,?,ShowLFGuildWindow,CanPromoteDemote,CanWithdraw".
+
+										// LFGuild is not implemented.
+
+										// Promote and demote button can't be enabled independently,
+										// they're shortcuts to the normal commands but don't specify a rank,
+										// which isn't currently supported.
+
+										client.Out.SendMessage(
+											$"P,{Convert.ToInt32(hasGuild)},{Convert.ToInt32(hasAlliance)},0,0,0,{Convert.ToInt32(canWithdraw)}",
+											eChatType.CT_SocialInterface,
+											eChatLoc.CL_SystemWindow);
 										break;
 									}
 								default:
