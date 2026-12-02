@@ -112,8 +112,8 @@ namespace DOL.GS
             {
                 if (i % 2 == 0)
                 {
-                    lastExtraWeapon = _leftWeapon;
-                    extraAttackData = InitiateAttack(_leftWeapon, null);
+                    lastExtraWeapon = _leftWeapon ?? _attackWeapon;
+                    extraAttackData = InitiateAttack(lastExtraWeapon, null);
                 }
                 else
                 {
@@ -209,7 +209,12 @@ namespace DOL.GS
                 if (npcOwner.LeftHandSwingChance <= 0)
                     return 0;
 
-                DualWieldMechanic = DualWieldMechanic.Classic;
+                // An NPC with LeftHandSwingChance > 0 but nothing in its left hand doesn't actually dual wield,
+                // and is meant to perform a double attack with its main hand instead.
+                // Treating it as dual wield would make it attack faster than intended,
+                // since the left hand attack speed is 0.
+                if (_leftWeapon != null)
+                    DualWieldMechanic = DualWieldMechanic.Classic;
 
                 if (!shouldRollExtraSwings)
                     return 0;
@@ -470,10 +475,12 @@ namespace DOL.GS
             if (_extraSwings > 0)
             {
                 if (isDualWieldAttack)
+                {
                     usedHand = 2;
 
-                if (_combatStyle == null)
-                    animationId = -2; // Virtual code for both weapons swing animation.
+                    if (_combatStyle == null)
+                        animationId = -2; // Virtual code for both weapons swing animation.
+                }
             }
             else if (_attackWeapon != null)
             {
