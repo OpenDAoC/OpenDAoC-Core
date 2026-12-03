@@ -11,33 +11,15 @@ namespace DOL.GS.Keeps
     {
         public override double MaxHealthScalingFactor => 3.0;
 
-        /// <summary>
-        /// When Relic Guard Die and it isnt a keep reset (this killer) we call GuardRelicSpam function
-        /// </summary>
-        /// <param name="killer"></param>
-        public override void Die(GameObject killer)
+        protected override void GuardSpam()
         {
-            if (killer != this)
-                GuardRelicSpam(this);
-            base.Die(killer);
-            if (RespawnInterval == -1)
-                Delete();
+            if (Component?.Keep == null)
+                return;
+
+            int inArea = GetEnemyCountInArea();
+            string message = LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "GameKeepGuard.GuardSpam.Killed", Name, Component.Keep.Name, inArea);
+            PlayerMgr.BroadcastMessage(message, Realm);
         }
-
-        #region Guard Spam
-
-        /// <summary>
-        /// Sends message to Realm for guard death with enemy count in area
-        /// </summary>
-        /// <param name="guard">The guard object</param>
-        public static void GuardRelicSpam(GameKeepGuard guard)
-        {
-            int inArea = guard.GetEnemyCountInArea();
-            string message = LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "GameKeepGuard.GuardRelicSpam.Killed", guard.Component.Keep.Name, guard.Name, inArea);
-            PlayerMgr.BroadcastMessage(message, guard.Realm);
-        }
-
-        #endregion
 
 		public override long MoneyValue
 		{

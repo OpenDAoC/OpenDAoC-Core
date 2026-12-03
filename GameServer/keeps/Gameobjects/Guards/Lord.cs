@@ -132,12 +132,7 @@ namespace DOL.GS.Keeps
             return false;
         }
 
-        /// <summary>
-        /// When Lord dies, we update Area Mgr to call the various functions we need
-        /// And update the player stats
-        /// </summary>
-        /// <param name="killer">The killer object</param>
-        public override void Die(GameObject killer)
+        protected override void OnProcessDeathBeforeBase(GameObject killer)
         {
             m_lastRealm = eRealm.None;
 
@@ -145,28 +140,22 @@ namespace DOL.GS.Keeps
             {
                 try
                 {
-                    if (this.Component != null)
+                    if (Component != null)
                     {
-                        Database.DbKeepCaptureLog keeplog = new Database.DbKeepCaptureLog();
-                        keeplog.KeepName = Component.Keep.Name;
-
-                        if (Component.Keep is GameKeep)
-                            keeplog.KeepType = "Keep";
-                        else
-                            keeplog.KeepType = "Tower";
-
-                        keeplog.NumEnemies = GetEnemyCountInArea();
-                        keeplog.RPReward = RealmPointsValue;
-                        keeplog.BPReward = BountyPointsValue;
-                        keeplog.XPReward = ExperienceValue;
-                        keeplog.MoneyReward = MoneyValue;
+                        DbKeepCaptureLog keepCaptureLog = new()
+                        {
+                            KeepName = Component.Keep.Name,
+                            KeepType = Component.Keep is GameKeep ? "Keep" : "Tower",
+                            NumEnemies = GetEnemyCountInArea(),
+                            RPReward = RealmPointsValue,
+                            BPReward = BountyPointsValue,
+                            XPReward = ExperienceValue,
+                            MoneyReward = MoneyValue,
+                            CapturedBy = GlobalConstants.RealmToName(killer == null ? eRealm.None : killer.Realm)
+                        };
 
                         if (Component.Keep.StartCombatTick > 0)
-                        {
-                            keeplog.CombatTime = (int)((Component.Keep.CurrentRegion.Time - Component.Keep.StartCombatTick) / 1000 / 60);
-                        }
-
-                        keeplog.CapturedBy = GlobalConstants.RealmToName(killer.Realm);
+                            keepCaptureLog.CombatTime = (int) ((Component.Keep.CurrentRegion.Time - Component.Keep.StartCombatTick) / 1000 / 60);
 
                         string listRPGainers = string.Empty;
 
@@ -176,27 +165,27 @@ namespace DOL.GS.Keeps
                                 listRPGainers += pair.Key.Name + ";";
                         }
 
-                        keeplog.RPGainerList = listRPGainers.TrimEnd(';');
+                        keepCaptureLog.RPGainerList = listRPGainers.TrimEnd(';');
 
-                        GameServer.Database.AddObject(keeplog);
+                        GameServer.Database.AddObject(keepCaptureLog);
                     }
                     else
                     {
-                        log.Error("Component null for Guard Lord " + Name);
+                        if (log.IsErrorEnabled)
+                            log.Error($"Component null for Guard Lord {Name}");
                     }
                 }
-                catch (System.Exception ex)
+                catch (Exception ex)
                 {
-                    log.Error("KeepCaptureLog Exception", ex);
+                    if (log.IsErrorEnabled)
+                        log.Error("KeepCaptureLog Exception", ex);
                 }
             }
 
-            base.Die(killer);
-
-            if (Component != null )
-            {
+            // ResetKeep updates the stats of everyone in XPGainers,
+            // so it must run before base.ProcessDeath clears them.
+            if (Component != null)
                 GameServer.ServerRules.ResetKeep(this, killer);
-            }
         }
 
         /// <summary>

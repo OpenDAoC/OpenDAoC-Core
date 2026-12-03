@@ -241,42 +241,36 @@ namespace DOL.GS.Keeps
 			base.OnAttackedByEnemy(ad);
 		}
 
-		/// <summary>
-		/// When guards Die and it isnt a keep reset (this killer) we call GuardSpam function
-		/// </summary>
-		/// <param name="killer"></param>
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer)
 		{
+			// When this isn't a keep reset.
 			if (killer != this)
-				GuardSpam(this);
-			base.Die(killer);
-			if (RespawnInterval == -1)
-				Delete();
+				GuardSpam();
+
+			OnProcessDeathBeforeBase(killer);
+			base.ProcessDeath(killer);
 		}
 
-		#region Guard Spam
-		/// <summary>
-		/// Sends message to guild for guard death with enemy count in area
-		/// </summary>
-		/// <param name="guard">The guard object</param>
-		public static void GuardSpam(GameKeepGuard guard)
-		{
-			if (guard.Component == null) return;
-			if (guard.Component.Keep == null) return;
-			if (guard.Component.Keep.Guild == null) return;
+		protected virtual void OnProcessDeathBeforeBase(GameObject killer) { }
 
-			int inArea = guard.GetEnemyCountInArea();
-			string message = LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "GameKeepGuard.GuardSpam.Killed", guard.Name, guard.Component.Keep.Name, inArea);
-			KeepGuildMgr.SendMessageToGuild(message, guard.Component.Keep.Guild);
+		protected virtual void GuardSpam()
+		{
+			if (Component?.Keep?.Guild == null)
+				return;
+
+			int inArea = GetEnemyCountInArea();
+			string message = LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "GameKeepGuard.GuardSpam.Killed", Name, Component.Keep.Name, inArea);
+			KeepGuildMgr.SendMessageToGuild(message, Component.Keep.Guild);
 		}
 
 		/// <summary>
 		/// Gets the count of enemies in the Area
 		/// </summary>
 		/// <returns></returns>
-		public int GetEnemyCountInArea()
+		protected int GetEnemyCountInArea()
 		{
 			int inArea = 0;
+
 			foreach (GamePlayer NearbyPlayers in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 			{
 				if (Component != null)
@@ -290,11 +284,9 @@ namespace DOL.GS.Keeps
 						inArea++;
 				}
 			}
+
 			return inArea;
 		}
-
-
-		#endregion
 
 		/// <summary>
 		/// Has the NPC been attacked recently.. currently 10 seconds
