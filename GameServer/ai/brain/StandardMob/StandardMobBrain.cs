@@ -650,7 +650,7 @@ namespace DOL.AI.Brain
         public virtual bool CanBaf
         {
             // Prevent NPCs that were charmed from initiating a BaF or replying to one.
-            get => _canBaf && GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT >= Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP);
+            get => _canBaf && !Body.WasRecentlyCharmed;
             set
             {
                 _canBaf = value;

@@ -2626,7 +2626,7 @@ namespace DOL.GS
 		/// <summary>
 		/// The duration of no exp after charmed, in game ticks
 		/// </summary>
-		public const int CHARMED_NOEXP_TIMEOUT = 60000;
+		public const int RECENTLY_CHARMED_TIMEOUT = 60000;
 
 		public virtual void StopAttack()
 		{
@@ -2721,6 +2721,9 @@ namespace DOL.GS
 		/// </summary>
 		public override int Concentration => 500;
 
+		public bool WasRecentlyCharmed => TempProperties.GetProperty<long>(CHARMED_TICK_PROP) != 0 &&
+			GameLoop.GameLoopTime < TempProperties.GetProperty<long>(CHARMED_TICK_PROP) + RECENTLY_CHARMED_TIMEOUT;
+
 		/// <summary>
 		/// Tests if this MOB should give XP and loot based on the XPGainers
 		/// </summary>
@@ -2731,9 +2734,7 @@ namespace DOL.GS
 				if (Brain is IControlledBrain)
 					return RewardEligibility.DeniedInvalid;
 
-				long charmedTick = TempProperties.GetProperty<long>(CHARMED_TICK_PROP);
-
-				if (charmedTick != 0 && CurrentRegion.Time < charmedTick + CHARMED_NOEXP_TIMEOUT)
+				if (WasRecentlyCharmed)
 					return RewardEligibility.DeniedRecentlyCharmed;
 
 				return RewardEligibility.Eligible;
