@@ -615,7 +615,7 @@ namespace DOL.GS
 
         public List<GameClient> GetClientsByIpAddress(string ipAddress)
         {
-            List<GameClient> result = [];
+            List<GameClient> result = GameLoop.GetListForTick<GameClient>();
 
             if (string.IsNullOrEmpty(ipAddress))
                 return result;
@@ -651,7 +651,7 @@ namespace DOL.GS
                         if (client?.Account == null)
                             continue;
 
-                        group ??= [];
+                        group ??= GameLoop.GetListForTick<GameClient>();
                         group.Add(client);
                     }
 
