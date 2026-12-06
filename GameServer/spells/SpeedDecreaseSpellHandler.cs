@@ -40,13 +40,6 @@ namespace DOL.GS.Spells
             base.ApplyEffectOnTarget(target);
         }
 
-        public override bool HasConflictingEffectWith(ISpellHandler compare)
-        {
-            // Snares and roots always conflict with each other.
-            // Ideally this should be implemented using effect groups, but the database isn't consistent.
-            return true;
-        }
-
         protected override int CalculateEffectDuration(GameLiving target)
         {
             double duration = base.CalculateEffectDuration(target);

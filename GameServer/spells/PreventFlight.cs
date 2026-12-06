@@ -12,11 +12,6 @@
             return ECSGameEffectFactory.Create(initParams, static (in i) => new StatDebuffECSEffect(i));
         }
 
-        public override bool HasConflictingEffectWith(ISpellHandler compare)
-        {
-            return false;
-        }
-
         protected override int CalculateEffectDuration(GameLiving target)
         {
             return Spell.Duration;
