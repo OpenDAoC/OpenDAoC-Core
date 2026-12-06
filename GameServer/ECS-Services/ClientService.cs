@@ -19,10 +19,15 @@ namespace DOL.GS
         private const int STATIC_OBJECT_UPDATE_MIN_DISTANCE = 4000;
 
         private ServiceObjectView<GameClient> _view;
-        private SimpleDisposableLock _lock = new(LockRecursionPolicy.SupportsRecursion);
+        private readonly SimpleDisposableLock _viewLock = new(LockRecursionPolicy.SupportsRecursion);
+
+        private readonly GameClient[] _clientsBySessionId = new GameClient[ushort.MaxValue];
+
+        private readonly Dictionary<string, HashSet<GameClient>> _clientsByIp = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Lock _clientsByIpLock = new();
+
+        private readonly Trie<GamePlayer> _playerNameTrie = new();
         private int _clientCount;
-        private GameClient[] _clientsBySessionId = new GameClient[ushort.MaxValue];
-        private Trie<GamePlayer> _playerNameTrie = new();
 
         public int ClientCount => _clientCount;
         public static ClientService Instance { get; }
@@ -36,9 +41,9 @@ namespace DOL.GS
         {
             ProcessPostedActionsParallel();
 
-            using (_lock)
+            using (_viewLock)
             {
-                _lock.EnterWriteLock();
+                _viewLock.EnterWriteLock();
 
                 try
                 {
@@ -179,7 +184,11 @@ namespace DOL.GS
             }
 
             // Let's just overwrite the existing client. Most likely `OnClientDisconnect` was not called for some reason.
+            if (registeredClient != null && registeredClient != client)
+                RemoveClientFromIpIndex(registeredClient);
+
             _clientsBySessionId[client.SessionId.Value] = client;
+            AddClientToIpIndex(client);
 
             if (client.ServiceObjectId.Register())
                 Interlocked.Increment(ref _clientCount);
@@ -200,6 +209,7 @@ namespace DOL.GS
                 log.Warn($"A client with the session ID ({client.SessionId.Value}) was not registered. (Client: {client})");
 
             _clientsBySessionId[client.SessionId.Value] = null;
+            RemoveClientFromIpIndex(client);
 
             if (client.ServiceObjectId.Unregister())
                 Interlocked.Decrement(ref _clientCount);
@@ -229,9 +239,9 @@ namespace DOL.GS
 
         public GamePlayer GetPlayer<T>(CheckPlayerAction<T> action, T actionArgument)
         {
-            using (_lock)
+            using (_viewLock)
             {
-                _lock.EnterReadLock();
+                _viewLock.EnterReadLock();
 
                 for (int i = 0; i < _view.TotalValidCount; i++)
                 {
@@ -272,9 +282,9 @@ namespace DOL.GS
         {
             var players = GameLoop.GetListForTick<GamePlayer>();
 
-            using (_lock)
+            using (_viewLock)
             {
-                _lock.EnterReadLock();
+                _viewLock.EnterReadLock();
 
                 for (int i = 0; i < _view.TotalValidCount; i++)
                 {
@@ -308,9 +318,9 @@ namespace DOL.GS
 
         public GameClient GetClient<T>(CheckClientAction<T> action, T actionArgument)
         {
-            using (_lock)
+            using (_viewLock)
             {
-                _lock.EnterReadLock();
+                _viewLock.EnterReadLock();
 
                 for (int i = 0; i < _view.TotalValidCount; i++)
                 {
@@ -342,9 +352,9 @@ namespace DOL.GS
         {
             var clients = GameLoop.GetListForTick<GameClient>();
 
-            using (_lock)
+            using (_viewLock)
             {
-                _lock.EnterReadLock();
+                _viewLock.EnterReadLock();
 
                 for (int i = 0; i < _view.TotalValidCount; i++)
                 {
@@ -577,12 +587,128 @@ namespace DOL.GS
 
         public GameClient GetClientWithSameIp(GameClient otherClient)
         {
-            return GetClient(Predicate, otherClient);
+            if (otherClient == null)
+                return null;
 
-            static bool Predicate(GameClient client, GameClient otherClient)
+            string ipAddress = otherClient.IpAddress;
+
+            if (string.IsNullOrEmpty(ipAddress))
+                return null;
+
+            lock (_clientsByIpLock)
             {
-                return (ePrivLevel) client.Account.PrivLevel <= ePrivLevel.Player && client.TcpEndpointAddress.Equals(otherClient.TcpEndpointAddress) && client != otherClient;
+                if (!_clientsByIp.TryGetValue(ipAddress, out HashSet<GameClient> clients))
+                    return null;
+
+                foreach (GameClient client in clients)
+                {
+                    if (client == otherClient || client.Account == null)
+                        continue;
+
+                    if ((ePrivLevel) client.Account.PrivLevel <= ePrivLevel.Player)
+                        return client;
+                }
             }
+
+            return null;
+        }
+
+        public List<GameClient> GetClientsByIpAddress(string ipAddress)
+        {
+            List<GameClient> result = [];
+
+            if (string.IsNullOrEmpty(ipAddress))
+                return result;
+
+            lock (_clientsByIpLock)
+            {
+                if (!_clientsByIp.TryGetValue(ipAddress, out HashSet<GameClient> clients))
+                    return result;
+
+                foreach (GameClient client in clients)
+                    result.Add(client);
+            }
+
+            result.Sort(CompareClientsByAccountAndName);
+            return result;
+        }
+
+        public List<List<GameClient>> GetSameIpClientGroups()
+        {
+            List<List<GameClient>> groups = [];
+
+            lock (_clientsByIpLock)
+            {
+                foreach ((string ipAddress, HashSet<GameClient> clients) in _clientsByIp)
+                {
+                    if (string.IsNullOrEmpty(ipAddress) || clients.Count < 2)
+                        continue;
+
+                    List<GameClient> group = null;
+
+                    foreach (GameClient client in clients)
+                    {
+                        if (client?.Account == null)
+                            continue;
+
+                        group ??= [];
+                        group.Add(client);
+                    }
+
+                    if (group is { Count: > 1 })
+                    {
+                        group.Sort(CompareClientsByAccountAndName);
+                        groups.Add(group);
+                    }
+                }
+            }
+
+            groups.Sort(static (a, b) => string.Compare(a[0].IpAddress, b[0].IpAddress, StringComparison.OrdinalIgnoreCase));
+            return groups;
+        }
+
+        private void AddClientToIpIndex(GameClient client)
+        {
+            string ipAddress = client?.IpAddress;
+
+            if (string.IsNullOrEmpty(ipAddress))
+                return;
+
+            lock (_clientsByIpLock)
+            {
+                if (!_clientsByIp.TryGetValue(ipAddress, out HashSet<GameClient> clients))
+                {
+                    clients = [];
+                    _clientsByIp.Add(ipAddress, clients);
+                }
+
+                clients.Add(client);
+            }
+        }
+
+        private void RemoveClientFromIpIndex(GameClient client)
+        {
+            string ipAddress = client?.IpAddress;
+
+            if (string.IsNullOrEmpty(ipAddress))
+                return;
+
+            lock (_clientsByIpLock)
+            {
+                if (!_clientsByIp.TryGetValue(ipAddress, out HashSet<GameClient> clients))
+                    return;
+
+                clients.Remove(client);
+
+                if (clients.Count == 0)
+                    _clientsByIp.Remove(ipAddress);
+            }
+        }
+
+        private static int CompareClientsByAccountAndName(GameClient a, GameClient b)
+        {
+            int result = string.Compare(a.Account?.Name, b.Account?.Name, StringComparison.OrdinalIgnoreCase);
+            return result != 0 ? result : string.Compare(a.Player?.Name, b.Player?.Name, StringComparison.OrdinalIgnoreCase);
         }
 
         public int SavePlayers()

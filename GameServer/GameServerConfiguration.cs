@@ -100,9 +100,9 @@ namespace DOL.GS
 		protected string m_cheatLoggerName;
 
 		/// <summary>
-		/// The logger name where to log duplicate IP connections
+		/// The logger name for same-IP detection logs
 		/// </summary>
-		protected string m_dualIPLoggerName;
+		protected string m_sameIpLoggerName;
 
 		/// <summary>
 		/// The file name of the invalid names file
@@ -181,7 +181,7 @@ namespace DOL.GS
 
             m_ServerName = root["Server"]["ServerName"].GetString(m_ServerName);
             m_ServerNameShort = root["Server"]["ServerNameShort"].GetString(m_ServerNameShort);
-            m_dualIPLoggerName = root["Server"]["DualIPLoggerName"].GetString(m_dualIPLoggerName);
+            m_sameIpLoggerName = root["Server"]["SameIpLoggerName"].GetString(m_sameIpLoggerName);
             m_cheatLoggerName = root["Server"]["CheatLoggerName"].GetString(m_cheatLoggerName);
             m_gmActionsLoggerName = root["Server"]["GMActionLoggerName"].GetString(m_gmActionsLoggerName);
             m_invalidNamesFile = root["Server"]["InvalidNamesFile"].GetString(m_invalidNamesFile);
@@ -311,7 +311,7 @@ namespace DOL.GS
 			root["Server"]["GameType"].Set(serverType);
 
 			root["Server"]["CheatLoggerName"].Set(m_cheatLoggerName);
-			root["Server"]["DualIPLoggerName"].Set(m_dualIPLoggerName);
+			root["Server"]["SameIpLoggerName"].Set(m_sameIpLoggerName);
 			root["Server"]["GMActionLoggerName"].Set(m_gmActionsLoggerName);
 			root["Server"]["InvalidNamesFile"].Set(m_invalidNamesFile);
 
@@ -377,17 +377,17 @@ namespace DOL.GS
 			m_serverType = EGameServerType.GST_Normal;
 
 			m_cheatLoggerName = "cheats";
-			m_dualIPLoggerName = "dualip";
+			m_sameIpLoggerName = "sameip";
 			m_gmActionsLoggerName = "gmactions";
-		    InventoryLoggerName = "inventories";
-		    m_invalidNamesFile = Path.Combine(Path.Combine(".", "config"), "invalidnames.txt");
+			InventoryLoggerName = "inventories";
+			m_invalidNamesFile = Path.Combine(Path.Combine(".", "config"), "invalidnames.txt");
 
 			m_dbType = EConnectionType.DATABASE_SQLITE;
 			m_dbConnectionString = string.Format("Data Source={0};Version=3;Pooling=False;Cache Size=1073741824;Journal Mode=Off;Synchronous=Off;Foreign Keys=True;Default Timeout=60",
 			                                     Path.Combine(m_rootDirectory, "dol.sqlite3.db"));
 			m_autoSave = true;
 			m_saveInterval = 10;
-        }
+		}
 
 		#endregion
 
@@ -507,12 +507,12 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Gets or sets the cheat logger name
+		/// Gets or sets the logger name where to log same-IP detections.
 		/// </summary>
-		public string DualIPLoggerName
+		public string SameIpLoggerName
 		{
-			get { return m_dualIPLoggerName; }
-			set { m_dualIPLoggerName = value; }
+			get { return m_sameIpLoggerName; }
+			set { m_sameIpLoggerName = value; }
 		}
 
 		/// <summary>

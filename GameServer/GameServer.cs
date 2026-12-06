@@ -59,12 +59,12 @@ namespace DOL.GS
 		/// <summary>
 		/// The textwrite for log operations
 		/// </summary>
-		protected Logging.Logger m_cheatLog;
+		protected Logger m_cheatLog;
 
 		/// <summary>
-		/// The textwrite for log operations
+		/// The logger for same-IP detection logs
 		/// </summary>
-		protected Logging.Logger m_dualIPLog;
+		protected Logger m_sameIpLog;
 
 		/// <summary>
 		/// Database instance
@@ -74,12 +74,12 @@ namespace DOL.GS
 		/// <summary>
 		/// The textwrite for log operations
 		/// </summary>
-		protected Logging.Logger m_gmLog;
+		protected Logger m_gmLog;
 
 		/// <summary>
 		/// The textwrite for log operations
 		/// </summary>
-		protected Logging.Logger m_inventoryLog;
+		protected Logger m_inventoryLog;
 
 		/// <summary>
 		/// Holds instance of current server rules
@@ -1218,12 +1218,12 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Writes a line to the cheat log file
+		/// Writes a line to the same-IP log file
 		/// </summary>
 		/// <param name="text">the text to log</param>
-		public void LogDualIPAction(string text)
+		public void LogSameIpAction(string text)
 		{
-			m_dualIPLog.Info(text);
+			m_sameIpLog.Info(text);
 		}
 
 		/// <summary>
@@ -1382,7 +1382,7 @@ namespace DOL.GS
 
 			m_gmLog = LoggerManager.Create(Configuration.GMActionsLoggerName);
 			m_cheatLog = LoggerManager.Create(Configuration.CheatLoggerName);
-			m_dualIPLog = LoggerManager.Create(Configuration.DualIPLoggerName);
+			m_sameIpLog = LoggerManager.Create(Configuration.SameIpLoggerName);
 			m_inventoryLog = LoggerManager.Create(Configuration.InventoryLoggerName);
 
 			if (log.IsDebugEnabled)

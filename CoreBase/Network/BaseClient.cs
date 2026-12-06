@@ -44,12 +44,19 @@ namespace DOL.Network
             }
         }
 
+        // The remote IP address captured when the connection was established.
+        // Remains available after disconnect.
+        public string IpAddress { get; } = string.Empty;
+
         public BaseClient(Socket socket)
         {
             if (socket != null)
             {
                 socket.NoDelay = true;
                 Socket = socket;
+
+                if (socket.RemoteEndPoint is IPEndPoint ipEndPoint)
+                    IpAddress = ipEndPoint.Address.ToString();
             }
 
             ReceiveBuffer = new byte[TCP_RECEIVE_BUFFER_SIZE];

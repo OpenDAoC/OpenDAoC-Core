@@ -436,17 +436,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				client.Out.SendLoginGranted();
 				client.ClientState = GameClient.eClientState.Connecting;
 
-				// var clIP = ((IPEndPoint) client.Socket.RemoteEndPoint)?.Address.ToString();
-				// var sharedClients = WorldMgr.GetClientsFromIP(clIP);
-				// if (sharedClients.Count > 1)
-				// {
-				// 	foreach (var cl in sharedClients)
-				// 	{
-				// 		if (cl.Account.Name == client.Account.Name) continue;
-				// 		var message = $"DUAL IP LOGIN: {client.Account.Name} is connecting from the same IP {clIP} as {cl.Account.Name} ({cl.Player?.Name} - L{cl.Player?.Level} {cl.Player?.CharacterClass.Name})";
-				// 		GameServer.Instance.LogDualIPAction(message);
-				// 	}
-				// }
+				LogSameIpLogin(client);
 
 				// Log entry
 				AuditMgr.AddAuditEntry(client, AuditType.Account, AuditSubtype.AccountSuccessfulLogin, "", username);
@@ -473,6 +463,36 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 				if (!success)
 					client.Disconnect();
+			}
+		}
+
+		private static void LogSameIpLogin(GameClient connectingClient)
+		{
+			if (connectingClient?.Account == null)
+				return;
+
+			string ip = connectingClient.IpAddress;
+
+			if (string.IsNullOrEmpty(ip))
+				return;
+
+			foreach (GameClient other in ClientService.Instance.GetClientsByIpAddress(ip))
+			{
+				if (other == null || other == connectingClient)
+					continue;
+
+				if (other.Account == null)
+					continue;
+
+				if (string.Equals(other.Account.Name, connectingClient.Account.Name, StringComparison.OrdinalIgnoreCase))
+					continue;
+
+				string otherName = other.Player?.Name ?? "?";
+				string otherLevel = other.Player?.Level.ToString() ?? "?";
+				string otherClass = other.Player?.CharacterClass?.Name ?? "?";
+				GameServer.Instance.LogSameIpAction(
+					$"Acc:{connectingClient.Account.Name} Ip:{ip} " +
+					$"= Acc:{other.Account.Name} Char:{otherName} Lvl:{otherLevel} Class:{otherClass} State:{other.ClientState}");
 			}
 		}
 

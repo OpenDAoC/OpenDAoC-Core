@@ -59,11 +59,11 @@
 			archiveSuffixFormat=".{1:yyyy-MM-dd}.{0:0}"
 			archiveAboveSize="104857600"
 			archiveEvery="Day" />
-		<target name="dualIpFile" xsi:type="File"
+		<target name="sameIpFile" xsi:type="File"
 			layout="${date:format=MM/dd HH\:mm\:ss} | ${message}"
-			fileName="${logDirectory}/dual-ip.log"
+			fileName="${logDirectory}/same-ip.log"
 			keepFileOpen="true"
-			archiveFileName="${logDirectory}/dual-ip.log"
+			archiveFileName="${logDirectory}/same-ip.log"
 			archiveSuffixFormat=".{1:yyyy-MM-dd}.{0:0}"
 			archiveAboveSize="104857600"
 			archiveEvery="Day" />
@@ -87,9 +87,9 @@
 			minLevel="Trace"
 			writeTo="cheatFile"
 			final="true" />
-		<logger name="dualip"
+		<logger name="sameip"
 			minLevel="Trace"
-			writeTo="dualIpFile"
+			writeTo="sameIpFile"
 			final="true" />
 		<logger name="inventories"
 			minLevel="Trace"
