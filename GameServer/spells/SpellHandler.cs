@@ -2915,17 +2915,6 @@ namespace DOL.GS.Spells
 			return Math.Max(0, spellDamage);
 		}
 
-		/// <summary>
-		/// Adjust damage based on chance to hit.
-		/// </summary>
-		public virtual double AdjustDamageForHitChance(double damage, double hitChance)
-		{
-			if (hitChance < 55)
-				damage += (hitChance - 55) * Properties.SPELL_HITCHANCE_DAMAGE_REDUCTION_MULTIPLIER * 0.01;
-
-			return damage;
-		}
-
 		public virtual AttackData CalculateDamageToTarget(GameLiving target)
 		{
 			AttackData ad = new()
@@ -2955,9 +2944,7 @@ namespace DOL.GS.Spells
 			double finalDamage = spellDamage * variance;
 
 			// Live testing done Summer 2009 by Bluraven, Tolakram. Levels 40, 45, 50, 55, 60, 65, 70.
-			// Damage reduced by chance < 55, no extra damage increase noted with hitchance > 100.
-			double hitChance = CalculateToHitChance(ad.Target);
-			finalDamage = AdjustDamageForHitChance(finalDamage, hitChance);
+			// Damage supposedly reduced when hit chance < 55, no extra damage increase noted with hit chance > 100.
 
 			GamePlayer playerCaster = Caster as GamePlayer;
 

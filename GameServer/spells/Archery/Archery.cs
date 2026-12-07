@@ -81,17 +81,6 @@ namespace DOL.GS.Spells
 			return hitChance;
 		}
 
-		/// <summary>
-		/// Adjust damage based on chance to hit.
-		/// </summary>
-		public override double AdjustDamageForHitChance(double damage, double hitChance)
-		{
-			if (hitChance < 85)
-				damage *= (hitChance - 85) * 0.038;
-
-			return damage;
-		}
-
 		public override AttackData CalculateDamageToTarget(GameLiving target)
 		{
 			AttackData ad = base.CalculateDamageToTarget(target);
