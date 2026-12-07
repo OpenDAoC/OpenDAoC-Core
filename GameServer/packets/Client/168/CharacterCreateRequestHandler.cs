@@ -922,7 +922,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             bool valid = true;
             try
             {
-                if ((eRealm)ch.Realm < eRealm._FirstPlayerRealm || (eRealm)ch.Realm > eRealm._LastPlayerRealm)
+                if ((eRealm) ch.Realm is < RealmRange.FirstPlayer or > RealmRange.LastPlayer)
                 {
                     if (log.IsWarnEnabled)
                         log.Warn($"Wrong realm: {ch.Realm} on character creation from Account: {ch.AccountName}");

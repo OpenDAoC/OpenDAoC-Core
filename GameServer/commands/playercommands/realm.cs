@@ -138,21 +138,13 @@ namespace DOL.GS.Commands
 			}
 			else
 			{
-				realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.DarknessFalls") + ": " + GlobalConstants.RealmToName(DFEnterJumpPoint.DarknessFallOwner));
+				realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.DarknessFalls") + ": " + DFEnterJumpPoint.DarknessFallOwner.ToString());
 				if (DFEnterJumpPoint.LastRealmSwapTick + DFEnterJumpPoint.GracePeriod >= GameLoop.GameLoopTime)
 				{
 					var pve = DFEnterJumpPoint.LastRealmSwapTick + DFEnterJumpPoint.GracePeriod - GameLoop.GameLoopTime;
-					string realmName = string.Empty;
-					if (DFEnterJumpPoint.PreviousOwner == eRealm._LastPlayerRealm || 
-					    DFEnterJumpPoint.PreviousOwner == eRealm.Hibernia)
-						realmName = "Hibernia";
-					if (DFEnterJumpPoint.PreviousOwner == eRealm._FirstPlayerRealm ||
-					    DFEnterJumpPoint.PreviousOwner == eRealm.Albion)
-						realmName = "Albion";
-					if (DFEnterJumpPoint.PreviousOwner == eRealm.Midgard)
-						realmName = "Midgard";
-					if(realmName != string.Empty)
-						realmInfo.Add(realmName + " can enter Darkness Falls for another " + TimeSpan.FromMilliseconds(pve).Minutes + "m " + TimeSpan.FromMilliseconds(pve).Seconds + "s");
+					eRealm previousOwner = DFEnterJumpPoint.PreviousOwner;
+					if (previousOwner is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia)
+						realmInfo.Add(previousOwner + " can enter Darkness Falls for another " + TimeSpan.FromMilliseconds(pve).Minutes + "m " + TimeSpan.FromMilliseconds(pve).Seconds + "s");
 				}	
 			}
 			
@@ -164,7 +156,7 @@ namespace DOL.GS.Commands
 		private string KeepStringBuilder(AbstractGameKeep keep)
 		{
 			string buffer = string.Empty;
-			buffer += keep.Name + ": " + GlobalConstants.RealmToName(keep.Realm);
+			buffer += keep.Name + ": " + keep.Realm.ToString();
 			if (keep.Guild != null)
 			{
 				buffer += " (" + keep.Guild.Name + ")";

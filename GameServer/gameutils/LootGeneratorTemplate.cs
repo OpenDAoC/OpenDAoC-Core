@@ -305,7 +305,7 @@ namespace DOL.GS
                                     DbItemTemplate drop =
                                         GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
 
-                                    if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
+                                    if (drop != null && ((eRealm) drop.Realm == player.Realm || drop.Realm == 0 ||
                                                          player.CanUseCrossRealmItems))
                                     {
                                         if (lootTemplate.Chance < 0)
@@ -433,7 +433,7 @@ namespace DOL.GS
                                     {
                                         timedDrops.Add(lootTemplate);
                                     }
-                                    else if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
+                                    else if (drop != null && ((eRealm) drop.Realm == player.Realm || drop.Realm == 0 ||
                                                               player.CanUseCrossRealmItems))
                                     {
                                         loot.AddRandom(lootTemplate.Chance, drop, 1);
@@ -580,7 +580,7 @@ namespace DOL.GS
                 {
                     DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
 
-                    if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
+                    if (drop != null && ((eRealm) drop.Realm == player.Realm || drop.Realm == 0 ||
                                          player.CanUseCrossRealmItems))
                     {
                         if (lootTemplate.Chance == 100)

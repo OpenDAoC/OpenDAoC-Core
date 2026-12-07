@@ -233,7 +233,7 @@ namespace DOL.GS.Housing
             if (player.Client.Account.PrivLevel > (int)ePrivLevel.Player)
             {
                 text.Add("GM: Model: " + Model);
-                text.Add("GM: Realm: " + GlobalConstants.RealmToName(Realm));
+                text.Add("GM: Realm: " + Realm.ToString());
                 text.Add("GM: Last Paid: " + LastPaid);
                 text.Add(" ");
             }

@@ -22,7 +22,7 @@ namespace DOL.GS.PacketHandler
 
 		public override void SendCharacterOverview(eRealm realm)
 		{
-			if (realm < eRealm._FirstPlayerRealm || realm > eRealm._LastPlayerRealm)
+			if (realm is < RealmRange.FirstPlayer or > RealmRange.LastPlayer)
 			{
 				throw new Exception("CharacterOverview requested for unknown realm " + realm);
 			}

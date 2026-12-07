@@ -60,7 +60,7 @@ namespace DOL.GS {
 
 	        switch (player.Realm)
 	        {
-		        case eRealm._FirstPlayerRealm:
+		        case eRealm.Albion:
 			        player.Out.SendMessage("I have some minions from [Caer Sidi] ready for you..", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
 			        break;
 		        case eRealm.Midgard:

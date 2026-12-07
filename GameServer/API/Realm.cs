@@ -17,19 +17,7 @@ public class Realm
 
     public string GetDFOwner()
     {
-        return GlobalConstants.RealmToName(DFEnterJumpPoint.DarknessFallOwner);
-    }
-
-    private static string RealmIDtoString(int realm)
-    {
-        switch (realm)
-        {
-            case 0: return "None";
-            case 1: return "Albion";
-            case 2: return "Midgard";
-            case 3: return "Hibernia";
-            default: return "None";
-        }
+        return DFEnterJumpPoint.DarknessFallOwner.ToString();
     }
 
     #region Keep Info
@@ -46,8 +34,8 @@ public class Realm
                 return;
 
             Name = keep.Name;
-            OriginalRealm = GlobalConstants.RealmToName(keep.OriginalRealm);
-            CurrentRealm = RealmIDtoString((int) keep.Realm);
+            OriginalRealm = keep.OriginalRealm.ToString();
+            CurrentRealm = keep.Realm.ToString();
             ClaimingGuild = keep.Guild?.Name;
             Level = keep.DifficultyLevel;
             UnderSiege = keep.InCombat ? 1 : 0;
@@ -150,8 +138,8 @@ public class Realm
 
             Name = relic.Name;
             Type = relic.RelicType.ToString();
-            OriginalRealm = GlobalConstants.RealmToName(relic.OriginalRealm);
-            CurrentRealm = RealmIDtoString((int) relic.Realm);
+            OriginalRealm = relic.OriginalRealm.ToString();
+            CurrentRealm = relic.Realm.ToString();
         }
 
         public string Name { get; set; }
@@ -199,7 +187,7 @@ public class Realm
                 return;
 
             Name = keep.Name;
-            CurrentRealm = RealmIDtoString((int) keep.Realm);
+            CurrentRealm = keep.Realm.ToString();
             UnderSiege = keep.InCombat ? 1 : 0;
         }
 

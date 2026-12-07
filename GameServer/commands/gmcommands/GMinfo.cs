@@ -103,7 +103,7 @@ namespace DOL.GS.Commands
 					if (target.GuildName != null && target.GuildName.Length > 0)
 						info.Add(" + Guild: " + target.GuildName);
 					info.Add(" + Level: " + target.Level);
-					info.Add(" + Realm: " + GlobalConstants.RealmToName(target.Realm));
+					info.Add(" + Realm: " + target.Realm.ToString());
 					info.Add(" + Model:  " + target.Model);
 					info.Add(" + Size " + target.Size);
 					info.Add(string.Format(" + Flags: {0} (0x{1})", ((GameNPC.eFlags)target.Flags).ToString("G"), target.Flags.ToString("X")));
@@ -283,7 +283,7 @@ namespace DOL.GS.Commands
 					info.Add("PLAYER INFORMATION (Client # " + target.Client.SessionID + ")");
 					info.Add("  - Name : " + target.Name);
 					info.Add("  - Lastname : " + target.LastName);
-					info.Add("  - Realm : " + GlobalConstants.RealmToName(target.Realm));
+					info.Add("  - Realm : " + target.Realm.ToString());
 					info.Add("  - Level : " + target.Level);
 					info.Add("  - Class : " + target.CharacterClass.Name);
 					info.Add("  - Guild : " + target.GuildName);
@@ -397,22 +397,11 @@ namespace DOL.GS.Commands
 				{
 					var target = client.Player.TargetObject as GameDoor;
 					
-					string Realmname = string.Empty;
+					string Realmname = target.Realm is eRealm.Door ? "All" : target.Realm.ToString();
 					string statut = string.Empty;
 					
 					name = target.Name;
 					
-					if (target.Realm == eRealm.None)
-						Realmname = "None";
-					else if (target.Realm == eRealm.Albion)
-						Realmname = "Albion";
-					else if (target.Realm == eRealm.Midgard)
-						Realmname = "Midgard";
-					else if (target.Realm == eRealm.Hibernia)
-						Realmname = "Hibernia";
-					else if (target.Realm == eRealm.Door)
-						Realmname = "All";
-
 					if (target.Locked)
 						statut = " Locked";
 					else
@@ -444,20 +433,7 @@ namespace DOL.GS.Commands
 
 					name = target.Name;
 
-					if (target.Realm == eRealm.None)
-						Realmname = "None";
-
-					if (target.Realm == eRealm.Albion)
-						Realmname = "Albion";
-
-					if (target.Realm == eRealm.Midgard)
-						Realmname = "Midgard";
-
-					if (target.Realm == eRealm.Hibernia)
-						Realmname = "Hibernia";
-
-					if (target.Realm == eRealm.Door)
-						Realmname = "All";
+					Realmname = target.Realm is eRealm.Door ? "All" : target.Realm.ToString();
 
 					info.Add("Component: " + target.Component);
 					info.Add("Keep: " + target.Component?.Keep);
@@ -490,15 +466,7 @@ namespace DOL.GS.Commands
 					
 					name = target.Name;
 					
-					string realm = " other realm";
-					if((byte)target.Realm == 0)
-						realm = " Monster";
-					if((byte)target.Realm == 1)
-						realm = " Albion";
-					if((byte)target.Realm == 2)
-						realm = " Midgard";
-					if((byte)target.Realm == 3)
-						realm = " Hibernia";
+					string realm = target.Realm is eRealm.None ? "Monster" : target.Realm.ToString();
 						
 					info.Add( "  ------- KEEP ------\n");
 					info.Add( " + Name : " + target.Name);

@@ -77,7 +77,7 @@ namespace DOL.GS.PacketHandler
 
 		public override async void SendCharacterOverview(eRealm realm)
 		{
-			if (realm is < eRealm._FirstPlayerRealm or > eRealm._LastPlayerRealm)
+			if (realm is < RealmRange.FirstPlayer or > RealmRange.LastPlayer)
 				throw new Exception($"CharacterOverview requested for unknown realm {realm}");
 
 			if (m_gameClient.Account.Characters == null || m_gameClient.Account.Characters.Length == 0)

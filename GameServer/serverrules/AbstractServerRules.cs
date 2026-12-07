@@ -640,7 +640,7 @@ namespace DOL.GS.ServerRules
             // on some servers we may wish for dropped items to be used by all realms regardless of what is set in the db
             if (!ServerProperties.Properties.ALLOW_CROSS_REALM_ITEMS)
             {
-                if (item.Realm != 0 && item.Realm != (int)living.Realm)
+                if (item.Realm != 0 && (eRealm) item.Realm != living.Realm)
                     return false;
             }
 

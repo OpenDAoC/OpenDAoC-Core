@@ -527,10 +527,10 @@ namespace DOL.GS.Commands
                             player.Realm = (eRealm)newRealm;
 
                             client.Out.SendMessage(
-                                "You successfully changed " + player.Name + "'s realm to " + GlobalConstants.RealmToName((eRealm)newRealm) +
+                                "You successfully changed " + player.Name + "'s realm to " + ((eRealm) newRealm).ToString() +
                                 "!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                             player.Out.SendMessage(
-                                client.Player.Name + " has changed your realm to " + GlobalConstants.RealmToName((eRealm)newRealm) + "!",
+                                client.Player.Name + " has changed your realm to " + ((eRealm) newRealm).ToString() + "!",
                                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
                             player.Out.SendUpdatePlayer();
@@ -2207,7 +2207,7 @@ namespace DOL.GS.Commands
 		{
 			var text = new List<string>();
 			text.Add("  - Name Lastname : " + player.Name + " " + player.LastName);
-			text.Add("  - Realm Level Class : " + GlobalConstants.RealmToName(player.Realm) + " " + player.Level + " " +
+			text.Add("  - Realm Level Class : " + player.Realm.ToString() + " " + player.Level + " " +
 					 player.CharacterClass.Name);
 			text.Add(" ");
 			text.Add(Money.GetShortString(player.GetCurrentMoney()));
@@ -2298,7 +2298,7 @@ namespace DOL.GS.Commands
 			text.Add(" ");
 			text.Add("PLAYER INFORMATION (Client # " + player.Client.SessionID + ", " + player.GetType().FullName + ")");
 			text.Add("  - Name Lastname : " + player.Name + " " + player.LastName);
-			text.Add("  - Realm Level Gender Class : " + GlobalConstants.RealmToName(player.Realm) + " " + player.Level + " " + player.Gender + " " + player.CharacterClass.Name + " (" + player.CharacterClass.ID + ")");
+			text.Add("  - Realm Level Gender Class : " + player.Realm.ToString() + " " + player.Level + " " + player.Gender + " " + player.CharacterClass.Name + " (" + player.CharacterClass.ID + ")");
 			text.Add("  - Guild : " + player.GuildName + " " + (player.GuildRank != null ? "Rank: " + player.GuildRank.RankLevel.ToString() : ""));
 			text.Add("  - XPs/RPs/BPs : " + player.Experience + " xp, " + player.RealmPoints + " rp, " + player.BountyPoints + " bp");
 

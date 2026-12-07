@@ -71,7 +71,7 @@ namespace DOL.GS.GameEvents
 				if (currentRealm == eRealm.None || currentRealm == eRealm.Door)
 					continue;
 				
-				CheckGuild(currentRealm,LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, string.Format("Guild.StartupGuild.{0}", GlobalConstants.RealmToName(currentRealm))));
+				CheckGuild(currentRealm,LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, string.Format("Guild.StartupGuild.{0}", currentRealm.ToString())));
 			}
 		}
 		
@@ -102,7 +102,7 @@ namespace DOL.GS.GameEvents
 				return;
 
 			DbCoreCharacter character = chArgs.Character;
-			string guildName = LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, string.Format("Guild.StartupGuild.{0}", GlobalConstants.RealmToName((eRealm) character.Realm)));
+			string guildName = LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, string.Format("Guild.StartupGuild.{0}", ((eRealm) character.Realm).ToString()));
 			Guild guild = GuildMgr.GetGuildByName(guildName);
 
 			if (guild != null)

@@ -520,7 +520,7 @@ namespace DOL.GS
         {
             ItemQuery query = new()
             {
-                Realm = search.realm is >= eRealm._FirstPlayerRealm and <= eRealm._LastPlayerRealm ? search.realm : null,
+                Realm = search.realm is >= RealmRange.FirstPlayer and <= RealmRange.LastPlayer ? search.realm : null,
                 Slot = search.slot > 0 ? search.slot : null,
                 IsCrafted = search.playerCrafted > 0 ? true : null,
                 HasVisual = search.visual > 0 ? true : null,

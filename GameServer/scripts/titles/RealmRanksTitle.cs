@@ -47,13 +47,7 @@ namespace GameServerScripts.Titles
 		{
 			get
 			{
-				string realm = string.Empty;
-				if (Realm == eRealm.Albion)
-					realm = "Albion";
-				else if (Realm == eRealm.Midgard)
-					realm = "Midgard";
-				else
-					realm = "Hibernia";
+				string realm = Realm.ToString();
 
 				string male = string.Format("GamePlayer.RealmTitle.{0}.RR{1}.Male", realm, RRLevel);
 				string female = string.Format("GamePlayer.RealmTitle.{0}.RR{1}.Female", realm, RRLevel);;

@@ -93,7 +93,7 @@ namespace DOL.GS.ServerRules
 			if (realm != DarknessFallOwner )
 			{
 				// TODO send message to chat and discord web hook
-				string oldDFOwner = GlobalConstants.RealmToName(DarknessFallOwner);
+				string oldDFOwner = DarknessFallOwner.ToString();
 				int currentDFOwnerTowerCount = GameServer.KeepManager.GetKeepCountByRealm(DarknessFallOwner);
 				int challengerOwnerTowerCount = GameServer.KeepManager.GetKeepCountByRealm(realm);
 				if (currentDFOwnerTowerCount < challengerOwnerTowerCount)
@@ -105,10 +105,10 @@ namespace DOL.GS.ServerRules
 					
 				string realmName = string.Empty;
 
-				string messageDFGetControl = string.Format("The forces of {0} have gained access to Darkness Falls!", GlobalConstants.RealmToName(realm));
+				string messageDFGetControl = string.Format("The forces of {0} have gained access to Darkness Falls!", realm.ToString());
 				string messageDFLostControl = string.Format("{0} will lose access to Darkness Falls in 15 minutes!", oldDFOwner);
 
-				if (oldDFOwner != GlobalConstants.RealmToName(DarknessFallOwner))
+				if (oldDFOwner != DarknessFallOwner.ToString())
 				{ 
 					BroadcastMessage(messageDFLostControl, eRealm.None);
 					BroadcastMessage(messageDFGetControl, eRealm.None);
@@ -162,10 +162,10 @@ namespace DOL.GS.ServerRules
 				}
 
 				DarknessFallOwner = NewDFOwner;
-				p.Out.SendMessage(string.Format("New DF Owner set to {0}", GlobalConstants.RealmToName(NewDFOwner)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				p.Out.SendMessage(string.Format("New DF Owner set to {0}", NewDFOwner.ToString()), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 			else
-				p.Out.SendMessage(string.Format("DF Owner is already set to {0}", GlobalConstants.RealmToName(NewDFOwner)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				p.Out.SendMessage(string.Format("DF Owner is already set to {0}", NewDFOwner.ToString()), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 	}
 }

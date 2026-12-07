@@ -586,18 +586,6 @@ namespace DOL.GS
 			}
 			return 0x00;
 		}
-		public static string RealmToName(eRealm realm)
-		{
-			switch (realm)
-			{
-					case eRealm.None: return "None";
-					case eRealm.Albion: return "Albion";
-					case eRealm.Midgard: return "Midgard";
-					case eRealm.Hibernia: return "Hibernia";
-					case eRealm.Door: return "Door";
-					default: return string.Empty;
-			}
-		}
 		public static int EmblemOfRealm(eRealm realm)
 		{
 			switch (realm)

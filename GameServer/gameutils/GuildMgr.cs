@@ -105,7 +105,7 @@ namespace DOL.GS
                 CreateRanks(guild);
 
                 if (log.IsDebugEnabled)
-                    log.Debug($"Create guild; guild name=\"{guildName}\" Realm={GlobalConstants.RealmToName(guild.Realm)}");
+                    log.Debug($"Create guild; guild name=\"{guildName}\" Realm={guild.Realm.ToString()}");
 
                 return guild;
 

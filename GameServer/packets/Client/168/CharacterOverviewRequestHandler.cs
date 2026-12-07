@@ -20,7 +20,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			client.ClientState = GameClient.eClientState.CharScreen;
 
 			//reset realm if no characters
-			if((client.Account.Characters == null || client.Account.Characters.Length <= 0) && client.Account.Realm != (int)eRealm.None)
+			if((client.Account.Characters == null || client.Account.Characters.Length <= 0) && (eRealm) client.Account.Realm is not eRealm.None)
 			{
 				client.Account.Realm = (int)eRealm.None;
 			}
@@ -51,7 +51,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			{
 				eRealm chosenRealm;
 
-				if(client.Account.Realm == (int)eRealm.None || GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+				if((eRealm) client.Account.Realm is eRealm.None || GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 				{
 					// allow player to choose the realm if not set already or if allowed by server rules
 					if(accountName.EndsWith("-S"))      chosenRealm = eRealm.Albion;
@@ -65,7 +65,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						return;
 					}
 
-					if (client.Account.Realm == (int)eRealm.None && !GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+					if ((eRealm) client.Account.Realm is eRealm.None && !GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 					{
 						// save the choice
 						client.Account.Realm = (int)chosenRealm;
@@ -89,7 +89,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			client.ClientState = GameClient.eClientState.CharScreen;
 
 			//reset realm if no characters
-			if ((client.Account.Characters == null || client.Account.Characters.Length <= 0) && client.Account.Realm != (int)eRealm.None)
+			if ((client.Account.Characters == null || client.Account.Characters.Length <= 0) && (eRealm) client.Account.Realm is not eRealm.None)
 				client.Account.Realm = (int)eRealm.None;
 
 			//string accountName = packet.Readstring(24);
@@ -116,7 +116,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			{
 				eRealm chosenRealm;
 
-				if (client.Account.Realm == (int)eRealm.None || GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+				if ((eRealm) client.Account.Realm is eRealm.None || GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 				{
 					// allow player to choose the realm if not set already or if allowed by server rules
 					if (realm == 1)

@@ -307,16 +307,7 @@ namespace DOL.GS.Commands
 
 		private void info(GameClient client, GameDoorBase targetDoor)
 		{
-			if (targetDoor.Realm == eRealm.None)
-				Realmname = "None";
-			else if (targetDoor.Realm == eRealm.Albion)
-				Realmname = "Albion";
-			else if (targetDoor.Realm == eRealm.Midgard)
-				Realmname = "Midgard";
-			else if (targetDoor.Realm == eRealm.Hibernia)
-				Realmname = "Hibernia";
-			else if (targetDoor.Realm == eRealm.Door)
-				Realmname = "All";
+			Realmname = targetDoor.Realm is eRealm.Door ? "All" : targetDoor.Realm.ToString();
 
 			if (targetDoor.Locked)
 				statut = " Locked";

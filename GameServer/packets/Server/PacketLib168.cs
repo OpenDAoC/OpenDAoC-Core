@@ -3356,7 +3356,7 @@ namespace DOL.GS.PacketHandler
 				pak.WriteInt((uint) obj.X);
 				pak.WriteInt((uint) obj.Y);
 				pak.WriteShort(obj.Model);
-				int flag = obj.Type() | ((byte)obj.Realm == 3 ? 0x40 : (byte)obj.Realm << 4) | obj.GetDisplayLevel(m_gameClient.Player) << 9;
+				int flag = obj.Type() | (obj.Realm is eRealm.Hibernia ? 0x40 : (byte)obj.Realm << 4) | obj.GetDisplayLevel(m_gameClient.Player) << 9;
 				pak.WriteShort((ushort) flag); //(0x0002-for Ship,0x7D42-for catapult,0x9602,0x9612,0x9622-for ballista)
 				pak.WriteShort(obj.Emblem); //emblem
 				pak.WriteShort(0);
@@ -3603,7 +3603,7 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(0);
 				foreach (DbInventoryItem item in items)
 				{
-					if (item.Realm != (int)m_gameClient.Player.Realm) continue;
+					if ((eRealm) item.Realm != m_gameClient.Player.Realm) continue;
 					pak.WriteByte((byte)items.IndexOf(item));
 					pak.WriteByte((byte)item.Level);
 					int value1; // some object types use this field to display count

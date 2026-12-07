@@ -37,7 +37,7 @@ namespace DOL.GS.Commands
 		private string KeepStringBuilder(AbstractGameKeep keep)
 		{
 			string buffer = string.Empty;
-			buffer += keep.Name + ": " + GlobalConstants.RealmToName(keep.Realm);
+			buffer += keep.Name + ": " + keep.Realm.ToString();
 			if (keep.Guild != null)
 			{
 				buffer += " (" + keep.Guild.Name + ")";

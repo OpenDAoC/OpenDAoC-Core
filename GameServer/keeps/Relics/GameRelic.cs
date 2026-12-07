@@ -145,7 +145,7 @@ namespace DOL.GS
         public override IList GetExamineMessages(GamePlayer player)
         {
             IList messages = base.GetExamineMessages(player);
-            messages.Add(IsMounted ? $"It is owned by {(player.Realm == Realm ? "your realm" : GlobalConstants.RealmToName(Realm))}." : "It is without owner, take it!");
+            messages.Add(IsMounted ? $"It is owned by {(player.Realm == Realm ? "your realm" : Realm.ToString())}." : "It is without owner, take it!");
             return messages;
         }
 

@@ -1597,7 +1597,7 @@ namespace DOL.GS.Commands
 									list.Add("SalvageYield ID: " + yield.ID);
 									list.Add("       Material: " + materialName);
 									list.Add("          Count: " + yield.Count);
-									list.Add("          Realm: " + (yield.Realm == 0 ? "Any" : GlobalConstants.RealmToName((eRealm)yield.Realm)));
+									list.Add("          Realm: " + (yield.Realm == 0 ? "Any" : ((eRealm) yield.Realm).ToString()));
 									list.Add("      PackageID: " + yield.PackageID);
 								}
 							}
@@ -1608,7 +1608,7 @@ namespace DOL.GS.Commands
 								list.Add("   SalvageLevel: " + yield.SalvageLevel);
 								list.Add("       Material: " + materialName);
 								list.Add("          Count: " + Salvage.GetMaterialYield(client.Player, item, yield, material));
-								list.Add("          Realm: " + (yield.Realm == 0 ? "Any" : GlobalConstants.RealmToName((eRealm)yield.Realm)));
+								list.Add("          Realm: " + (yield.Realm == 0 ? "Any" : ((eRealm) yield.Realm).ToString()));
 								list.Add("      PackageID: " + yield.PackageID);
 							}
 

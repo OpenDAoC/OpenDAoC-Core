@@ -151,7 +151,7 @@ namespace DOL.GS.Keeps
                             BPReward = BountyPointsValue,
                             XPReward = ExperienceValue,
                             MoneyReward = MoneyValue,
-                            CapturedBy = GlobalConstants.RealmToName(killer == null ? eRealm.None : killer.Realm)
+                            CapturedBy = (killer == null ? eRealm.None : killer.Realm).ToString()
                         };
 
                         if (Component.Keep.StartCombatTick > 0)

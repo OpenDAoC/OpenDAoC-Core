@@ -3530,13 +3530,7 @@ namespace DOL.GS
                 if (RealmLevel > 0)
                     RR = RealmLevel / 10 + 1;
 
-                string realm = string.Empty;
-                if (Realm == eRealm.Albion)
-                    realm = "Albion";
-                else if (Realm == eRealm.Midgard)
-                    realm = "Midgard";
-                else
-                    realm = "Hibernia";
+                string realm = Realm.ToString();
 
                 string gender = Gender == eGender.Female ? "Female" : "Male";
 
@@ -4477,26 +4471,10 @@ namespace DOL.GS
         {
             IsLevelSecondStage = false;
             int isHardcore = 0;
-            int realm = 0;
+            int realm = (int) Realm;
 
             if (HCFlag)
                 isHardcore = 1;
-
-            switch (Realm)
-            {
-                case eRealm._FirstPlayerRealm:
-                    realm = 1;
-                    break;
-                case eRealm.Midgard:
-                    realm = 2;
-                    break;
-                case eRealm._LastPlayerRealm:
-                    realm = 3;
-                    break;
-                default:
-                    realm = 0;
-                    break;
-            }
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.YouRaise", Level), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.YouAchieved", Level), eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);

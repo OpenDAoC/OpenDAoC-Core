@@ -76,15 +76,15 @@ namespace DOL.GS
 
 				foreach (DbItemTemplate itemTemplate in itemTemplates)
 				{
-					switch (itemTemplate.Realm)
+					switch ((eRealm) itemTemplate.Realm)
 					{
-						case (int)eRealm.Albion:
+						case eRealm.Albion:
 							templatesAlb.Add(itemTemplate);
 							break;
-						case (int)eRealm.Hibernia:
+						case eRealm.Hibernia:
 							templatesHib.Add(itemTemplate);
 							break;
-						case (int)eRealm.Midgard:
+						case eRealm.Midgard:
 							templatesMid.Add(itemTemplate);
 							break;
 						default:
@@ -111,8 +111,8 @@ namespace DOL.GS
 
 				eRealm realm = mob.CurrentZone.Realm;
 
-				if (realm < eRealm._FirstPlayerRealm || realm > eRealm._LastPlayerRealm)
-					realm = (eRealm)Util.Random((int)eRealm._FirstPlayerRealm, (int)eRealm._LastPlayerRealm);
+				if (realm is < RealmRange.FirstPlayer or > RealmRange.LastPlayer)
+					realm = (eRealm) Util.Random((int) RealmRange.FirstPlayer, (int) RealmRange.LastPlayer);
 
 				switch (realm)
 				{

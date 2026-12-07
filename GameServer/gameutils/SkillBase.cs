@@ -1909,11 +1909,11 @@ namespace DOL.GS
 			if (armor == null)
 				return 0;
 
-			int realm = armor.Template.Realm - (int)eRealm._First;
+			eRealm realm = (eRealm) armor.Template.Realm;
 			int armorType = armor.Template.Object_Type - (int)eObjectType._FirstArmor;
 			int damage = damageType - eDamageType._FirstResist;
 
-			if (realm < 0 || realm > eRealm._LastPlayerRealm - eRealm._First)
+			if (realm is < RealmRange.First or > RealmRange.LastPlayer)
 				return 0;
 
 			if (armorType < 0 || armorType > eObjectType._LastArmor - eObjectType._FirstArmor)
@@ -1923,7 +1923,7 @@ namespace DOL.GS
 				return 0;
 
 			const int realmBits = DAMAGETYPE_BITCOUNT + ARMORTYPE_BITCOUNT;
-			return m_armorResists[(realm << realmBits) | (armorType << DAMAGETYPE_BITCOUNT) | damage];
+			return m_armorResists[((int) realm << realmBits) | (armorType << DAMAGETYPE_BITCOUNT) | damage];
 		}
 
 		private static void InitArmorResists()
@@ -1977,12 +1977,12 @@ namespace DOL.GS
 
 		private static void WriteMeleeResists(eRealm realm, eObjectType armorType, int slash, int crush, int thrust)
 		{
-			if (realm < eRealm._First || realm > eRealm._LastPlayerRealm)
-				throw new ArgumentOutOfRangeException(nameof(realm), realm, "Realm should be between _First and _LastPlayerRealm.");
+			if (realm is < RealmRange.First or > RealmRange.LastPlayer)
+				throw new ArgumentOutOfRangeException(nameof(realm), realm, "Realm should be between RealmRange.First and RealmRange.LastPlayer.");
 			if (armorType < eObjectType._FirstArmor || armorType > eObjectType._LastArmor)
 				throw new ArgumentOutOfRangeException(nameof(armorType), armorType, "Armor type should be between _FirstArmor and _LastArmor");
 
-			int off = (realm - eRealm._First) << (DAMAGETYPE_BITCOUNT + ARMORTYPE_BITCOUNT);
+			int off = (realm - RealmRange.First) << (DAMAGETYPE_BITCOUNT + ARMORTYPE_BITCOUNT);
 			off |= (armorType - eObjectType._FirstArmor) << DAMAGETYPE_BITCOUNT;
 			m_armorResists[off + (eDamageType.Slash - eDamageType._FirstResist)] = slash;
 			m_armorResists[off + (eDamageType.Crush - eDamageType._FirstResist)] = crush;
@@ -1991,12 +1991,12 @@ namespace DOL.GS
 
 		private static void WriteMagicResists(eRealm realm, eObjectType armorType, int heat, int cold, int matter, int energy)
 		{
-			if (realm < eRealm._First || realm > eRealm._LastPlayerRealm)
-				throw new ArgumentOutOfRangeException(nameof(realm), realm, "Realm should be between _First and _LastPlayerRealm.");
+			if (realm is < RealmRange.First or > RealmRange.LastPlayer)
+				throw new ArgumentOutOfRangeException(nameof(realm), realm, "Realm should be between RealmRange.First and RealmRange.LastPlayer.");
 			if (armorType < eObjectType._FirstArmor || armorType > eObjectType._LastArmor)
 				throw new ArgumentOutOfRangeException(nameof(armorType), armorType, "Armor type should be between _FirstArmor and _LastArmor");
 
-			int off = (realm - eRealm._First) << (DAMAGETYPE_BITCOUNT + ARMORTYPE_BITCOUNT);
+			int off = (realm - RealmRange.First) << (DAMAGETYPE_BITCOUNT + ARMORTYPE_BITCOUNT);
 			off |= (armorType - eObjectType._FirstArmor) << DAMAGETYPE_BITCOUNT;
 			m_armorResists[off + (eDamageType.Heat - eDamageType._FirstResist)] = heat;
 			m_armorResists[off + (eDamageType.Cold - eDamageType._FirstResist)] = cold;

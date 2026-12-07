@@ -89,7 +89,7 @@ namespace DOL.GS.Commands
 					list.Add("   SalvageLevel: " + (salvage.SalvageLevel == 0 ? "Unused" : salvage.SalvageLevel.ToString()));
 					list.Add("       Material: " + materialName + " (" + salvage.MaterialId_nb + ")");
 					list.Add("          Count: " + (salvage.Count == 0 ? "Calculated" : salvage.Count.ToString()));
-					list.Add("          Realm: " + (salvage.Realm == 0 ? "Any" : GlobalConstants.RealmToName((eRealm)salvage.Realm)));
+					list.Add("          Realm: " + (salvage.Realm == 0 ? "Any" : ((eRealm) salvage.Realm).ToString()));
 					list.Add("      PackageID: " + salvage.PackageID);
 
 					client.Out.SendCustomTextWindow("SalvageYield ID " + salvageID, list);

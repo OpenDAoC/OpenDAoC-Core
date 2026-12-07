@@ -33,7 +33,7 @@ public class Player
             Name = player.Name;
             Lastname = player.LastName;
             Guild = GuildMgr.GetGuildByGuildID(player.GuildID)?.Name;
-            Realm = RealmIDtoString(player.Realm);
+            Realm = ((eRealm) player.Realm).ToString();
             RealmID = player.Realm;
             Race = DBRace.Name;
             RaceID = player.Race;
@@ -113,7 +113,7 @@ public class Player
             
             Name = player.Name;
             Level = player.Level;
-            Realm = RealmIDtoString(player.Realm);
+            Realm = ((eRealm) player.Realm).ToString();
             Class = ScriptMgr.FindCharacterClass(player.Class).Name;
             Race = DBRace.Name;
             Specializations = specs;
@@ -187,18 +187,6 @@ public class Player
     {
         var account = DOLDB<DbAccount>.SelectObject(DB.Column("Name").IsEqualTo(accountName));
         return account.DiscordID is not (null or "");
-    }
-
-    private static string RealmIDtoString(int realm)
-    {
-        switch (realm)
-        {
-            case 0: return "None";
-            case 1: return "Albion";
-            case 2: return "Midgard";
-            case 3: return "Hibernia";
-            default: return "None";
-        }
     }
 
     public PlayerInfo GetPlayerInfo(string playerName)

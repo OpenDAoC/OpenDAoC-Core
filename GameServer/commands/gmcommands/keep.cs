@@ -2349,7 +2349,7 @@ namespace DOL.GS.Commands
 							return;
 						}
 						myKeep.Reset(realm);
-						DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Realm.YouChangeKeepRealm", GlobalConstants.RealmToName(realm)));
+						DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Realm.YouChangeKeepRealm", realm.ToString()));
 						break;
 					}
 					#endregion Realm

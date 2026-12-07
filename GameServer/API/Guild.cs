@@ -13,18 +13,6 @@ public class Guild
         _cache = new MemoryCache(new MemoryCacheOptions());
     }
 
-    private static int eRealmToID(eRealm realm)
-    {
-        switch (realm)
-        {
-            case eRealm.None: return 0;
-            case eRealm.Albion: return 1;
-            case eRealm.Midgard: return 2;
-            case eRealm.Hibernia: return 3;
-            default: return 0;
-        }
-    }
-
     #region Guild Info
 
     public class GuildInfo
@@ -56,8 +44,8 @@ public class Guild
             guildInfo = new GuildInfo
             {
                 Name = guild.Name,
-                RealmID = eRealmToID(guild.Realm),
-                Realm = GlobalConstants.RealmToName(guild.Realm),
+                RealmID = (int) guild.Realm,
+                Realm = guild.Realm.ToString(),
                 Emblem = guild.Emblem,
                 RealmPoints = guild.RealmPoints,
                 BountyPoints = guild.BountyPoints,
@@ -91,8 +79,8 @@ public class Guild
 
                 var guildInfo = new GuildInfo();
                 guildInfo.Name = guild.Name;
-                guildInfo.RealmID = eRealmToID(guild.Realm);
-                guildInfo.Realm = GlobalConstants.RealmToName(guild.Realm);
+                guildInfo.RealmID = (int) guild.Realm;
+                guildInfo.Realm = guild.Realm.ToString();
                 guildInfo.Emblem = guild.Emblem;
                 guildInfo.RealmPoints = guild.RealmPoints;
                 guildInfo.BountyPoints = guild.BountyPoints;
@@ -129,8 +117,8 @@ public class Guild
 
                 var guildInfo = new GuildInfo();
                 guildInfo.Name = guild.Name;
-                guildInfo.RealmID = eRealmToID(guild.Realm);
-                guildInfo.Realm = GlobalConstants.RealmToName(guild.Realm);
+                guildInfo.RealmID = (int) guild.Realm;
+                guildInfo.Realm = guild.Realm.ToString();
                 guildInfo.Emblem = guild.Emblem;
                 guildInfo.RealmPoints = guild.RealmPoints;
                 guildInfo.BountyPoints = guild.BountyPoints;

@@ -176,7 +176,7 @@ namespace DOL.GS
 					if ((oldGuildRealmPoints < 100000000) && (player.Guild.RealmPoints > 100000000))
 					{
 						// Report to Newsmgr
-						string message = player.Guild.Name + " [" + GlobalConstants.RealmToName((eRealm)player.Realm) + "] has reached 100,000,000 Realm Points!";
+						string message = player.Guild.Name + " [" + player.Realm.ToString() + "] has reached 100,000,000 Realm Points!";
 						NewsMgr.CreateNews(message, player.Realm, eNewsType.RvRGlobal, false);
 					}
 

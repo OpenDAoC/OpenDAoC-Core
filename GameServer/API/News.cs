@@ -30,7 +30,7 @@ public class News
             if (news == null) return;
             Date = news.CreationDate.ToString("dd-MM-yyyy hh:mm tt");
             Type = NewsTypeToString(Convert.ToInt32(news.Type));
-            Realm = RealmIDtoString(Convert.ToInt32(news.Realm));
+            Realm = ((eRealm) news.Realm).ToString();
             Text = news.Text;
         }
 
@@ -104,18 +104,6 @@ public class News
         }
 
         return allNews;
-    }
-
-    private static string RealmIDtoString(int realm)
-    {
-        return realm switch
-        {
-            0 => "None",
-            1 => "Albion",
-            2 => "Midgard",
-            3 => "Hibernia",
-            _ => "None"
-        };
     }
 
     private static string NewsTypeToString(int type)

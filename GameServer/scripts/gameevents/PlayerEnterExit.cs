@@ -57,7 +57,7 @@ namespace DOL.GS.GameEvents
 					string realm = string.Empty;
 					if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_Normal)
 					{
-						realm = "[" + GlobalConstants.RealmToName(player.Realm) + "] ";
+						realm = "[" + player.Realm.ToString() + "] ";
 					}
 					message = realm + message;
 				}
@@ -102,7 +102,7 @@ namespace DOL.GS.GameEvents
 					string realm = string.Empty;
 					if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_Normal)
 					{
-						realm = "[" + GlobalConstants.RealmToName(player.Realm) + "] ";
+						realm = "[" + player.Realm.ToString() + "] ";
 					}
 					message = realm + message;
 				}

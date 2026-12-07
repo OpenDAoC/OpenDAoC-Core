@@ -219,7 +219,7 @@ namespace DOL.GS.Keeps
 						break;
 					}
 			}
-			Name = GlobalConstants.RealmToName(Component.Keep.Realm) + " Banner";
+			Name = Component.Keep.Realm.ToString() + " Banner";
 		}
 
 		/// <summary>
@@ -249,7 +249,7 @@ namespace DOL.GS.Keeps
 			}
 			this.Model = model;
 			this.Emblem = emblem;
-			this.Name = GlobalConstants.RealmToName(Component.Keep.Realm) + " Guild Banner";
+			this.Name = Component.Keep.Realm.ToString() + " Guild Banner";
 		}
 
 	}

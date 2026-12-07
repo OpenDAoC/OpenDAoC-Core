@@ -1176,7 +1176,7 @@ namespace DOL.GS.Commands
 				info.Add(" + Loaded: from Database");
 
 			info.Add(" + Class: " + targetMob.GetType().ToString());
-			info.Add(" + Realm: " + GlobalConstants.RealmToName(targetMob.Realm));
+			info.Add(" + Realm: " + targetMob.Realm.ToString());
 
 			if (targetMob.Faction != null)
 				info.Add($" + Faction: {targetMob.Faction.Name} [{targetMob.Faction.Id}]");
@@ -1329,7 +1329,7 @@ namespace DOL.GS.Commands
 				realm = Convert.ToByte(args[2]);
 				targetMob.Realm = (eRealm)realm;
 				targetMob.SaveIntoDatabase();
-				client.Out.SendMessage("Mob realm changed to: " + GlobalConstants.RealmToName(targetMob.Realm), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				client.Out.SendMessage("Mob realm changed to: " + targetMob.Realm.ToString(), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 			catch (Exception)
 			{
@@ -2837,7 +2837,7 @@ namespace DOL.GS.Commands
 			if (args.Length > 2)
 			{
 				// Reload the mob(s)
-				for (eRealm i = eRealm._First; i <= eRealm._Last; i++)
+				for (eRealm i = RealmRange.First; i <= RealmRange.Last; i++)
 				{
 					mobs.Add(WorldMgr.GetNPCsByName(args[2], i));
 				}

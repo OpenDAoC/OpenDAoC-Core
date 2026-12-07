@@ -39,11 +39,11 @@ namespace DOL.GS.Keeps
 			string message = string.Empty;
 			if (keep.Realm != eRealm.None)
 			{
-				message = string.Format(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PlayerManager.BroadcastCapture.Captured", GlobalConstants.RealmToName((eRealm)keep.Realm), keep.Name));
+				message = string.Format(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PlayerManager.BroadcastCapture.Captured", keep.Realm.ToString(), keep.Name));
 			}
 			else
 			{
-                message = string.Format(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PlayerManager.BroadcastCapture.CapturedR0", GlobalConstants.RealmToName((eRealm)keep.Realm), keep.Name));
+                message = string.Format(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PlayerManager.BroadcastCapture.CapturedR0", keep.Realm.ToString(), keep.Name));
 			}
 
 			/*
@@ -51,7 +51,7 @@ namespace DOL.GS.Keeps
 			{
 				case eGameServerType.GST_Normal:
 					{
-						message = string.Format("The forces of {0} have captured {1}!", GlobalConstants.RealmToName((eRealm)keep.Realm), keep.Name);
+						message = string.Format("The forces of {0} have captured {1}!", keep.Realm.ToString(), keep.Name);
 						break;
 					}
 				case eGameServerType.GST_PvP:
@@ -79,7 +79,7 @@ namespace DOL.GS.Keeps
 		/// <param name="realm">The raizing realm</param>
 		public static void BroadcastRaize(AbstractGameKeep keep, eRealm realm)
 		{
-			string message = string.Format(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PlayerManager.BroadcastRaize.Razed", keep.Name, GlobalConstants.RealmToName(realm)));
+			string message = string.Format(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "PlayerManager.BroadcastRaize.Razed", keep.Name, realm.ToString()));
 			BroadcastMessage(message, eRealm.None);
 			NewsMgr.CreateNews(message, keep.Realm, eNewsType.RvRGlobal, false);
 		}
@@ -172,16 +172,16 @@ namespace DOL.GS.Keeps
 			string avatarUrl = string.Empty;
 			switch (realm)
 			{
-				case eRealm._FirstPlayerRealm:
+				case eRealm.Albion:
 					color = 16711680;
 					avatarUrl = string.Empty;
 					break;
-				case eRealm._LastPlayerRealm:
-					color = 32768;
+				case eRealm.Midgard:
+					color = 255;
 					avatarUrl = string.Empty;
 					break;
-				default:
-					color = 255;
+				case eRealm.Hibernia:
+					color = 32768;
 					avatarUrl = string.Empty;
 					break;
 			}
