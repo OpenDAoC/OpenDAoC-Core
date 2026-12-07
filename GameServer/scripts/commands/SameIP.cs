@@ -210,10 +210,7 @@ namespace DOL.GS.Commands
         private static List<string> BuildBlockLines(List<GameClient> group, int index)
         {
             string ip = group.Count > 0 ? group[0].IpAddress : "(unknown)";
-            List<string> lines =
-            [
-                $"[{index}] IP: {ip} ({group.Count} clients)"
-            ];
+            List<string> lines = [$"[{index}] IP: {ip}"];
 
             foreach (GameClient c in group)
             {
