@@ -15,8 +15,7 @@ namespace DOL.GS
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        // The client sends a ping every 5 seconds and disconnects itself after 15 seconds without a reply.
-        private const int HARD_TIMEOUT = 20000;
+        private const int HARD_TIMEOUT = 150000;
         private const int STATIC_OBJECT_UPDATE_MIN_DISTANCE = 4000;
 
         private ServiceObjectView<GameClient> _view;
