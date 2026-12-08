@@ -767,15 +767,10 @@ namespace DOL.GS
 
             static bool TeleportPetToFloorBeneathOwner(NpcMovementComponent component, ControlledMobBrain petBrain)
             {
-                const int MAX_TELEPORT_TRIGGER_RANGE = 1024;
-                const int MAX_FLOOR_SEARCH_DEPTH = 1024;
+                const int MAX_FLOOR_SEARCH_DEPTH = 2048;
                 const int MIN_TELEPORT_DISTANCE = 128;
 
                 GamePlayer playerOwner = petBrain.GetPlayerOwner();
-
-                if (!component.Owner.IsWithinRadius(playerOwner, MAX_TELEPORT_TRIGGER_RANGE))
-                    return false;
-
                 Vector3 playerOwnerPos = new(playerOwner.X, playerOwner.Y, playerOwner.Z);
                 EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
                 Vector3? floor = PathfindingProvider.Instance.GetFloorBeneath(playerOwner.CurrentZone, playerOwnerPos, MAX_FLOOR_SEARCH_DEPTH, filters);
