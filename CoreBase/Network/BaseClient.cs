@@ -18,6 +18,11 @@ namespace DOL.Network
         private const int TCP_RECEIVE_BUFFER_SIZE = 1024;
         // UDP_RECEIVE_BUFFER_SIZE is in `BaseServer`.
 
+        // A dead connection is aborted after roughly `TIME + INTERVAL * RETRY_COUNT` seconds.
+        private const int TCP_KEEPALIVE_TIME_SECONDS = 15;
+        private const int TCP_KEEPALIVE_INTERVAL_SECONDS = 5;
+        private const int TCP_KEEPALIVE_RETRY_COUNT = 3;
+
         private SocketAsyncEventArgs _receiveArgs = new();
         private bool _isReceivingAsync;
         private long _isReceivingAsyncCompleted; // Use `ReceivingAsyncCompleted` instead.
@@ -53,6 +58,7 @@ namespace DOL.Network
             if (socket != null)
             {
                 socket.NoDelay = true;
+                ConfigureTcpKeepAlive(socket);
                 Socket = socket;
 
                 if (socket.RemoteEndPoint is IPEndPoint ipEndPoint)
@@ -67,6 +73,22 @@ namespace DOL.Network
             {
                 // Processing packets should be done by the game loop.
                 ReceivingAsyncCompleted = true;
+            }
+        }
+
+        private static void ConfigureTcpKeepAlive(Socket socket)
+        {
+            try
+            {
+                socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+                socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, TCP_KEEPALIVE_TIME_SECONDS);
+                socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, TCP_KEEPALIVE_INTERVAL_SECONDS);
+                socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetryCount, TCP_KEEPALIVE_RETRY_COUNT);
+            }
+            catch (Exception e) when (e is SocketException or PlatformNotSupportedException)
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"Failed to configure TCP keepalive, using OS defaults. (Client: {socket.RemoteEndPoint}) (Error: {e.Message})");
             }
         }
 
