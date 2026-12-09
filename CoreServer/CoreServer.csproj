@@ -6,7 +6,7 @@
     </PropertyGroup>
     <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <OutputType>Exe</OutputType>
         <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
         <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
@@ -44,8 +44,8 @@
         <RemoveIntegerChecks>false</RemoveIntegerChecks>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="10.0.14" />
-        <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.14" />
+        <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="11.0.1" />
+        <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
         <ProjectReference Include="..\GameServer\GameServer.csproj" Name="GameServer" />
         <Content Include=".\config\serverconfig.xml">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>

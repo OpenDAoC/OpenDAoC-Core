@@ -4,7 +4,7 @@
     </PropertyGroup>
     <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
         <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
         <RunPostBuildEvent>OnOutputUpdated</RunPostBuildEvent>
@@ -42,15 +42,15 @@
     <ItemGroup>
         <AssemblyMetadata Include="BuildTime" Value="$(BuildTime)" />
         <PackageReference Include="discord-webhook-client" Version="4.1.0" />
-        <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="10.0.14" />
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+        <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="11.0.1" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
         <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.2.751201" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-        <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.20.1" />
-        <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />
-        <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
-        <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.20.1" />
-        <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.14" />
+        <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.21.0" />
+        <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+        <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+        <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
+        <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="11.0.1" />
         <ProjectReference Include="..\CoreBase\CoreBase.csproj" Name="CoreBase" />
         <ProjectReference Include="..\CoreDatabase\CoreDatabase.csproj" Name="CoreDatabase" />
         <ProjectReference Include="..\Pathing\Detour.Managed\Detour.Managed.csproj" Name="Detour.Managed" />
