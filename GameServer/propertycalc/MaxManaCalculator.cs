@@ -45,10 +45,19 @@ namespace DOL.GS.PropertyCalc
                     return 0;
             }
 
+            int manaStatValue = player.GetModified((eProperty) manaStat);
+
+            // Special rule for Nightshade.
+            // 1.62 made them benefit from Augmented Acuity, but `StatCalculator` doesn't add it to strength to prevent melee damage from increasing too.
+            // It's also unclear if both Augmented Strength and Augmented Acuity should contribute, but this is currently the case.
+            if ((eCharacterClass) player.CharacterClass.ID is eCharacterClass.Nightshade)
+                manaStatValue += player.AbilityBonus[eProperty.Acuity];
+
+            int manaBase = player.CalculateMaxMana(player.Level, manaStatValue);
+
             int flatItemBonusCap = player.Level / 2 + 1;
             int poolItemBonusCap = player.Level / 2 + Math.Min(player.ItemBonus[eProperty.PowerPoolCapBonus], player.Level);
 
-            int manaBase = player.CalculateMaxMana(player.Level, player.GetModified((eProperty) manaStat));
             int flatItemBonus = Math.Min(flatItemBonusCap, living.ItemBonus[property]); // Pre-ToA flat bonus.
             int poolItemBonus = Math.Min(poolItemBonusCap, living.ItemBonus[eProperty.PowerPool]); // ToA bonus.
             int flatAbilityBonus = living.AbilityBonus[property]; // New Ethereal Bond.

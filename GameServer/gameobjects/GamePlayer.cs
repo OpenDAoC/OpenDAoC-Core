@@ -2486,9 +2486,6 @@ namespace DOL.GS
              * Extra points added through ITEMS, however, does increase the size of your power pool.
              */
 
-            // Since 1.62, Augmented Acuity is supposed to increase Nightshade's power pool, but without increasing their actual stat.
-            // This isn't implemented currently.
-
             /*
              * Current formula is within -1 to +1 mana (ignoring a few outliers) of the values displayed on Pendragon when leveling up or training.
              * Tested between level 1 and 50, and with a mana stat between 60 and 233.
