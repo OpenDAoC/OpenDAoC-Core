@@ -1794,6 +1794,8 @@ namespace DOL.GS.PacketHandler
 
 		public virtual void SendMerchantWindow(MerchantTradeItems tradeItemsList, eMerchantWindowType windowType)
 		{
+			SiegecraftWindow.Close(m_gameClient.Player);
+
 			if (tradeItemsList != null)
 			{
 				for (byte page = 0; page < MerchantTradeItems.MAX_PAGES_IN_TRADEWINDOWS; page++)
