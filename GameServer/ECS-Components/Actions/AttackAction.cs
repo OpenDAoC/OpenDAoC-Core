@@ -411,7 +411,8 @@ namespace DOL.GS
         {
             UpdateStyleChainStage();
 
-            AttackComponent.GetWeaponAttackSpeeds(_weapon, _leftWeapon, out int mainHandAttackSpeed, out int leftHandAttackSpeed);
+            WeaponAttackSpeeds weaponAttackSpeeds = AttackComponent.GetWeaponAttackSpeeds(_weapon, _leftWeapon);
+            int intervalOffset = (int) (_nextMeleeTick - GameLoop.GameLoopTime);
 
             // _nextMeleeTick is an accumulator.
             // WeaponAction uses the offset to ensure the interrupt / block round durations
@@ -419,12 +420,9 @@ namespace DOL.GS
             AttackComponent.weaponAction = new(
                 _owner,
                 _target,
-                _weapon,
-                _leftWeapon,
-                mainHandAttackSpeed,
-                leftHandAttackSpeed,
+                weaponAttackSpeeds,
                 _effectiveness,
-                (int) (_nextMeleeTick - GameLoop.GameLoopTime),
+                intervalOffset,
                 _combatStyle,
                 _styleChainStage);
 
@@ -455,16 +453,18 @@ namespace DOL.GS
 
         protected virtual void PerformRangedAttack()
         {
+            WeaponAttackSpeeds weaponAttackSpeeds = WeaponAttackSpeeds.Ranged(_weapon, _effectiveRangedAttackSpeed);
+            int intervalOffset = (int) (_nextRangedTick - GameLoop.GameLoopTime);
+
             // _nextRangedTick is an accumulator.
             // WeaponAction uses the offset to ensure the interrupt / block round durations
             // match with when the next attack will happen.
             AttackComponent.weaponAction = new(
                 _owner,
                 _target,
-                _weapon,
-                _effectiveRangedAttackSpeed,
+                weaponAttackSpeeds,
                 _effectiveness,
-                (int) (_nextRangedTick - GameLoop.GameLoopTime),
+                intervalOffset,
                 _owner.rangeAttackComponent.RangedAttackType,
                 _owner.rangeAttackComponent.Ammo);
 

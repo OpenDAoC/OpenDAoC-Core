@@ -341,12 +341,13 @@ namespace DOL.GS.Effects
             // This is a little dirty but it allow us to use the normal attack calculations from the attack component (miss chance will be ignored).
             // We clear it up once we're done using it because at this point the attack component isn't ticking.
             AttackComponent attackComponent = OwnerPlayer.attackComponent;
-            attackComponent.GetWeaponAttackSpeeds(weaponActionData.AttackWeapon, null, out int mainHandAttackSpeed, out _);
+            GameLiving target = potentialTargets[Util.Random(0, potentialTargets.Count - 1)];
+            WeaponAttackSpeeds weaponAttackSpeeds = attackComponent.GetWeaponAttackSpeeds(weaponActionData.AttackWeapon);
+
             attackComponent.weaponAction = new(
                 OwnerPlayer,
-                potentialTargets[Util.Random(0, potentialTargets.Count - 1)],
-                weaponActionData.AttackWeapon,
-                mainHandAttackSpeed,
+                target,
+                weaponAttackSpeeds,
                 1.0,
                 0,
                 eRangedAttackType.Volley,

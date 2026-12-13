@@ -227,20 +227,44 @@ namespace DOL.GS
             }
         }
 
-        public static int AttackSpeed(int mainHandAttackSpeed, int leftHandAttackSpeed)
-        {
-            return (mainHandAttackSpeed + leftHandAttackSpeed) / 2;
-        }
-
         public int AttackSpeed(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon = null)
         {
-            GetWeaponAttackSpeeds(mainWeapon, leftWeapon, out int mainHandAttackSpeed, out int leftHandAttackSpeed);
-            return leftHandAttackSpeed == 0 || leftWeapon == null || (eObjectType) leftWeapon.Object_Type is eObjectType.Shield ?
-                mainHandAttackSpeed :
-                AttackSpeed(mainHandAttackSpeed, leftHandAttackSpeed);
+            WeaponAttackSpeeds weaponAttackSpeeds = GetWeaponAttackSpeeds(mainWeapon, leftWeapon);
+            return leftWeapon == null || (eObjectType) leftWeapon.Object_Type is eObjectType.Shield ?
+                weaponAttackSpeeds.MainHandSpeed :
+                weaponAttackSpeeds.DualWieldSpeed;
         }
 
-        public void GetWeaponAttackSpeeds(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon, out int mainHandAttackSpeed, out int leftHandAttackSpeed)
+        public WeaponAttackSpeeds GetWeaponAttackSpeeds(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon = null)
+        {
+            CalculateUncappedWeaponAttackSpeeds(mainWeapon, leftWeapon, out int mainHandAttackSpeed, out int leftHandAttackSpeed);
+
+            int mainHandSpeed = ClampAttackSpeed(owner, mainHandAttackSpeed);
+            int leftHandSpeed = ClampAttackSpeed(owner, leftHandAttackSpeed);
+            int dualWieldSpeed = leftHandAttackSpeed > 0 ?
+                ClampAttackSpeed(owner, (mainHandAttackSpeed + leftHandAttackSpeed) / 2) :
+                mainHandSpeed;
+
+            return new(mainWeapon, leftWeapon, mainHandSpeed, leftHandSpeed, dualWieldSpeed);
+
+            static int ClampAttackSpeed(GameLiving living, int attackSpeed)
+            {
+                const int PLAYER_MINIMUM_ATTACK_SPEED = 1500;
+                const int NPC_MINIMUM_ATTACK_SPEED = 500;
+
+                if (attackSpeed == 0)
+                    return 0;
+
+                int minimum = living is GamePlayer ? PLAYER_MINIMUM_ATTACK_SPEED : NPC_MINIMUM_ATTACK_SPEED;
+                return Math.Max(minimum, attackSpeed);
+            }
+        }
+
+        private void CalculateUncappedWeaponAttackSpeeds(
+            DbInventoryItem mainWeapon,
+            DbInventoryItem leftWeapon,
+            out int mainHandAttackSpeed,
+            out int leftHandAttackSpeed)
         {
             mainHandAttackSpeed = 0;
             leftHandAttackSpeed = 0;
@@ -263,10 +287,10 @@ namespace DOL.GS
 
                 double modifier = quicknessModifier * weaponModifier;
 
-                mainHandAttackSpeed = CalculatePlayerWeaponAttackSpeed(mainWeapon, rangedWeapon, modifier);
+                mainHandAttackSpeed = CalculatePlayerWeaponAttackSpeed(mainWeapon, modifier);
 
                 if (!rangedWeapon && leftWeapon != null)
-                    leftHandAttackSpeed = CalculatePlayerWeaponAttackSpeed(leftWeapon, false, modifier);
+                    leftHandAttackSpeed = CalculatePlayerWeaponAttackSpeed(leftWeapon, modifier);
             }
             else
             {
@@ -289,6 +313,16 @@ namespace DOL.GS
             {
                 return 1.0 - (quickness - 50) * 0.002;
             }
+
+            static int CalculatePlayerWeaponAttackSpeed(DbInventoryItem weapon, double modifier)
+            {
+                return (int) (weapon.SPD_ABS * modifier * 100);
+            }
+
+            static int CalculateNpcWeaponAttackSpeed(DbInventoryItem weapon, double modifier)
+            {
+                return (int) (NpcWeaponSpeed(weapon) * modifier * 100);
+            }
         }
 
         private double CalculateWeaponSpeedModifier(bool rangedWeapon)
@@ -306,26 +340,6 @@ namespace DOL.GS
                 property = owner.GetModified(eProperty.MeleeSpeed);
 
             return property * 0.001;
-        }
-
-        private static int CalculatePlayerWeaponAttackSpeed(DbInventoryItem weapon, bool rangedWeapon, double modifier)
-        {
-            int minimum = 1500;
-            double speed = weapon.SPD_ABS;
-
-            if (speed == 0)
-                return 0;
-
-            speed *= modifier;
-            return (int) Math.Max(minimum, speed * 100);
-        }
-
-        private static int CalculateNpcWeaponAttackSpeed(DbInventoryItem weapon, double modifier)
-        {
-            int minimum = 500;
-            double speed = NpcWeaponSpeed(weapon) * 100;
-            speed *= modifier;
-            return (int) Math.Max(minimum, speed);
         }
 
         private double GetSummonedPetSpeedModifier()
@@ -871,11 +885,11 @@ namespace DOL.GS
 
                             DbInventoryItem attackWeapon = owner.ActiveWeapon;
                             DbInventoryItem leftWeapon = owner.ActiveLeftWeapon;
-                            GetWeaponAttackSpeeds(attackWeapon, leftWeapon, out int mainHandAttackSpeed, out int leftHandAttackSpeed);
+                            WeaponAttackSpeeds weaponAttackSpeeds = GetWeaponAttackSpeeds(attackWeapon, leftWeapon);
 
                             foreach (GameLiving extraTarget in extraTargets)
                             {
-                                weaponAction = new(playerOwner, extraTarget, attackWeapon, leftWeapon, mainHandAttackSpeed, leftHandAttackSpeed, effectiveness, 0, null, 0);
+                                weaponAction = new(playerOwner, extraTarget, weaponAttackSpeeds, effectiveness, 0, null, 0);
                                 weaponAction.Execute();
                             }
                         }
@@ -2313,6 +2327,22 @@ namespace DOL.GS
                     return 0;
                 }
             }
+        }
+    }
+
+    public readonly record struct WeaponAttackSpeeds(
+        DbInventoryItem MainWeapon,
+        DbInventoryItem LeftWeapon,
+        int MainHandSpeed,
+        int LeftHandSpeed,
+        int DualWieldSpeed)
+    {
+        public static WeaponAttackSpeeds Ranged(DbInventoryItem weapon, int effectiveAttackSpeed)
+        {
+            // The given speed is expected to already be adjusted
+            // for effects such as Rapid Fire and early release,
+            // so it isn't clamped.
+            return new(weapon, null, effectiveAttackSpeed, 0, 0);
         }
     }
 }
