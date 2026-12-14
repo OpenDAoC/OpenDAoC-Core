@@ -59,7 +59,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, timer, timer.Owner);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, timer);
             }
         }
     }
@@ -96,6 +96,12 @@ namespace DOL.GS
         {
             Interval = interval;
             Start(interval);
+        }
+
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            Stop();
+            Owner?.HandleCriticalServiceException(exception, serviceName);
         }
 
         public void Start()

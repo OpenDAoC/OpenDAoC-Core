@@ -95,6 +95,12 @@ namespace DOL.GS
             ServiceObjectId = ServiceObjectFactory.CreateId(this);
         }
 
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            Node.Value?.HandleCriticalServiceException(exception, serviceName);
+        }
+
         public void InitiateSubZoneTransition(Zone destinationZone, SubZone destinationSubZone)
         {
             // Disallow concurrent calls.

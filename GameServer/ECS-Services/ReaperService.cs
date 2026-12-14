@@ -56,7 +56,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, livingBeingKilled, livingBeingKilled.Killed);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, livingBeingKilled);
             }
             finally
             {
@@ -97,6 +97,12 @@ namespace DOL.GS
         {
             Killed = killed;
             Killer = killer;
+        }
+
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            Killed?.HandleCriticalServiceException(exception, serviceName);
         }
 
         public override string ToString()

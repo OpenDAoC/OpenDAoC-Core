@@ -106,6 +106,39 @@ namespace DOL.GS
             ServiceObjectId = ServiceObjectFactory.CreateId(this);
         }
 
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            if (log.IsErrorEnabled)
+                log.Error($"Handling a critical exception in {serviceName} for {this}.");
+
+            GamePlayer player = Player;
+
+            // If the player is in game, send them back to the character screen instead of disconnecting.
+            // The link death path shouldn't be used here. It happens because of a server-side issue,
+            // and keeping the player link-dead until the timer expires would be frustrating.
+            if (player != null && ClientState is eClientState.Playing)
+            {
+                GameServiceUtils.KickPlayerToCharScreen(player);
+                return;
+            }
+
+            // Disconnect the client. Ask the client application to close first and flush the packet,
+            // otherwise the client can stay unresponsive / requires alt-f4 after the connection is dropped.
+            try
+            {
+                Out?.SendPlayerQuit(true);
+                PacketProcessor?.SendPendingPackets();
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Couldn't send the quit packet to {this} before disconnecting.", e);
+            }
+
+            // ServiceObjectId.Unregister() will be called by ClientService.OnClientDisconnect().
+            Disconnect();
+        }
+
         public bool CanSendTooltip(int type, int id)
         {
             ConcurrentDictionary<int, long> innerDict = _tooltipRequestTimes.GetOrAdd(type, static _ => new());

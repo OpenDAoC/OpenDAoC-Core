@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 
 namespace DOL.GS
@@ -16,6 +17,12 @@ namespace DOL.GS
         {
             Owner = owner;
             ServiceObjectId = ServiceObjectFactory.CreateId(this);
+        }
+
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            Owner?.HandleCriticalServiceException(exception, serviceName);
         }
 
         public void AddRecipe(Recipe recipe)

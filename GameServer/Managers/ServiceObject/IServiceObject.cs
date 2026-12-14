@@ -1,8 +1,18 @@
-﻿namespace DOL.GS
+﻿using System;
+
+namespace DOL.GS
 {
     public interface IServiceObject
     {
         ServiceObjectId ServiceObjectId { get; }
+
+        void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            // Called when an unhandled exception escapes a service tick.
+            // This is the last chance to react before the exception reaches the game loop, which would stop the server.
+
+            ServiceObjectId.Unregister();
+        }
     }
 
     public static class ServiceObjectFactory

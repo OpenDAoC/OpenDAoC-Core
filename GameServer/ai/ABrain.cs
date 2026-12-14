@@ -30,6 +30,12 @@ namespace DOL.AI
             ServiceObjectId = ServiceObjectFactory.CreateId(this);
         }
 
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            Body?.HandleCriticalServiceException(exception, serviceName);
+        }
+
         /// <summary>
         /// Returns the string representation of the ABrain
         /// </summary>

@@ -108,7 +108,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, client, client.Player);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, client);
             }
         }
 
@@ -150,7 +150,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, client, client.Player);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, client);
             }
         }
 

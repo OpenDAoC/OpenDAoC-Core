@@ -648,6 +648,17 @@ namespace DOL.GS
 			return true;
 		}
 
+		public virtual void HandleCriticalServiceException(Exception exception, string serviceName)
+		{
+			// Called when an unhandled exception escapes a service tick for one of this object's service objects.
+			// This is the last chance to react before the exception reaches the game loop, which would stop the server.
+
+			if (log.IsErrorEnabled)
+				log.Error($"Removing {this} from the world following a critical exception in {serviceName}.");
+
+			RemoveFromWorld();
+		}
+
 		/// <summary>
 		/// Move this object to a GameLocation
 		/// </summary>

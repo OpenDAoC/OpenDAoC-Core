@@ -40,6 +40,12 @@ namespace DOL.GS
             _endOfCastLosCheckListener = new(this);
         }
 
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            Owner?.HandleCriticalServiceException(exception, serviceName);
+        }
+
         public static CastingComponent Create(GameLiving living)
         {
             if (living is GameNPC npc)

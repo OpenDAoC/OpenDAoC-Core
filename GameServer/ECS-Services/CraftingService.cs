@@ -52,7 +52,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, craftComponent, craftComponent.Owner);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, craftComponent);
             }
         }
     }

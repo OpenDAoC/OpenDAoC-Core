@@ -57,7 +57,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, effectListComponent, effectListComponent.Owner);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, effectListComponent);
             }
         }
 
@@ -78,7 +78,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, effectListComponent, effectListComponent.Owner);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, effectListComponent);
             }
         }
 

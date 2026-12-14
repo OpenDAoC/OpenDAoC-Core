@@ -70,7 +70,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, brain, brain.Body);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, brain);
             }
         }
     }

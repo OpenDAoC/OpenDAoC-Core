@@ -39,6 +39,12 @@ namespace DOL.GS
             _blockRoundHandler = new(owner);
         }
 
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            owner?.HandleCriticalServiceException(exception, serviceName);
+        }
+
         public void Tick()
         {
             if (owner.ObjectState is not eObjectState.Active)

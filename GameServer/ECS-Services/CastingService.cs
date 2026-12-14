@@ -56,7 +56,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, castingComponent, castingComponent.Owner);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, castingComponent);
             }
         }
     }

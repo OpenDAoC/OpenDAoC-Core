@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Reflection;
 using DOL.GS.PlayerClass;
 using DOL.Logging;
@@ -20,51 +19,22 @@ namespace DOL.GS
             return tickTime - GameLoop.GameLoopTime <= 0;
         }
 
-        public static void HandleServiceException<T>(Exception exception, string serviceName, T entity, GameObject entityOwner) where T : class, IServiceObject
+        public static void HandleServiceException<T>(Exception exception, string serviceName, T serviceObject) where T : class, IServiceObject
         {
-            if (entity != null)
-                entity.ServiceObjectId.Unregister();
-
-            List<string> logMessages = [$"Critical error encountered in {serviceName}: {exception}"];
-
-            Action action;
-            string actionMessage;
-
-            switch (entityOwner)
-            {
-                case GamePlayer player:
-                {
-                    action = () => KickPlayerToCharScreen(player);
-                    actionMessage = $"Calling {nameof(KickPlayerToCharScreen)} with ({nameof(entityOwner)}: {player})";
-                    break;
-                }
-                case not null:
-                {
-                    action = () => entityOwner.RemoveFromWorld();
-                    actionMessage = $"Calling {nameof(entityOwner.RemoveFromWorld)} with ({nameof(entityOwner)}: {entityOwner})";
-                    break;
-                }
-                default:
-                {
-                    action = static () => { }; // No-op
-                    actionMessage = $"No other action performed ({nameof(entityOwner)}: null)";
-                    break;
-                }
-            }
-
-            logMessages.Add(actionMessage);
-
             if (log.IsErrorEnabled)
-                log.Error(string.Join(Environment.NewLine, logMessages));
+                log.Error($"Critical error encountered in {serviceName} (Service object: {serviceObject}): {exception}");
+
+            if (serviceObject == null)
+                return;
 
             try
             {
-                action();
+                serviceObject.HandleCriticalServiceException(exception, serviceName);
             }
             catch (Exception e)
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"Couldn't invoke {nameof(action)} in {nameof(HandleServiceException)}", e);
+                    log.Error($"Couldn't invoke {nameof(IServiceObject.HandleCriticalServiceException)} in {nameof(HandleServiceException)}.", e);
             }
         }
 

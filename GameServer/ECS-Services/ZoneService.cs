@@ -93,7 +93,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, subZoneObject, subZoneObject.Node?.Value);
+                GameServiceUtils.HandleServiceException(e, Instance.ServiceName, subZoneObject);
             }
             finally
             {

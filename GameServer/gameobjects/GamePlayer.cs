@@ -7780,6 +7780,14 @@ namespace DOL.GS
             return true;
         }
 
+        public override void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            if (log.IsErrorEnabled)
+                log.Error($"Kicking {this} to the character screen following a critical exception in {serviceName}.");
+
+            GameServiceUtils.KickPlayerToCharScreen(this);
+        }
+
         /// <summary>
         /// Marks this player as deleted
         /// </summary>

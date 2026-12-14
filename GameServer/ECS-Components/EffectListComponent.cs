@@ -53,6 +53,12 @@ namespace DOL.GS
             ServiceObjectId = ServiceObjectFactory.CreateId(this);
         }
 
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            Owner?.HandleCriticalServiceException(exception, serviceName);
+        }
+
         public static EffectListComponent Create(GameLiving living)
         {
             if (living is GamePlayer player)

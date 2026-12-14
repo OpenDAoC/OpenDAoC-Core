@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System;
+using System.Numerics;
 using System.Threading;
 
 namespace DOL.GS
@@ -25,6 +26,12 @@ namespace DOL.GS
         {
             Owner = owner;
             ServiceObjectId = ServiceObjectFactory.CreateId(this);
+        }
+
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            Owner?.HandleCriticalServiceException(exception, serviceName);
         }
 
         public static MovementComponent Create(GameLiving living)

@@ -93,6 +93,12 @@ namespace DOL.GS
             SpellHandler = initParams.SpellHandler;
         }
 
+        public void HandleCriticalServiceException(Exception exception, string serviceName)
+        {
+            ServiceObjectId.Unregister();
+            Owner?.HandleCriticalServiceException(exception, serviceName);
+        }
+
         public virtual long GetNextTick()
         {
             return ExpireTick;
