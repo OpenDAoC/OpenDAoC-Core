@@ -184,13 +184,18 @@ namespace DOL.GS
                                 range = 1600;
                                 break;
                             case eObjectType.Thrown:
-                                range = 1160;
-                                if (weapon.Name.ToLower().Contains("weighted"))
-                                    range = 1450;
+                                // 1.49 patch notes: Range of thrown weapons increased by 30% (balanced) and 60% (weighted).
+                                // Balanced range is slightly inferior to crossbows and short bows with normal range arrows.
+                                // Weighted range is slightly inferior to crossbows and short bows with extra range arrows.
+                                // We use a base range of 900, increased by 30% and 60% respectively.
+                                if (weapon.Name.Contains("weighted", StringComparison.OrdinalIgnoreCase))
+                                    range = 1440;
+                                else
+                                    range = 1170;
                                 break;
                             default:
                                 range = 1200;
-                                break; // Shortbow, crossbow, throwing.
+                                break;
                         }
 
                         range = Math.Max(32, range * player.GetModified(eProperty.ArcheryRange) * 0.01);
