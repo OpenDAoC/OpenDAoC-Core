@@ -59,6 +59,7 @@ namespace DOL.GS
         {
             // Must be called every time the entity is teleported or moved by other means than this component.
             _ownerPosition = new(Owner.X, Owner.Y, Owner.Z);
+            Owner.SubZoneObject.CheckForRelocation();
         }
 
         protected virtual void TickInternal()
