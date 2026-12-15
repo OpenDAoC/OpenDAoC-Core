@@ -81,14 +81,13 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private bool _isInitiatingRelocation; // Guard. Only true for the duration of the `InitiateSubZoneRelocation` method execution.
-        private bool _isRelocationPending;    // Persistent state flag indicating that the object will be processed by `ZoneService`.
 
         public LinkedListNode<GameObject> Node { get; }
         public ServiceObjectId ServiceObjectId { get; }
         public SubZone CurrentSubZone { get; set; }
         public Zone DestinationZone { get; private set; }
         public SubZone DestinationSubZone { get; private set; }
-        public bool IsRelocationPending => _isRelocationPending;
+        public bool IsRelocationPending { get; private set; }
 
         public SubZoneObject(GameObject obj)
         {
@@ -119,7 +118,7 @@ namespace DOL.GS
                 DestinationSubZone = destinationSubZone;
 
                 // Early out if there's already a pending relocation.
-                if (_isRelocationPending)
+                if (IsRelocationPending)
                     return;
 
                 if (!ServiceObjectId.Register())
@@ -133,7 +132,7 @@ namespace DOL.GS
                     return;
                 }
 
-                _isRelocationPending = true;
+                IsRelocationPending = true;
             }
             finally
             {
@@ -145,7 +144,7 @@ namespace DOL.GS
         {
             // Only meant to be called by the zone service.
 
-            if (!_isRelocationPending)
+            if (!IsRelocationPending)
                 return;
 
             if (!ServiceObjectId.Unregister())
@@ -156,7 +155,7 @@ namespace DOL.GS
                 return;
             }
 
-            _isRelocationPending = false;
+            IsRelocationPending = false;
             DestinationZone = null;
             DestinationSubZone = null;
         }
