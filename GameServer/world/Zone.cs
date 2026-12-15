@@ -308,7 +308,7 @@ namespace DOL.GS
                 return false;
             }
 
-            gameObject.SubZoneObject?.InitiateSubZoneRelocation(this, subZone);
+            gameObject.SubZoneObject.InitiateSubZoneRelocation(this, subZone);
             return true;
         }
 
