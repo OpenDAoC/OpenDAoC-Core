@@ -10522,20 +10522,6 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(DBCharacter);
                 Inventory.SaveIntoDatabase(InternalID);
 
-                DbCoreCharacter cachedCharacter = null;
-
-                foreach (DbCoreCharacter accountChar in Client.Account.Characters)
-                {
-                    if (accountChar.ObjectId == InternalID)
-                    {
-                        cachedCharacter = accountChar;
-                        break;
-                    }
-                }
-
-                if (cachedCharacter != null)
-                    cachedCharacter = DBCharacter;
-
                 SaveActiveQuestParameters();
 
                 if (m_mlSteps != null)
