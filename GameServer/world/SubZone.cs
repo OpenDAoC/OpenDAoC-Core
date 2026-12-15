@@ -80,14 +80,15 @@ namespace DOL.GS
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        private bool _isInitiatingTransition; // Guard. Only true for the duration of the `InitiateSubZoneTransition` method execution.
-        private bool _isTransitionQueued;     // Persistent state flag indicating that the object will be processed by `ZoneService`.
+        private bool _isInitiatingRelocation; // Guard. Only true for the duration of the `InitiateSubZoneRelocation` method execution.
+        private bool _isRelocationPending;    // Persistent state flag indicating that the object will be processed by `ZoneService`.
 
         public LinkedListNode<GameObject> Node { get; }
         public ServiceObjectId ServiceObjectId { get; }
         public SubZone CurrentSubZone { get; set; }
         public Zone DestinationZone { get; private set; }
         public SubZone DestinationSubZone { get; private set; }
+        public bool IsRelocationPending => _isRelocationPending;
 
         public SubZoneObject(GameObject obj)
         {
@@ -101,13 +102,13 @@ namespace DOL.GS
             Node.Value?.HandleCriticalServiceException(exception, serviceName);
         }
 
-        public void InitiateSubZoneTransition(Zone destinationZone, SubZone destinationSubZone)
+        public void InitiateSubZoneRelocation(Zone destinationZone, SubZone destinationSubZone)
         {
             // Disallow concurrent calls.
-            if (Interlocked.CompareExchange(ref _isInitiatingTransition, true, false) != false)
+            if (Interlocked.CompareExchange(ref _isInitiatingRelocation, true, false) != false)
             {
                 if (log.IsWarnEnabled)
-                    log.Warn($"Concurrent call to {nameof(InitiateSubZoneTransition)} detected for {Node.Value}.");
+                    log.Warn($"Concurrent call to {nameof(InitiateSubZoneRelocation)} detected for {Node.Value}.");
 
                 return;
             }
@@ -117,45 +118,45 @@ namespace DOL.GS
                 DestinationZone = destinationZone;
                 DestinationSubZone = destinationSubZone;
 
-                // Early out if there's already a pending transition.
-                if (_isTransitionQueued)
+                // Early out if there's already a pending relocation.
+                if (_isRelocationPending)
                     return;
 
                 if (!ServiceObjectId.Register())
                 {
                     // If adding failed, we must revert the state to be non-pending.
                     if (log.IsErrorEnabled)
-                        log.Error($"SubZone transition for {Node.Value} couldn't be added to {nameof(ServiceObjectStore)}.");
+                        log.Error($"SubZone relocation for {Node.Value} couldn't be added to {nameof(ServiceObjectStore)}.");
 
                     DestinationZone = null;
                     DestinationSubZone = null;
                     return;
                 }
 
-                _isTransitionQueued = true;
+                _isRelocationPending = true;
             }
             finally
             {
-                Interlocked.Exchange(ref _isInitiatingTransition, false);
+                Interlocked.Exchange(ref _isInitiatingRelocation, false);
             }
         }
 
-        public void OnSubZoneTransition()
+        public void OnSubZoneRelocation()
         {
             // Only meant to be called by the zone service.
 
-            if (!_isTransitionQueued)
+            if (!_isRelocationPending)
                 return;
 
             if (!ServiceObjectId.Unregister())
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"SubZone transition for {Node.Value} couldn't be removed from {nameof(ServiceObjectStore)}.");
+                    log.Error($"SubZone relocation for {Node.Value} couldn't be removed from {nameof(ServiceObjectStore)}.");
 
                 return;
             }
 
-            _isTransitionQueued = false;
+            _isRelocationPending = false;
             DestinationZone = null;
             DestinationSubZone = null;
         }

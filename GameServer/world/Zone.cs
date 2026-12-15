@@ -308,7 +308,7 @@ namespace DOL.GS
                 return false;
             }
 
-            gameObject.SubZoneObject?.InitiateSubZoneTransition(this, subZone);
+            gameObject.SubZoneObject?.InitiateSubZoneRelocation(this, subZone);
             return true;
         }
 
@@ -448,13 +448,13 @@ namespace DOL.GS
                     }
 
                     SubZone newSubZone = newZone.GetSubZone(newSubZoneIndex);
-                    subZoneObject.InitiateSubZoneTransition(newZone, newSubZone);
+                    subZoneObject.InitiateSubZoneRelocation(newZone, newSubZone);
                 }
                 else
-                    subZoneObject.InitiateSubZoneTransition(this, _subZones[newSubZoneIndex]);
+                    subZoneObject.InitiateSubZoneRelocation(this, _subZones[newSubZoneIndex]);
             }
             else
-                subZoneObject.InitiateSubZoneTransition(null, null);
+                subZoneObject.InitiateSubZoneRelocation(null, null);
 
             static void AbortRelocation(GameObject gameObject)
             {

@@ -642,7 +642,7 @@ namespace DOL.GS
 				player.Out.SendObjectRemove(this);
 
 			if (CurrentZone != null)
-				SubZoneObject?.InitiateSubZoneTransition(null, null);
+				SubZoneObject?.InitiateSubZoneRelocation(null, null);
 
 			CurrentRegion.RemoveObject(this);
 			return true;

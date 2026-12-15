@@ -97,7 +97,7 @@ namespace DOL.GS
             }
             finally
             {
-                subZoneObject?.OnSubZoneTransition();
+                subZoneObject?.OnSubZoneRelocation();
             }
         }
     }
