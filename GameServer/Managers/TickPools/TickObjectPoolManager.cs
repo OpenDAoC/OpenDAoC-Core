@@ -45,8 +45,7 @@ namespace DOL.GS
     {
         InPacket,
         TcpOutPacket,
-        UdpOutPacket,
-        SubZoneTransition
+        UdpOutPacket
     }
 
     public interface ITickPooledObject<TSelf>
