@@ -356,16 +356,12 @@ namespace DOL.GS
 
             int referenceSubZoneIndex = GetSubZoneIndex(x, y);
 
-            int subZoneIndex;
-            SubZone subZone;
-            bool ignoreDistance;
-
             for (int line = minLine; line <= maxLine; ++line)
             {
                 for (int column = minColumn; column <= maxColumn; ++column)
                 {
-                    subZoneIndex = GetSubZoneOffset(line, column);
-                    subZone = _subZones[subZoneIndex];
+                    int subZoneIndex = GetSubZoneOffset(line, column);
+                    SubZone subZone = _subZones[subZoneIndex];
 
                     if (subZone[objectType].Count == 0)
                         continue;
@@ -379,14 +375,18 @@ namespace DOL.GS
                     if (referenceSubZoneIndex != subZoneIndex && !CheckSubZoneMinDistance(xInZone, yInZone, xLeft, xRight, yTop, yBottom, sqRadius))
                         continue;
 
-                    // If the subzone being checked is fully enclosed within the radius and we don't care about Z, add all objects without checking the distance.
-                    ignoreDistance = CheckSubZoneMaxDistance(xInZone, yInZone, xLeft, xRight, yTop, yBottom, sqRadius);
+                    // If the subzone being checked is fully enclosed within the radius,
+                    // add all objects without checking the distance.
+                    // Objects with a pending relocation may no longer be located within this subzone,
+                    // so their distance should still be checked to avoid false positives.
+                    bool ignoreDistance = CheckSubZoneMaxDistance(xInZone, yInZone, xLeft, xRight, yTop, yBottom, sqRadius);
 
                     foreach (LinkedListNode<GameObject> node in subZone[objectType])
                     {
                         GameObject gameObject = node.Value;
+                        bool skipDistanceCheck = ignoreDistance && !gameObject.SubZoneObject.ServiceObjectId.IsRegistered;
 
-                        if (ignoreDistance || IsWithinSquaredRadius(x, y, z, gameObject, sqRadius))
+                        if (skipDistanceCheck || IsWithinSquaredRadius(x, y, z, gameObject, sqRadius))
                             listToAppendTo.Add(gameObject as T);
                     }
                 }
