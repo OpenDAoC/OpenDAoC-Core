@@ -163,9 +163,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                 {
                     if (client.Account.Characters[i] != null && client.Account.Characters[i].AccountSlot == charSlot)
                     {
+                        await client.LoadPlayer(i);
+
+                        if (client.Player == null)
+                            break;
+
                         charFound = true;
                         selectedChar = client.Account.Characters[i].Name;
-                        await client.LoadPlayer(i);
                         break;
                     }
                 }
