@@ -132,7 +132,7 @@ namespace DOL.GS
 				ChatUtil.SendErrorMessage(player, "Alchemy crafting error: Item was not an ItemUnique, crafting changes not saved to DB!");
 
 				if (log.IsErrorEnabled)
-					log.ErrorFormat("Alchemy crafting error: Item {item.Id_nb} was not an ItemUnique for player {player.Name}, crafting changes not saved to DB!");
+					log.ErrorFormat($"Alchemy crafting error: Item {item.Id_nb} was not an ItemUnique for player {player.Name}, crafting changes not saved to DB!");
 			}
 		}
 
