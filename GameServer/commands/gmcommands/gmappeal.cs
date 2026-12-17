@@ -77,7 +77,12 @@ namespace DOL.GS.Commands
                         {
                             if (appeal.Status != "Being Helped")
                             {
-                                AppealMgr.ChangeStatus(client.Player.Name, targetPlayer, appeal, "Being Helped");
+                                if (!AppealMgr.ChangeStatus(client.Player.Name, targetPlayer, appeal, "Being Helped"))
+                                {
+                                    AppealMgr.MessageToClient(client, LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Appeal.DoesntHaveAppeal"));
+                                    return;
+                                }
+
                                 string message = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Appeal.RandMessage" + Util.Random(4), targetPlayer.Name);
                                 client.Player.TempProperties.SetProperty("AppealAssist", targetPlayer);
                                 client.Player.SendPrivateMessage(targetPlayer, message);
@@ -181,7 +186,12 @@ namespace DOL.GS.Commands
                         {
                             if (appeal.Status == "Being Helped")
                             {
-                                AppealMgr.ChangeStatus(client.Player.Name, playerTarget, appeal, "Open");
+                                if (!AppealMgr.ChangeStatus(client.Player.Name, playerTarget, appeal, "Open"))
+                                {
+                                    AppealMgr.MessageToClient(client, LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Appeal.DoesntHaveAppeal"));
+                                    return;
+                                }
+
                                 client.Player.TempProperties.RemoveProperty("AppealAssist");
                                 return;
                             }

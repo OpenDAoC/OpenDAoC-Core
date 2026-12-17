@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -39,39 +39,21 @@ namespace DOL.GS.Appeal
                 if (_initialized)
                     return false;
 
-                try
-                {
-                    _appealCache.Clear();
-                    IList<DbAppeal> allAppeals = GameServer.Database.SelectAllObjects<DbAppeal>();
-
-                    foreach (DbAppeal appeal in allAppeals)
-                        _appealCache.TryAdd(appeal.Account, appeal);
-
-                    _initialized = true;
-
-                    if (log.IsInfoEnabled)
-                        log.Info($"AppealMgr initialized with {_appealCache.Count} appeals loaded");
-                }
-                catch (Exception e)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"Failed to initialize AppealMgr", e);
-                }
+                _initialized = true;
             }
 
-            _notifyTimer = new NotifyTimer(); // Start the notification timer.
+            _appealCache.Clear();
+            List<DbAppeal> allAppeals = DOLDB<DbAppeal>.SelectAllObjects();
+
+            foreach (DbAppeal appeal in allAppeals)
+                _appealCache.TryAdd(appeal.Account, appeal);
+
+            _notifyTimer = new(); // Start the notification timer.
+
+            if (log.IsInfoEnabled)
+                log.Info($"AppealMgr initialized with {_appealCache.Count} appeals loaded");
+
             return true;
-        }
-
-        public static void Shutdown()
-        {
-            lock (_cacheLock)
-            {
-                _appealCache.Clear();
-                _appealsToSave.Clear();
-                _appealsToDelete.Clear();
-                _initialized = false;
-            }
         }
 
         public static int Save()
@@ -82,46 +64,71 @@ namespace DOL.GS.Appeal
             int count = 0;
             List<DbAppeal> toSave;
             List<DbAppeal> toDelete;
+            List<DbAppeal> failedSaves = null;
+            List<DbAppeal> failedDeletes = null;
 
             lock (_cacheLock)
             {
-                toSave = _appealsToSave.ToList();
-                toDelete = _appealsToDelete.ToList();
+                toSave = [.. _appealsToSave];
+                toDelete = [.. _appealsToDelete];
                 _appealsToSave.Clear();
                 _appealsToDelete.Clear();
+            }
+
+            // Process deletions first so a closed appeal does not block a new insert for the same account.
+            foreach (DbAppeal appeal in toDelete)
+            {
+                // Appeals created and closed before save have no DB row.
+                if (!appeal.IsPersisted)
+                    continue;
+
+                if (GameServer.Database.DeleteObject(appeal))
+                    continue;
+
+                failedDeletes ??= [];
+                failedDeletes.Add(appeal);
+
+                if (log.IsErrorEnabled)
+                    log.Error($"Failed to delete appeal for account {appeal.Account}");
             }
 
             // Process saves.
             foreach (DbAppeal appeal in toSave)
             {
-                try
-                {
-                    if (appeal.IsPersisted)
-                        GameServer.Database.SaveObject(appeal);
-                    else
-                        GameServer.Database.AddObject(appeal);
+                bool saved = appeal.IsPersisted ?
+                    GameServer.Database.SaveObject(appeal) :
+                    GameServer.Database.AddObject(appeal);
 
-                    count++;
-                }
-                catch (Exception e)
+                if (saved)
                 {
-                    if (log.IsErrorEnabled)
-                        log.Error($"Failed to save appeal for account {appeal.Account}", e);
+                    count++;
+                    continue;
+                }
+
+                failedSaves ??= [];
+                failedSaves.Add(appeal);
+
+                if (log.IsErrorEnabled)
+                    log.Error($"Failed to save appeal for account {appeal.Account}");
+            }
+
+            if (failedSaves != null)
+            {
+                lock (_cacheLock)
+                {
+                    foreach (DbAppeal appeal in failedSaves)
+                    {
+                        // Only retry if the appeal is still active and not scheduled for deletion.
+                        if (_appealCache.TryGetValue(appeal.Account, out DbAppeal activeAppeal) && activeAppeal == appeal && !_appealsToDelete.Contains(appeal))
+                            _appealsToSave.Add(appeal);
+                    }
                 }
             }
 
-            // Process deletions.
-            foreach (DbAppeal appeal in toDelete)
+            if (failedDeletes != null)
             {
-                try
-                {
-                    GameServer.Database.DeleteObject(appeal);
-                }
-                catch (Exception e)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"Failed to delete appeal for account {appeal.Account}", e);
-                }
+                lock (_cacheLock)
+                    _appealsToDelete.UnionWith(failedDeletes);
             }
 
             return count;
@@ -169,8 +176,7 @@ namespace DOL.GS.Appeal
 
         public static List<DbAppeal> GetAppeals(bool includeOffline)
         {
-
-            List<DbAppeal> result = new();
+            List<DbAppeal> result = [];
             GetAppeals(includeOffline, result);
             return result;
         }
@@ -210,22 +216,24 @@ namespace DOL.GS.Appeal
                 return;
             }
 
-            DbAppeal existingAppeal = GetAppeal(player);
-
-            if (existingAppeal != null)
-            {
-                player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.AlreadyActiveAppeal")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                return;
-            }
-
             string timeStamp = $"{DateTime.Now.ToLongTimeString()} {DateTime.Now.ToLongDateString()}";
             string escapedText = GameServer.Database.Escape(text);
             DbAppeal appeal = new(player.Name, player.Client.Account.Name, severity, status, timeStamp, escapedText);
 
+            bool added;
+
             lock (_cacheLock)
             {
-                if (_appealCache.TryAdd(player.Client.Account.Name, appeal))
+                added = _appealCache.TryAdd(player.Client.Account.Name, appeal);
+
+                if (added)
                     _appealsToSave.Add(appeal);
+            }
+
+            if (!added)
+            {
+                player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.AlreadyActiveAppeal")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                return;
             }
 
             player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.AppealSubmitted")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
@@ -234,21 +242,24 @@ namespace DOL.GS.Appeal
             _notifyTimer.Start(1);
         }
 
-        public static void ChangeStatus(string staffName, GamePlayer player, DbAppeal appeal, string status)
+        public static bool ChangeStatus(string staffName, GamePlayer player, DbAppeal appeal, string status)
         {
             if (!_initialized)
-                return;
-
-            appeal.Status = status;
-            appeal.Dirty = true;
+                return false;
 
             lock (_cacheLock)
             {
+                if (!_appealCache.TryGetValue(appeal.Account, out DbAppeal activeAppeal) || activeAppeal != appeal)
+                    return false;
+
+                appeal.Status = status;
+                appeal.Dirty = true;
                 _appealsToSave.Add(appeal);
             }
 
             MessageToAllStaff($"Staff member {staffName} has changed the status of {player.Name}'s appeal to {status}.");
             player.Out.SendMessage("[Appeals]: " + LanguageMgr.GetTranslation(player.Client, "Scripts.Players.Appeal.StaffChangedStatus", staffName, status), eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+            return true;
         }
 
         public static void CloseAppealOnline(string staffName, GamePlayer player, DbAppeal appeal)
@@ -256,16 +267,10 @@ namespace DOL.GS.Appeal
             if (!_initialized)
                 return;
 
-            lock (_cacheLock)
-            {
-                if (_appealCache.TryRemove(player.Client.Account.Name, out _))
-                {
-                    _appealsToDelete.Add(appeal);
-                    _appealsToSave.Remove(appeal);
-                }
-            }
+            if (!TryRemoveActive(appeal))
+                return;
 
-            MessageToAllStaff($"[Appeals]: Staff member {staffName} has just closed {player.Name}'s appeal.");
+            MessageToAllStaff($"Staff member {staffName} has just closed {player.Name}'s appeal.");
             player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.StaffClosedYourAppeal", staffName)}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
             player.Out.SendPlaySound(eSoundType.Craft, 0x02);
         }
@@ -275,16 +280,10 @@ namespace DOL.GS.Appeal
             if (!_initialized)
                 return;
 
-            lock (_cacheLock)
-            {
-                if (_appealCache.TryRemove(appeal.Account, out _))
-                {
-                    _appealsToDelete.Add(appeal);
-                    _appealsToSave.Remove(appeal);
-                }
-            }
+            if (!TryRemoveActive(appeal))
+                return;
 
-            MessageToAllStaff($"[Appeals]: Staff member {staffName} has just closed {appeal.Name}'s (offline) appeal.");
+            MessageToAllStaff($"Staff member {staffName} has just closed {appeal.Name}'s (offline) appeal.");
         }
 
         public static void CancelAppeal(GamePlayer player, DbAppeal appeal)
@@ -292,16 +291,10 @@ namespace DOL.GS.Appeal
             if (!_initialized)
                 return;
 
-            lock (_cacheLock)
-            {
-                if (_appealCache.TryRemove(player.Client.Account.Name, out _))
-                {
-                    _appealsToDelete.Add(appeal);
-                    _appealsToSave.Remove(appeal);
-                }
-            }
+            if (!TryRemoveActive(appeal))
+                return;
 
-            MessageToAllStaff($"[Appeals]: {player.Name} has canceled their appeal.");
+            MessageToAllStaff($"{player.Name} has canceled their appeal.");
             player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.CanceledYourAppeal")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
             player.Out.SendPlaySound(eSoundType.Craft, 0x02);
         }
@@ -337,6 +330,19 @@ namespace DOL.GS.Appeal
 
             appeal.CurrentCharacterName = player.Name;
             player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.YouHavePendingAppeal")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+        }
+
+        private static bool TryRemoveActive(DbAppeal appeal)
+        {
+            lock (_cacheLock)
+            {
+                if (!_appealCache.TryRemove(new(appeal.Account, appeal)))
+                    return false;
+
+                _appealsToSave.Remove(appeal);
+                _appealsToDelete.Add(appeal);
+                return true;
+            }
         }
 
         private static void NotifyStaffMembers(List<DbAppeal> onlineAppeals)
