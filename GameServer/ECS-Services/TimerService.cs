@@ -77,7 +77,12 @@ namespace DOL.GS
             get => ServiceObjectId.NextTickMs;
             private set => ServiceObjectId.NextTickMs = value;
         }
-        public bool IsAlive { get; private set; }
+        public bool IsAlive => ServiceObjectId.PeekAction() switch
+        {
+            ServiceObjectId.PendingAction.Add => true,
+            ServiceObjectId.PendingAction.Remove => false,
+            _ => ServiceObjectId.IsRegistered
+        };
         public int TimeUntilElapsed => (int) (NextTick - GameLoop.GameLoopTime);
         public MethodInfo CallbackInfo => Callback?.GetMethodInfo();
 
@@ -114,15 +119,12 @@ namespace DOL.GS
         {
             Interval = interval;
             NextTick = GameLoop.GameLoopTime + interval;
-
-            if (ServiceObjectId.Register())
-                IsAlive = true;
+            ServiceObjectId.Register();
         }
 
         public void Stop()
         {
-            if (ServiceObjectId.Unregister())
-                IsAlive = false;
+            ServiceObjectId.Unregister();
         }
 
         public void Tick()
