@@ -28,11 +28,11 @@ namespace DOL
 		[AttributeUsage(AttributeTargets.Class,AllowMultiple = true)]
 		public class CmdAttribute : Attribute
 		{
-			private	string		m_cmd;
+			private string		m_cmd;
 			private string[]	m_cmdAliases;
-			private	string		m_header;
+			private string		m_header;
 			private uint		m_plvl;
-			private	string		m_description;
+			private string		m_description;
 			private string[]	m_usage;
 
 			/// <summary>
