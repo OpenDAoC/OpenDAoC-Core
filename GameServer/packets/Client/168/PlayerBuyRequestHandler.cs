@@ -32,8 +32,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 					}
 				default:
 					{
-						if (client.Player.TargetObject == null)
-							return;
+						// The siegecraft window has no merchant; it is the window the player has open until another one replaces it.
+						if (SiegecraftWindow.OnPlayerBuy(client.Player, item_slot))
+							break;
 
 						//Forward the buy process to the merchant
 						if (client.Player.TargetObject is GameMerchant merchant)
