@@ -41,7 +41,7 @@ namespace DOL.GS.Spells
             // If they're different, we can't really use the buff spell line, so we use the item effects spell line as a way to reduce variance.
             // Ideally, proc spells should use the buff spell line and the caster's specialization, stats, RAs, etc. But this isn't currently supported.
             _procSpellLine = initParams.Target == Caster ? _buffSpellLine : SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-            return ECSGameEffectFactory.Create(initParams, static (in i) => new ProcECSGameEffect(i));
+            return ECSGameEffectFactory.Create(initParams, _procSpell, static (in i, procSpell) => new ProcECSGameEffect(i, procSpell));
         }
 
         protected abstract void EventHandler(DOLEvent e, object sender, EventArgs arguments);
@@ -50,6 +50,12 @@ namespace DOL.GS.Spells
         {
             m_caster.Mana -= PowerCost(target);
             base.FinishSpellCast(target);
+        }
+
+        protected override double CalculateBuffDebuffEffectiveness()
+        {
+            // Ignore effectiveness since it isn't propagated to the proc spell.
+            return 1.0;
         }
 
         protected override int CalculateEffectDuration(GameLiving target)
@@ -64,19 +70,22 @@ namespace DOL.GS.Spells
             if (Spell.EffectGroup != 0 || compare.Spell.EffectGroup != 0)
                 return Spell.EffectGroup == compare.Spell.EffectGroup;
 
-            if (compare.Spell.SpellType != Spell.SpellType)
+            if (Spell.SpellType != compare.Spell.SpellType)
                 return false;
 
-            Spell oldProcSpell = SkillBase.GetSpellByID((int) Spell.Value);
-            Spell newProcSpell = SkillBase.GetSpellByID((int) compare.Spell.Value);
+            // Most proc buffs currently don't have an effect group defined, so we need to fall back to comparing the proc spells.
+            // This isn't ideal since only the spell types will be compared.
 
-            if (oldProcSpell == null || newProcSpell == null)
+            if (compare is not BaseProcSpellHandler procCompare)
+                return false;
+
+            Spell procSpell = _procSpell;
+            Spell compareProcSpell = procCompare._procSpell;
+
+            if (procSpell == null || compareProcSpell == null)
                 return true;
 
-            if (oldProcSpell.SpellType != newProcSpell.SpellType)
-                return false;
-
-            return true;
+            return procSpell.SpellType == compareProcSpell.SpellType;
         }
 
         public override DbPlayerXEffect GetSavedEffect(GameSpellEffect e)
