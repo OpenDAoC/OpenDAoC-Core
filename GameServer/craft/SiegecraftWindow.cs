@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
@@ -16,9 +15,6 @@ namespace DOL.GS
 	public static class SiegecraftWindow
 	{
 		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-
-		private const string OPEN_PROPERTY = "SiegecraftWindowOpen";
-		public const eMerchantWindowType WINDOW_TYPE = eMerchantWindowType.Normal;
 
 		// Per realm, built at server start: the window, and the recipe id behind each of its slots.
 		private static readonly MerchantTradeItems[] _windows = new MerchantTradeItems[(int) RealmRange.LastPlayer + 1];
@@ -102,66 +98,19 @@ namespace DOL.GS
 				return;
 			}
 
-			player.Out.SendMerchantWindow(window, WINDOW_TYPE);
-			player.TempProperties.SetProperty(OPEN_PROPERTY, true);
+			player.Out.SendMerchantWindow(window, eMerchantWindowType.Siegecraft);
 			player.Out.SendMessage("Siegecraft: buy an engine or ammo in the window to build it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		/// <summary>
-		/// Any other merchant window replaces this one on the client, so buys go to that window's owner again.
+		/// Handles a buy from this window: starts the craft, which tells the player what is missing if it can't.
 		/// </summary>
-		public static void Close(GamePlayer player)
+		public static void OnPlayerBuy(GamePlayer player, int slot)
 		{
-			player?.TempProperties.RemoveProperty(OPEN_PROPERTY);
-		}
-
-		/// <summary>
-		/// Handles a buy from this window. Returns false if this window isn't the one the player has open.
-		/// </summary>
-		public static bool OnPlayerBuy(GamePlayer player, int slot)
-		{
-			if (!player.TempProperties.GetProperty<bool>(OPEN_PROPERTY))
-				return false;
-
 			ushort[] ids = IsPlayerRealm(player.Realm) ? _recipeIds[(int) player.Realm] : null;
 
 			if (ids != null && slot >= 0 && slot < ids.Length)
-				Craft(player, ids[slot]);
-
-			return true;
-		}
-
-		// The craft's own reasons go to the system and chat windows, away from where the player clicked,
-		// so a craft that doesn't start also gets a dialog.
-		private static void Craft(GamePlayer player, ushort recipeId)
-		{
-			bool wasCrafting = player.IsCrafting;
-			player.CraftItem(recipeId);
-
-			if (wasCrafting || player.IsCrafting)
-				return;
-
-			Recipe recipe = RecipeDB.FindBy(recipeId);
-			StringBuilder missing = new();
-
-			foreach (Ingredient ingredient in recipe.Ingredients)
-			{
-				int count = 0;
-
-				foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-				{
-					if (item != null && item.Name == ingredient.Material.Name)
-						count += item.Count;
-				}
-
-				if (count < ingredient.Count)
-					missing.Append($"\n({ingredient.Count - count}) {ingredient.Material.Name}");
-			}
-
-			string message = missing.Length > 0
-				? $"You can't build the {recipe.Product.Name}. You are missing:{missing}"
-				: $"You can't build the {recipe.Product.Name} right now. See the system window for the reason.";
-			player.Out.SendCustomDialog(message, null);
+				player.CraftItem(ids[slot]);
 		}
 	}
 }

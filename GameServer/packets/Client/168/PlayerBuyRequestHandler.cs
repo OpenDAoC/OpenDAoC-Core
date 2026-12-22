@@ -30,11 +30,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 						HouseMgr.BuyHousingItem(client.Player, item_slot, item_count, (eMerchantWindowType)menu_id);
 						break;
 					}
+				case eMerchantWindowType.Siegecraft:
+					{
+						SiegecraftWindow.OnPlayerBuy(client.Player, item_slot);
+						break;
+					}
 				default:
 					{
-						// The siegecraft window has no merchant; it is the window the player has open until another one replaces it.
-						if (SiegecraftWindow.OnPlayerBuy(client.Player, item_slot))
-							break;
+						if (client.Player.TargetObject == null)
+							return;
 
 						//Forward the buy process to the merchant
 						if (client.Player.TargetObject is GameMerchant merchant)
