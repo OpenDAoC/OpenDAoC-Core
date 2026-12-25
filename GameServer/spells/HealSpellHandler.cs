@@ -143,7 +143,6 @@ namespace DOL.GS.Spells
                 amount += (int) ((amount * flaskHeal.Spell.Value) * 0.01);*/
 
             double criticalAmount = 0;
-            double preCriticalAmount = amount;
             int criticalChance = Caster.GetModified(eProperty.CriticalHealHitChance);
 
             if (Caster.RandomProvider.Chance(RandomContextFactory.MagicCriticalChance(), criticalChance))
@@ -176,27 +175,24 @@ namespace DOL.GS.Spells
                 return false;
             }
 
-            // The unclamped healed amount is shown to the caster because otherwise it can be inferior to the critical amount.
-            // I don't know how Live shows the healed amount to the caster when over-healing.
+            if (criticalAmount > 0)
+                MessageToCaster($"You heal for an extra {criticalAmount:0} hit points! ({criticalChance:0.##}%)", eChatType.CT_Spell);
 
             if (ShouldSendMessageAsSelfHeal(Caster, target))
             {
-                MessageToCaster($"You heal yourself for {preCriticalAmount:0} hit points.", eChatType.CT_Spell);
+                MessageToCaster($"You heal yourself for {effectiveAmount} hit points.", eChatType.CT_Spell);
 
                 if (effectiveAmount < amount)
                     MessageToCaster("You are fully healed.", eChatType.CT_Spell);
             }
             else
             {
-                MessageToCaster($"You heal {target.GetName(0, false)} for {preCriticalAmount:0} hit points!", eChatType.CT_Spell);
+                MessageToCaster($"You heal {target.GetName(0, false)} for {effectiveAmount} hit points!", eChatType.CT_Spell);
                 MessageToLiving(target, $"You are healed by {m_caster.GetName(0, false)} for {effectiveAmount} hit points.", eChatType.CT_Spell);
 
                 if (effectiveAmount < amount)
                     MessageToCaster($"{target.GetName(0, true)} is fully healed.", eChatType.CT_Spell);
             }
-
-            if (effectiveAmount > 0 && criticalAmount > 0)
-                MessageToCaster($"You heal for an extra {criticalAmount:0} hit points! ({criticalChance:0.##}%)", eChatType.CT_Spell);
 
             foreach (GameLiving attacker in target.attackComponent.AttackerTracker.Attackers)
             {
