@@ -30,6 +30,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 						HouseMgr.BuyHousingItem(client.Player, item_slot, item_count, (eMerchantWindowType)menu_id);
 						break;
 					}
+				case eMerchantWindowType.Siegecraft:
+					{
+						SiegecraftWindow.OnPlayerBuy(client.Player, item_slot);
+						break;
+					}
 				default:
 					{
 						if (client.Player.TargetObject == null)
