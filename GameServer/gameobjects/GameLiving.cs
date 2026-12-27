@@ -1003,7 +1003,7 @@ namespace DOL.GS
 						evadeChance = Math.Max(evadeChance - OverwhelmAbility.BONUS, 0);
 				}*/
 
-				if (evadeChance > Properties.EVADE_CAP && player != null && ad.Target is GamePlayer)
+				if (evadeChance > Properties.EVADE_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 					evadeChance = Properties.EVADE_CAP;
 			}
 
@@ -1084,7 +1084,7 @@ namespace DOL.GS
 							parryChance = Math.Max(parryChance - OverwhelmAbility.BONUS, 0);
 					}*/
 
-					if (parryChance > Properties.PARRY_CAP && player != null && ad.Target is GamePlayer)
+					if (parryChance > Properties.PARRY_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 						parryChance = Properties.PARRY_CAP;
 				}
 			}
@@ -1237,7 +1237,7 @@ namespace DOL.GS
 			}*/
 
 			// RvR cap. Engage shouldn't be affected by it: https://darkageofcamelot.com/article/friday-grab-bag-11032017
-			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && player != null && ad.Target is GamePlayer)
+			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 				blockChance = Properties.BLOCK_CAP;
 
 			return blockChance;
