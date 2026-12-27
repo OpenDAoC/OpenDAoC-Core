@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 
 namespace DOL.GS.Commands
 {
@@ -319,7 +320,7 @@ namespace DOL.GS.Commands
 					{
 						try
 						{
-							GameObject.FillDataQuestCache();
+							DataQuestCache.Fill();
 							client.Player.TargetObject.LoadDataQuests();
 
 							if (client.Player.TargetObject is GameNPC)

@@ -1508,7 +1508,7 @@ namespace DOL.GS.Commands
 		{
 			try
 			{
-				GameObject.FillDataQuestCache();
+				DataQuestCache.Fill();
 				targetMob.LoadDataQuests(client.Player);
 				foreach (GamePlayer player in targetMob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 				{

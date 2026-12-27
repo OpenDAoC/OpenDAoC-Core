@@ -350,6 +350,11 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
+				//Preload data quest cache before any GameObject is created
+				if (!InitComponent(DataQuestCache.Fill, "Data Quest Cache"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Try to init the RSA key
 				/* No Cryptlib currently
 					if (log.IsInfoEnabled)

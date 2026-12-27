@@ -375,7 +375,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							{
 								DataQuest dq = null;
 
-								foreach (DbDataQuest d in GameObject.DataQuestCache)
+								foreach (DbDataQuest d in DataQuestCache.AllQuests)
 								{
 									if (d.ID == questID - DataQuest.DATAQUEST_CLIENTOFFSET)
 									{

@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Threading;
 using DOL.Database;
@@ -735,11 +734,6 @@ namespace DOL.GS
 		#region Quests
 
 		/// <summary>
-		/// A cache of every DBDataQuest object
-		/// </summary>
-		protected static Dictionary<ushort, List<DbDataQuest>> _dataQuestCache = null;
-
-		/// <summary>
 		/// List of DataQuests available for this object
 		/// </summary>
 		protected List<DataQuest> _dataQuests = new();
@@ -747,43 +741,12 @@ namespace DOL.GS
 		private bool _isDataQuestsLoaded;
 
 		/// <summary>
-		/// Fill the data quest cache with all DBDataQuest objects
-		/// </summary>
-		public static void FillDataQuestCache()
-		{
-			Dictionary<ushort, List<DbDataQuest>> newCache = new();
-			int count = 0;
-
-			foreach (DbDataQuest quest in GameServer.Database.SelectAllObjects<DbDataQuest>())
-			{
-				if (!newCache.TryGetValue(quest.StartRegionID, out List<DbDataQuest> list))
-				{
-					list = new();
-					newCache[quest.StartRegionID] = list;
-				}
-
-				list.Add(quest);
-				count++;
-			}
-
-			_dataQuestCache = newCache;
-
-			if (log.IsInfoEnabled)
-				log.Info($"Data quest cache initialized with {count} quests for {newCache.Count} regions");
-		}
-
-		/// <summary>
-		/// Get a preloaded list of all data quests
-		/// </summary>
-		public static List<DbDataQuest> DataQuestCache => _dataQuestCache.SelectMany(k => k.Value).ToList();
-
-		/// <summary>
 		/// Load any data driven quests for this object
 		/// </summary>
 		public void LoadDataQuests(GamePlayer loader = null)
 		{
 			_dataQuests.Clear();
-			Dictionary<ushort, List<DbDataQuest>> cacheSnapshot = _dataQuestCache; // Thread-safe read.
+			var cacheSnapshot = DataQuestCache.ByRegion;
 
 			if (cacheSnapshot.TryGetValue(CurrentRegionID, out var regionQuests))
 			{
@@ -1090,11 +1053,6 @@ namespace DOL.GS
             get { return eGender.Neutral; }
             set { }
         }
-
-		static GameObject()
-		{
-			FillDataQuestCache();
-		}
 
 		/// <summary>
 		/// Constructs a new empty GameObject

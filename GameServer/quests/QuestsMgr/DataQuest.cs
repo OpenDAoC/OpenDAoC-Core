@@ -1911,7 +1911,7 @@ namespace DOL.GS.Quests
 				GamePlayer player = qargs.Player;
 				GameLiving giver = qargs.Source;
 
-				foreach (DbDataQuest quest in GameObject.DataQuestCache)
+				foreach (DbDataQuest quest in DataQuestCache.AllQuests)
 				{
 					if ((quest.ID + DATAQUEST_CLIENTOFFSET) == qargs.QuestID)
 					{
