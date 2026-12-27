@@ -12,12 +12,6 @@ namespace DOL.GS.Tests
 
         private AggroTable _aggroTable;
 
-        [OneTimeSetUp]
-        public void OneTimeSetUp()
-        {
-            TestGameServer.InitializeGameObject();
-        }
-
         [SetUp]
         public void SetUp()
         {
