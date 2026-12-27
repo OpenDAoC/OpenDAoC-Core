@@ -10921,11 +10921,9 @@ namespace DOL.GS
                 {
                     GamePlayer enemyPlayer = enemy as GamePlayer;
 
-                    // Why is this still using the old effect list and vanish effect?
-                    if (enemyPlayer.EffectList.GetOfType<VanishEffect>() != null || enemyPlayer.Client.Account.PrivLevel > 1)
+                    if (enemyPlayer.Client.Account.PrivLevel > 1)
                         return false;
 
-                    // This ignores the hard cap.
                     if (effectListComponent.ContainsEffectForEffectType(eEffect.TrueSight))
                         return true;
 
@@ -10940,7 +10938,7 @@ namespace DOL.GS
 
                     int enemyStealthLevel = Math.Min(50, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth));
                     int levelDiff = Math.Max(0, Level - enemyStealthLevel);
-                    int range = 0;
+                    int range;
 
                     // Detect Hidden works only if the enemy doesn't have it or camouflage or vanish.
                     // According to https://disorder.dk/daoc/stealth/, it's possible that the range per level difference is supposed to be 50 even when Detect Hidden is cancelled out.
@@ -11013,10 +11011,7 @@ namespace DOL.GS
                     // if (iConvokerEffect != null)
                     //     range += (int)iConvokerEffect.Spell.Value;
 
-                    // Hard cap.
-                    if (range > 1900)
-                        range = 1900;
-
+                    // No hard cap in 1.65 (1900 in 1.70).
                     return IsWithinRadius(enemy, range);
                 }
                 case eGameObjectType.NPC:
