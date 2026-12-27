@@ -2764,7 +2764,7 @@ namespace DOL.GS
 				ControlledNPC_Release();
 
 			StopMoving();
-			CurrentPathPoint = null;
+			movementComponent.ResetPath();
 
 			if (killer is GameNPC pet && pet.Brain is IControlledBrain petBrain)
 				killer = petBrain.GetPlayerOwner();
