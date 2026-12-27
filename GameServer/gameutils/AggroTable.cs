@@ -168,7 +168,7 @@ namespace DOL.GS
                 }
 
                 int start = Math.Min(skip, count);
-                int end = Math.Min(skip + take, count);
+                int end = start + Math.Min(take, count - start);
 
                 if (start >= end)
                     return list;
