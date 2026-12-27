@@ -10936,8 +10936,7 @@ namespace DOL.GS
                      * -See Hidden range = 2700 - (38 * your stealth spec)
                      */
 
-                    int enemyStealthLevel = Math.Min(50, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth));
-                    int levelDiff = Math.Max(0, Level - enemyStealthLevel);
+                    int levelDiff = Math.Max(0, Level - enemyPlayer.GetModifiedSpecLevel(Specs.Stealth));
                     int range;
 
                     // Detect Hidden works only if the enemy doesn't have it or camouflage or vanish.
@@ -10958,7 +10957,8 @@ namespace DOL.GS
                         !enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage))
                     {
                         // https://forums.freddyshouse.com/threads/scouts-and-stealth.139740/
-                        range = Math.Max(range, 2700 - 36 * enemyStealthLevel);
+                        // Scaled by level difference so it behaves consistently at all levels (equivalent to 2700 - 36 * enemyStealthLevel at level 50).
+                        range = Math.Max(range, levelDiff * 36 + 900);
                     }
 
                     // Mastery of Stealth
