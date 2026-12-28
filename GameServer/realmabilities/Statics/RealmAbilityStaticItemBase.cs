@@ -46,7 +46,7 @@ namespace DOL.GS.RealmAbilities.Statics
                 return false;
 
             _timer?.Stop();
-            GameEventMgr.RemoveHandler(GameObjectEvent.RemoveFromWorld, PlayerLeftWorld);
+            GameEventMgr.RemoveHandler(_caster, GameObjectEvent.RemoveFromWorld, PlayerLeftWorld);
             return true;
         }
 
