@@ -24,7 +24,7 @@ namespace DOL.GS.PropertyCalc
 
             int abilityBonus = livingToCheck.AbilityBonus[property]; // Mastery of Arms, Mastery of Archery, Mastery of the Art (OF).
             int itemBonus = Math.Min(10, livingToCheck.ItemBonus[property]); // ToA item bonus, capped at 10%.
-            int buffBonus = living.BaseBuffBonusCategory[property] + living.SpecBuffBonusCategory[property] - Math.Abs(livingToCheck.DebuffCategory[property]);
+            int buffBonus = living.BaseBuffBonusCategory[property] + living.SpecBuffBonusCategory[property] - Math.Abs(living.DebuffCategory[property]);
 
             // Three layers of bonuses; multiplicative.
             double result = buffBonus;
