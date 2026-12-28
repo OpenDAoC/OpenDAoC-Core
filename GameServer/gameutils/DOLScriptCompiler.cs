@@ -66,30 +66,34 @@ namespace DOL.GS
 
         public Assembly CompileFromSource(string code)
         {
-            var outputFile = new FileInfo("code_" + Guid.NewGuid() + ".dll");
+            var assemblyName = "code_" + Guid.NewGuid() + ".dll";
             var syntaxTrees = new List<SyntaxTree>() { CSharpSyntaxTree.ParseText(code) };
 
-            Compile(outputFile, syntaxTrees);
+            compiler = CreateCompilation(assemblyName, syntaxTrees);
+            using var stream = new MemoryStream();
+            lastEmitResult = compiler.Emit(stream);
             if (HasErrors) return null;
-            var assembly = Assembly.Load(File.ReadAllBytes(outputFile.FullName));
-            File.Delete(outputFile.FullName);
-            return assembly;
+
+            return Assembly.Load(stream.ToArray());
         }
 
-        private void Compile(FileInfo outputFile, IEnumerable<SyntaxTree> syntaxTrees)
+        private Compilation CreateCompilation(string assemblyName, IEnumerable<SyntaxTree> syntaxTrees)
         {
             var compilerParameters = new CSharpCompilationOptions(
                     outputKind: OutputKind.DynamicallyLinkedLibrary,
                     warningLevel: 2);
-            compiler = CSharpCompilation.Create(
-                outputFile.Name,
+            return CSharpCompilation.Create(
+                assemblyName,
                 options: compilerParameters,
                 references: referencedAssemblies,
                 syntaxTrees: syntaxTrees);
-            var emitResult = compiler.Emit(outputFile.FullName);
-            GC.Collect();
+        }
 
-            lastEmitResult = emitResult;
+        private void Compile(FileInfo outputFile, IEnumerable<SyntaxTree> syntaxTrees)
+        {
+            compiler = CreateCompilation(outputFile.Name, syntaxTrees);
+            lastEmitResult = compiler.Emit(outputFile.FullName);
+            GC.Collect();
         }
 
         public IEnumerable<string> GetDetailedErrorMessages()
