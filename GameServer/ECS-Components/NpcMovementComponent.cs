@@ -255,6 +255,12 @@ namespace DOL.GS
             PathTo(destination, Owner.MaxSpeed);
         }
 
+        // Makes the path restart from its first point, without forgetting which path it is.
+        public void ResetPath()
+        {
+            _path = Path.WithPathId(Path.None, _path.Id);
+        }
+
         public void StopMovingOnPath()
         {
             if (!IsFlagSet(MovementState.OnPath))
