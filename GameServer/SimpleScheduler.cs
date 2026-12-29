@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
+using DOL.Timing;
 
 namespace DOL.GS.Scheduler
 {
@@ -23,7 +23,7 @@ namespace DOL.GS.Scheduler
 		/// <summary>
 		/// Retrieve Current Timestamp used by Scheduler
 		/// </summary>
-		public static long Ticks { get { return Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000); } }
+		public static long Ticks => MonotonicTime.NowMs;
 		
 		/// <summary>
 		/// Internal Timer Object
