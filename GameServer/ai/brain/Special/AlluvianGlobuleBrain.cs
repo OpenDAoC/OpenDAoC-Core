@@ -1,6 +1,5 @@
 ﻿using DOL.GS;
 using DOL.GS.PacketHandler;
-using DOL.GS.Scheduler;
 
 namespace DOL.AI.Brain
 {
@@ -49,7 +48,7 @@ namespace DOL.AI.Brain
 			var currentStorm = GameServer.Instance.WorldManager.WeatherManager[Body.CurrentRegionID];
 			if (currentStorm != null)
 			{
-				var weatherCurrentPosition = currentStorm.CurrentPosition(SimpleScheduler.Ticks);
+				var weatherCurrentPosition = currentStorm.CurrentPosition(GameLoop.GameLoopTime);
 				if (Body.X > (weatherCurrentPosition - currentStorm.Width) && Body.X < weatherCurrentPosition)
 				{
 					if (Util.Random(4) == 0)

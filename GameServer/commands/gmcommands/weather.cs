@@ -97,7 +97,7 @@ namespace DOL.GS.Commands
 				if (weather.StartTime == 0)
 					DisplayMessage(client, "Weather (info): Weather is stopped for current Region...");
 				else
-					DisplayMessage(client, "Weather (info): Current Position - {0} - {1}", weather.CurrentPosition(Scheduler.SimpleScheduler.Ticks), weather);
+					DisplayMessage(client, $"Weather (info): Current Position - {weather.CurrentPosition(GameLoop.GameLoopTime)} - {weather}");
 			}
 		}
 	}

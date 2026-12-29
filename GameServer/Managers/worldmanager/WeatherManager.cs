@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Threading;
 using DOL.Events;
 using DOL.GS.PacketHandler;
-using DOL.GS.Scheduler;
 
 namespace DOL.GS
 {
@@ -24,11 +23,6 @@ namespace DOL.GS
 		/// </summary>
 		private readonly Lock _lock = new();
 
-		/// <summary>
-		/// Server Scheduler Reference
-		/// </summary>
-		private SimpleScheduler Scheduler { get; set; }
-		
 		/// <summary>
 		/// Default Weather Check Timer Interval
 		/// </summary>
@@ -52,7 +46,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Dictionary of Region's Tasks.
 		/// </summary>
-		private Dictionary<ushort, ScheduledTask> RegionsTasks { get; set; }
+		private Dictionary<ushort, ECSGameTimer> RegionsTasks { get; set; }
 		
 		/// <summary>
 		/// Retrieve Region Weather from Region ID
@@ -72,11 +66,10 @@ namespace DOL.GS
 		/// <summary>
 		/// Create a new Instance of <see cref="WeatherManager"/>
 		/// </summary>
-		public WeatherManager(SimpleScheduler Scheduler)
+		public WeatherManager()
 		{
-			this.Scheduler = Scheduler;
 			RegionsWeather = new Dictionary<ushort, RegionWeather>();
-			RegionsTasks = new Dictionary<ushort, ScheduledTask>();
+			RegionsTasks = new Dictionary<ushort, ECSGameTimer>();
 
 			GameEventMgr.AddHandler(RegionEvent.RegionStart, OnRegionStart);
 			GameEventMgr.AddHandler(RegionEvent.RegionStop, OnRegionStop);
@@ -90,7 +83,7 @@ namespace DOL.GS
 		/// <returns>True if weather was changed</returns>
 		public bool StartWeather(ushort regionId)
 		{
-			return ChangeWeather(regionId, weather => weather.CreateWeather(SimpleScheduler.Ticks));
+			return ChangeWeather(regionId, weather => weather.CreateWeather(GameLoop.GameLoopTime));
 		}
 		
 		/// <summary>
@@ -105,7 +98,7 @@ namespace DOL.GS
 		/// <returns>True if weather was changed</returns>
 		public bool StartWeather(ushort regionId, uint position, uint width, ushort speed, ushort diffusion, ushort intensity)
 		{
-			return ChangeWeather(regionId, weather => weather.CreateWeather(position, width, speed, intensity, diffusion, SimpleScheduler.Ticks));
+			return ChangeWeather(regionId, weather => weather.CreateWeather(position, width, speed, intensity, diffusion, GameLoop.GameLoopTime));
 		}
 		
 		/// <summary>
@@ -115,7 +108,7 @@ namespace DOL.GS
 		/// <returns>True if weather was restarted</returns>
 		public bool RestartWeather(ushort regionId)
 		{
-			return ChangeWeather(regionId, weather => weather.CreateWeather(weather.Position, weather.Width, weather.Speed, weather.Intensity, weather.FogDiffusion, SimpleScheduler.Ticks));
+			return ChangeWeather(regionId, weather => weather.CreateWeather(weather.Position, weather.Width, weather.Speed, weather.Intensity, weather.FogDiffusion, GameLoop.GameLoopTime));
 		}
 		
 		/// <summary>
@@ -136,26 +129,27 @@ namespace DOL.GS
 		/// <returns>true if Weather changed</returns>
 		public bool ChangeWeather(ushort regionId, Action<RegionWeather> change)
 		{
-			ScheduledTask task;
+			ECSGameTimer task;
 			lock (_lock)
 			{
-				if (RegionsTasks.TryGetValue(regionId, out task))
-					RegionsTasks.Remove(regionId);
+				RegionsTasks.TryGetValue(regionId, out task);
 			}
-			
-			// Stopping Timer is locking on Task Thread
-			if (task != null)
-				task.Stop();
-			
+
+			task?.Stop();
+
 			lock (_lock)
 			{
-				RegionWeather weather;
-				if (!RegionsWeather.TryGetValue(regionId, out weather))
+				if (!RegionsWeather.TryGetValue(regionId, out RegionWeather weather))
 					return false;
-				
-				if (RegionsTasks.ContainsKey(regionId))
+
+				if (task == null)
+				{
+					if (RegionsTasks.ContainsKey(regionId))
+						return false;
+				}
+				else if (!RegionsTasks.TryGetValue(regionId, out ECSGameTimer scheduledTask) || scheduledTask != task)
 					return false;
-				
+
 				try
 				{
 					change(weather);
@@ -165,21 +159,22 @@ namespace DOL.GS
 					if (log.IsErrorEnabled)
 						log.Error("Exception While Changing Weather: ", ex);
 				}
-				
-				// scope copy for thread safety
-				var region = regionId;
-				
+
+				int interval;
 				if (weather.StartTime != 0)
 				{
 					StartWeather(weather);
-					RegionsTasks.Add(region, Scheduler.Start(() => OnWeatherTick(region), weather.Duration));
+					interval = weather.Duration;
 				}
 				else
-				{
-					RegionsTasks.Add(region, Scheduler.Start(() => OnWeatherTick(region), DefaultTimerInterval));
-				}
+					interval = DefaultTimerInterval;
+
+				if (task == null)
+					RegionsTasks.Add(regionId, new(null, _ => OnWeatherTick(regionId), interval));
+				else
+					task.Start(interval);
 			}
-			
+
 			return true;
 		}
 		
@@ -190,7 +185,7 @@ namespace DOL.GS
 		/// <param name="weather">Weather to Stop</param>
 		private void StopWeather(RegionWeather weather)
 		{
-			var weatherCurrentPosition = weather.CurrentPosition(SimpleScheduler.Ticks);
+			var weatherCurrentPosition = weather.CurrentPosition(GameLoop.GameLoopTime);
 			// if (EventLogWeather && log.IsInfoEnabled)
 			// log.InfoFormat("Weather Stopped in Region {0} (ID {1}) CurrentPosition : {2}\n{3}", weather.Region.Description, weather.Region.ID, weatherCurrentPosition, weather);
 
@@ -243,7 +238,7 @@ namespace DOL.GS
 			if (weather.StartTime == 0)
 				player.Out.SendWeather(0, 0, 0, 0, 0);
 			else
-				player.Out.SendWeather(weather.CurrentPosition(SimpleScheduler.Ticks), weather.Width, weather.Speed, weather.FogDiffusion, weather.Intensity);
+				player.Out.SendWeather(weather.CurrentPosition(GameLoop.GameLoopTime), weather.Width, weather.Speed, weather.FogDiffusion, weather.Intensity);
 		}
 		#endregion
 		
@@ -271,7 +266,7 @@ namespace DOL.GS
 					return DefaultTimerInterval;
 				}
 				
-				weather.CreateWeather(SimpleScheduler.Ticks);
+				weather.CreateWeather(GameLoop.GameLoopTime);
 				StartWeather(weather);
 				
 				return weather.Duration;
@@ -337,10 +332,10 @@ namespace DOL.GS
 						// scope copy for thread safety
 						var regionId = region.ID;
 
-						if (region.Zones.Any())
-                        {
+						if (region.Zones.Count > 0)
+						{
 							RegionsWeather.Add(regionId, new RegionWeather(region));
-							RegionsTasks.Add(regionId, Scheduler.Start(() => OnWeatherTick(regionId), 1));
+							RegionsTasks.Add(regionId, new(null, _ => OnWeatherTick(regionId), 1));
 						}
 						
 						
@@ -366,16 +361,14 @@ namespace DOL.GS
 		/// <param name="region"></param>
 		public void UnRegisterRegion(Region region)
 		{
-			ScheduledTask task;
+			ECSGameTimer task;
 			lock (_lock)
 			{
 				if (RegionsTasks.TryGetValue(region.ID, out task))
 					RegionsTasks.Remove(region.ID);
 			}
 			
-			// Stopping Timer is locking on Task Thread
-			if (task != null)
-				task.Stop();
+			task?.Stop();
 			
 			lock (_lock)
 			{

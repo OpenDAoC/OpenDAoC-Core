@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
-using DOL.GS.Scheduler;
 
 namespace DOL.GS.Scripts
 {
@@ -58,7 +57,8 @@ namespace DOL.GS.Scripts
         private static DbZone hibDBZone;
         private static DbZone hibDBZoneSI;
 
-        private static SimpleScheduler scheduler = new SimpleScheduler();
+        private static readonly ECSGameTimer _pveTimer = new(null);
+        private static readonly ECSGameTimer _rvrTimer = new(null);
 
         public static int PvETimer { get; set; }
         public static int RvRTimer { get; set; } 
@@ -78,12 +78,14 @@ namespace DOL.GS.Scripts
         {
             Initialize();
             GameEventMgr.AddHandler(GamePlayerEvent.GameEntered, new DOLEventHandler(PlayerEntered));
-            
         }
 
         [GameServerStoppedEvent]
         public static void OnServerStopped(DOLEvent e, object sender, EventArgs arguments)
         {
+            _pveTimer.Stop();
+            _rvrTimer.Stop();
+
             // Should be changed to keep data saved in DB for restart
             ClearPvEZones();
             ClearRvRZones();
@@ -101,8 +103,10 @@ namespace DOL.GS.Scripts
             BPBonusAmount = 25;
 
             GetZones();
-            UpdatePvEZones();
-            UpdateRvRZones();
+            RefreshPvEZones();
+            RefreshRvRZones();
+            SchedulePvETimer();
+            ScheduleRvRTimer();
         }
 
         /// <summary>
@@ -155,7 +159,23 @@ namespace DOL.GS.Scripts
             TellPlayer(sender as GamePlayer);
         }
 
-        internal static int UpdatePvEZones()
+        internal static void UpdatePvEZones()
+        {
+            _pveTimer.Start(0);
+        }
+
+        private static void SchedulePvETimer()
+        {
+            _pveTimer.Stop();
+            _pveTimer.Callback = static _ =>
+            {
+                RefreshPvEZones();
+                return PvETimer;
+            };
+            _pveTimer.Start(PvETimer);
+        }
+
+        private static void RefreshPvEZones()
         {
             _lastPvEChangeTick = GameLoop.GameLoopTime;
 
@@ -196,12 +216,25 @@ namespace DOL.GS.Scripts
 
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
                 TellPlayer(player);
-
-            scheduler.Start(UpdatePvEZones, PvETimer);
-            return 0;
         }
 
-        internal static int UpdateRvRZones()
+        internal static void UpdateRvRZones()
+        {
+            _rvrTimer.Start(0);
+        }
+
+        private static void ScheduleRvRTimer()
+        {
+            _rvrTimer.Stop();
+            _rvrTimer.Callback = static _ =>
+            {
+                RefreshRvRZones();
+                return RvRTimer;
+            };
+            _rvrTimer.Start(RvRTimer);
+        }
+
+        private static void RefreshRvRZones()
         {
 
             _lastRvRChangeTick = GameLoop.GameLoopTime;
@@ -259,9 +292,6 @@ namespace DOL.GS.Scripts
 
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
                 TellPlayer(player);
-
-            scheduler.Start(UpdateRvRZones, RvRTimer);
-            return 0;
         }
 
         /// <summary>

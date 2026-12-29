@@ -1,5 +1,4 @@
 ﻿using DOL.GS;
-using DOL.GS.Scheduler;
 
 namespace DOL.AI.Brain
 {
@@ -111,7 +110,7 @@ namespace DOL.AI.Brain
             {
                 return false;
             }
-            var weatherCurrentPosition = regionWeather.CurrentPosition(SimpleScheduler.Ticks);
+            var weatherCurrentPosition = regionWeather.CurrentPosition(GameLoop.GameLoopTime);
             if (Body.X > (weatherCurrentPosition - regionWeather.Width) && Body.X < weatherCurrentPosition)
             {
                 return true;
