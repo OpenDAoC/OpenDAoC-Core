@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Collections.Generic;
+using System.Numerics;
 using System.Reflection;
 using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
@@ -144,7 +145,12 @@ namespace DOL.GS
 
         public void BroadcastPosition()
         {
-            PlayerPositionUpdateHandler.BroadcastPosition(Owner.Client);
+            BroadcastPosition(Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE));
+        }
+
+        public void BroadcastPosition(List<GamePlayer> players)
+        {
+            PlayerPositionUpdateHandler.BroadcastPosition(Owner.Client, players);
         }
 
         public void BroadcastHeading()

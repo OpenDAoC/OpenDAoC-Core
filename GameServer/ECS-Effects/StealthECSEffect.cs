@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -18,10 +19,7 @@ namespace DOL.GS
         public override void OnStartEffect()
         {
             OwnerPlayer.StartStealthUncoverAction();
-
-            if (OwnerPlayer.ObjectState is GameObject.eObjectState.Active)
-                OwnerPlayer.Out.SendMessage(LanguageMgr.GetTranslation(OwnerPlayer.Client.Account.Language, "GamePlayer.Stealth.NowHidden"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
+            OwnerPlayer.Out.SendMessage(LanguageMgr.GetTranslation(OwnerPlayer.Client.Account.Language, "GamePlayer.Stealth.NowHidden"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             OwnerPlayer.Out.SendPlayerModelTypeChange(OwnerPlayer, 3);
 
             foreach (ECSGameEffect speedBuff in OwnerPlayer.effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff))
@@ -45,29 +43,29 @@ namespace DOL.GS
         public override void OnStopEffect()
         {
             OwnerPlayer.StopStealthUncoverAction();
-
-            if (OwnerPlayer.ObjectState == GameObject.eObjectState.Active)
-                OwnerPlayer.Out.SendMessage(LanguageMgr.GetTranslation(OwnerPlayer.Client.Account.Language, "GamePlayer.Stealth.NoLongerHidden"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
+            OwnerPlayer.Out.SendMessage(LanguageMgr.GetTranslation(OwnerPlayer.Client.Account.Language, "GamePlayer.Stealth.NoLongerHidden"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             OwnerPlayer.Out.SendPlayerModelTypeChange(OwnerPlayer, 2);
+            List<GamePlayer> playersAlreadyAware = GameLoop.GetListForTick<GamePlayer>();
 
             foreach (GamePlayer otherPlayer in OwnerPlayer.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 if (otherPlayer == OwnerPlayer)
                     continue;
 
-                otherPlayer.Out.SendPlayerCreate(OwnerPlayer);
-                otherPlayer.Out.SendLivingEquipmentUpdate(OwnerPlayer);
+                if (!otherPlayer.CanDetect(OwnerPlayer, true))
+                {
+                    otherPlayer.Out.SendPlayerCreate(OwnerPlayer);
+                    otherPlayer.Out.SendLivingEquipmentUpdate(OwnerPlayer);
+                }
+                else
+                    playersAlreadyAware.Add(otherPlayer);
             }
 
-            if (OwnerPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.MovementSpeedBuff))
-            {
-                var speedBuff = OwnerPlayer.effectListComponent.GetBestDisabledSpellEffect(eEffect.MovementSpeedBuff);
+            // Update the stealth flag for clients that already know this player without the side effects of SendPlayerCreate / SendLivingEquipmentUpdate.
+            if (playersAlreadyAware.Count > 0)
+                OwnerPlayer.movementComponent.BroadcastPosition(playersAlreadyAware);
 
-                if (speedBuff != null)
-                    speedBuff.Enable();
-            }
-
+            OwnerPlayer.effectListComponent.GetBestDisabledSpellEffect(eEffect.MovementSpeedBuff)?.Enable();
             EffectListService.GetEffectOnTarget(OwnerPlayer, eEffect.Vanish)?.End();
             EffectListService.GetEffectOnTarget(OwnerPlayer, eEffect.Camouflage)?.End();
             StealthStateChanged();

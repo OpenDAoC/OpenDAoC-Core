@@ -10907,9 +10907,14 @@ namespace DOL.GS
             }
         }
 
-        public virtual bool CanDetect(GameObject enemy)
+        public bool CanDetect(GameObject enemy)
         {
-            if (!enemy.IsStealthed || Client.Account.PrivLevel > 1)
+            return CanDetect(enemy, enemy.IsStealthed);
+        }
+
+        public virtual bool CanDetect(GameObject enemy, bool enemyIsStealthed)
+        {
+            if (!enemyIsStealthed || Client.Account.PrivLevel > 1)
                 return true;
 
             if (!IsAlive)
