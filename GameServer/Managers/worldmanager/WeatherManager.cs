@@ -191,7 +191,7 @@ namespace DOL.GS
 
 			weather.Clear();
 
-			foreach (var player in weather.Region.Objects.OfType<GamePlayer>())
+			foreach (var player in ClientService.Instance.GetPlayersOfRegion(weather.Region))
 			{
 				SendWeatherUpdate(weather, player);
 				
@@ -209,7 +209,7 @@ namespace DOL.GS
 			if (EventLogWeather && log.IsInfoEnabled)
 				log.InfoFormat("Weather Started in Region {0} (ID {1})\n{2}", weather.Region.Description, weather.Region.ID, weather);
 			
-			foreach (var player in weather.Region.Objects.OfType<GamePlayer>())
+			foreach (var player in ClientService.Instance.GetPlayersOfRegion(weather.Region))
 				SendWeatherUpdate(weather, player);
 		}
 		
@@ -232,7 +232,7 @@ namespace DOL.GS
 		/// <param name="player">Player Targeted</param>
 		private void SendWeatherUpdate(RegionWeather weather, GamePlayer player)
 		{
-			if (player == null || player.ObjectState != GameObject.eObjectState.Active)
+			if (player.ObjectState is not GameObject.eObjectState.Active)
 				return;
 			
 			if (weather.StartTime == 0)
