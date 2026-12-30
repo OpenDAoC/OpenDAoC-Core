@@ -18,9 +18,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             GameObject targeObject = region.GetObject(targetId);
 
-            if (targeObject == null || !player.IsWithinRadius(targeObject, WorldMgr.VISIBILITY_DISTANCE))
-                player.Out.SendObjectDelete(targetId);
-            else
+            if (player.IsWithinRadius(targeObject, WorldMgr.VISIBILITY_DISTANCE))
                 targeObject.Interact(player);
 
             return;
