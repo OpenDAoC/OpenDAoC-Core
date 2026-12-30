@@ -1175,11 +1175,12 @@ namespace DOL.GS
 					return 0;
 
 				blockChance = GetModified(eProperty.BlockChance) * 0.001;
-				blockChance *= shield.Quality * 0.01 * shield.ConditionPercent * 0.01;
 
 				// Increase block chance by 25% if the attack is ranged, which simulates a base of 30%.
 				if (ad.AttackType is eAttackType.Ranged)
 					blockChance += 0.25;
+
+				blockChance *= shield.Quality * 0.01 * shield.ConditionPercent * 0.01;
 			}
 			else
 				blockChance = GetModified(eProperty.BlockChance) * 0.001;
