@@ -74,7 +74,7 @@ namespace DOL.GS
                 {
                     BroadcastPosition();
                     _nextPositionBroadcast = GameLoop.GameLoopTime + BROADCAST_MINIMUM_INTERVAL;
-                    _needBroadcastPosition = false;
+                    _needBroadcastPosition = Owner.IsStealthed; // Force regular broadcast if stealthed.
                 }
                 else if (_needBroadcastHeading && GameServiceUtils.ShouldTick(_nextHeadingBroadcast))
                 {
