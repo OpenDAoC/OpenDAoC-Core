@@ -417,18 +417,23 @@ namespace DOL.GS
             if (livingTarget.CurrentRegionID != _owner.CurrentRegionID || livingTarget.ObjectState is not eObjectState.Active)
                 return eAttackResult.NoValidTarget;
 
-            bool isRangedAttack = ActiveWeaponSlot is eActiveWeaponSlot.Distance;
-
-            if (!isRangedAttack &&
-                _owner is GamePlayer &&
-                livingTarget is not GameKeepComponent &&
-                (!_owner.IsObjectInFront(livingTarget, 120) || !_owner.TargetInView))
+            if (ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
             {
-                return eAttackResult.TargetNotVisible;
-            }
+                if (_owner is GamePlayer playerOwner)
+                {
+                    if (livingTarget is not GameKeepComponent &&(!_owner.IsObjectInFront(livingTarget, 120) || !_owner.TargetInView))
+                        return eAttackResult.TargetNotVisible;
 
-            if (!isRangedAttack)
-            {
+                    // Prevent attacks against targets we shouldn't be able to see.
+                    // When a target leaves stealth detection range, the client may get the remove/delete
+                    // packet too late to drop it in time, letting the attack go through.
+                    // Players often report this as losing their target after opening on a stealthed player,
+                    // but the real bug is that the attack is allowed at all.
+                    // Melee only, since ranged attacks aren't instantaneous.
+                    if (!playerOwner.CanDetect(livingTarget))
+                        return eAttackResult.TargetNotVisible;
+                }
+
                 int attackRange = _owner.attackComponent.AttackRange;
 
                 if (_combatStyle != null)
