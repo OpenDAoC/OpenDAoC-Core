@@ -3509,12 +3509,8 @@ namespace DOL.GS.PacketHandler
 			if (living == null)
 				return;
 
-			if (living is GamePlayer)
-			{
-				SendObjectRemove(living);
-				SendPlayerCreate(living as GamePlayer);
-				SendLivingEquipmentUpdate(living as GamePlayer);
-			}
+			if (living is GamePlayer player)
+				ClientService.SyncPlayerVisibility(m_gameClient.Player, player, true);
 			else if (living is GameNPC)
 			{
 				SendNPCCreate(living as GameNPC);

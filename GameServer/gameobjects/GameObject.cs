@@ -638,7 +638,15 @@ namespace DOL.GS
 			ObjectState = eObjectState.Inactive;
 
 			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-				player.Out.SendObjectRemove(this);
+			{
+				if (this == player)
+					continue;
+
+				if (this is GamePlayer playerToRemove)
+					ClientService.RemovePlayerForPlayer(player, playerToRemove);
+				else
+					player.Out.SendObjectRemove(this);
+			}
 
 			if (CurrentZone != null)
 				SubZoneObject.InitiateSubZoneRelocation(null, null);

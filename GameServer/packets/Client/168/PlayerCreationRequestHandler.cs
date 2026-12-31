@@ -33,11 +33,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             GamePlayer player = client.Player;
 
-            if (!player.CanDetect(playerTarget) || !player.IsWithinRadius(playerTarget, WorldMgr.VISIBILITY_DISTANCE))
+            if (!player.IsWithinRadius(playerTarget, WorldMgr.VISIBILITY_DISTANCE))
                 return;
 
-            client.Out.SendPlayerCreate(playerTarget);
-            client.Out.SendLivingEquipmentUpdate(playerTarget);
+            ClientService.SyncPlayerVisibility(player, playerTarget, true);
         }
     }
 }

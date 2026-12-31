@@ -1909,14 +1909,7 @@ namespace DOL.GS
                     Out.SendUpdatePlayer();
 
                     foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    {
-                        if (player != this)
-                        {
-                            player.Out.SendObjectRemove(this);
-                            player.Out.SendPlayerCreate(this);
-                            player.Out.SendLivingEquipmentUpdate(this);
-                        }
-                    }
+                        ClientService.SyncPlayerVisibility(player, this, true);
                 }
             }
         }
@@ -1957,14 +1950,7 @@ namespace DOL.GS
                             Out.SendGroupWindowUpdate();
 
                         foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                        {
-                            if (player != this)
-                            {
-                                player.Out.SendObjectRemove(this);
-                                player.Out.SendPlayerCreate(this);
-                                player.Out.SendLivingEquipmentUpdate(this);
-                            }
-                        }
+                            ClientService.SyncPlayerVisibility(player, this, true);
                     }
                 }
             }
@@ -7713,16 +7699,9 @@ namespace DOL.GS
 
             RefreshCachedHealthPercentGroupWindow();
             movementComponent.ForceUpdatePosition();
+            Stealth((ePrivLevel) Client.Account.PrivLevel >= ePrivLevel.GM); // Automatically stealth GM/Admin players.
+            movementComponent.BroadcastPosition();
             m_invulnerabilityTick = 0;
-
-            foreach (GamePlayer playerInRadius in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
-                // Prevents players from seeing stealthed GMs during their loading time.
-                if (playerInRadius != this && playerInRadius.CanDetect(this))
-                    playerInRadius.Out.SendPlayerCreate(this);
-            }
-
-            BroadcastEquipmentUpdate();
             UpdateEncumbrance(true);
 
             // display message
@@ -7864,6 +7843,7 @@ namespace DOL.GS
             if (regionID != CurrentRegionID)
             {
                 CurrentRegionID = regionID;
+                PlayerObjectCache.Clear();
                 Out.SendRegionChanged();
                 return true;
             }
@@ -7941,14 +7921,7 @@ namespace DOL.GS
                     Out.SendUpdatePlayer();
 
                     foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    {
-                        if (player != this)
-                        {
-                            player.Out.SendObjectRemove(this);
-                            player.Out.SendPlayerCreate(this);
-                            player.Out.SendLivingEquipmentUpdate(this);
-                        }
-                    }
+                        ClientService.SyncPlayerVisibility(player, this, true);
                 }
             }
         }
@@ -13775,33 +13748,5 @@ namespace DOL.GS
             }
         }
         #endregion
-    }
-
-    public class PlayerObjectCache
-    {
-        public readonly Dictionary<GameNPC, ClientService.CachedNpcValues> NpcUpdateCache = new();
-        public readonly Dictionary<GameStaticItem, ClientService.CachedItemValues> ItemUpdateCache = new();
-        public readonly Dictionary<GameDoorBase, long> DoorUpdateCache = new();
-        public readonly Dictionary<House, long> HouseUpdateCache = new();
-        public readonly HashSet<GameNPC> NpcInRangeCache = new();
-        public readonly HashSet<GameStaticItem> ItemInRangeCache = new();
-        public readonly HashSet<GameDoorBase> DoorInRangeCache = new();
-        public readonly HashSet<House> HouseInRangeCache = new();
-        public readonly Lock NpcUpdateCacheLock = new();
-        public readonly Lock ItemUpdateCacheLock = new();
-        public readonly Lock DoorUpdateCacheLock = new();
-        public readonly Lock HouseUpdateCacheLock = new();
-
-        public void Clear()
-        {
-            NpcUpdateCache.Clear();
-            ItemUpdateCache.Clear();
-            DoorUpdateCache.Clear();
-            HouseUpdateCache.Clear();
-            NpcInRangeCache.Clear();
-            ItemInRangeCache.Clear();
-            DoorUpdateCache.Clear();
-            HouseUpdateCache.Clear();
-        }
     }
 }

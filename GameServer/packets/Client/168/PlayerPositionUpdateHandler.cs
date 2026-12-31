@@ -431,37 +431,29 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             foreach (GamePlayer otherPlayer in players)
             {
-                if (otherPlayer == player)
+                if (ClientService.SyncPlayerVisibility(otherPlayer, player) is not ClientService.VisibilitySyncResult.AlreadyVisible)
                     continue;
 
-                if ((player.InHouse || otherPlayer.InHouse) && otherPlayer.CurrentHouse != player.CurrentHouse)
-                    continue;
-
-                if (otherPlayer.CanDetect(player))
+                if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1127)
                 {
-                    if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1127)
-                    {
-                        outPak1127 ??= CreateOutPak1127(client, player, stateFlags, steedSeatPosition, heading, actionFlags, healthByte);
-                        otherPlayer.Out.SendUDP(outPak1127);
-                    }
-                    else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1124)
-                    {
-                        outPak1124 ??= CreateOutPak1124(client, player, stateFlags, steedSeatPosition, heading, actionFlags, healthByte);
-                        otherPlayer.Out.SendUDP(outPak1124);
-                    }
-                    else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1112)
-                    {
-                        outPak1112 ??= CreateOutPak1112(client, player, steedSeatPosition, heading, actionFlags, healthByte);
-                        otherPlayer.Out.SendUDP(outPak1112);
-                    }
-                    else
-                    {
-                        outPak190 ??= CreateOutPak190(client, player, steedSeatPosition, heading, actionFlags, healthByte);
-                        otherPlayer.Out.SendUDP(outPak190);
-                    }
+                    outPak1127 ??= CreateOutPak1127(client, player, stateFlags, steedSeatPosition, heading, actionFlags, healthByte);
+                    otherPlayer.Out.SendUDP(outPak1127);
+                }
+                else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1124)
+                {
+                    outPak1124 ??= CreateOutPak1124(client, player, stateFlags, steedSeatPosition, heading, actionFlags, healthByte);
+                    otherPlayer.Out.SendUDP(outPak1124);
+                }
+                else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1112)
+                {
+                    outPak1112 ??= CreateOutPak1112(client, player, steedSeatPosition, heading, actionFlags, healthByte);
+                    otherPlayer.Out.SendUDP(outPak1112);
                 }
                 else
-                    otherPlayer.Out.SendObjectDelete(player); // Remove the stealthed player from view.
+                {
+                    outPak190 ??= CreateOutPak190(client, player, steedSeatPosition, heading, actionFlags, healthByte);
+                    otherPlayer.Out.SendUDP(outPak190);
+                }
             }
         }
 
@@ -574,10 +566,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             foreach (GamePlayer otherPlayer in players)
             {
-                if (otherPlayer == player)
-                    continue;
-
-                if ((player.InHouse || otherPlayer.InHouse) && otherPlayer.CurrentHouse != player.CurrentHouse)
+                if (ClientService.SyncPlayerVisibility(otherPlayer, player) is not ClientService.VisibilitySyncResult.AlreadyVisible)
                     continue;
 
                 if (player.MinotaurRelic != null)
@@ -590,18 +579,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                     }
                 }
 
-                if (otherPlayer.CanDetect(player))
-                {
-                    //forward the position packet like normal!
-                    if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1124)
-                        otherPlayer.Out.SendUDP(outpak1124);
-                    else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1112)
-                        otherPlayer.Out.SendUDP(outpak1112);
-                    else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version190)
-                        otherPlayer.Out.SendUDP(outpak190);
-                }
-                else
-                    otherPlayer.Out.SendObjectDelete(player); //remove the stealthed player from view
+                //forward the position packet like normal!
+                if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1124)
+                    otherPlayer.Out.SendUDP(outpak1124);
+                else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1112)
+                    otherPlayer.Out.SendUDP(outpak1112);
+                else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version190)
+                    otherPlayer.Out.SendUDP(outpak190);
             }
         }
 

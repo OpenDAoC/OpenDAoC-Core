@@ -864,6 +864,73 @@ namespace DOL.GS
                 CreateObjectForPlayer(player, gameObject);
         }
 
+        public static VisibilitySyncResult SyncPlayerVisibility(GamePlayer player, GamePlayer other, bool forceRecreate = false)
+        {
+            if (!IsValidPlayerPair(player, other))
+                return VisibilitySyncResult.Invalid;
+
+            // Ultimately, this is exclusively relying on server-side logic, and false positives can happen.
+            // Worst case scenario, we're not sending a create packet, and the client will reply to updates with a creation request.
+            // This typically happens if the other player isn't moving but we're leaving and reentering visible range rapidly.
+            bool isKnown = player.PlayerObjectCache.IsPlayerKnown(other);
+
+            if (!CanCreatePlayerForPlayer(player, other))
+            {
+                if (isKnown)
+                {
+                    RemovePlayerForPlayerInternal(player, other);
+                    return VisibilitySyncResult.Removed;
+                }
+
+                return VisibilitySyncResult.NotVisible;
+            }
+
+            if (isKnown && !forceRecreate)
+            {
+                // Still refresh the sequence.
+                player.PlayerObjectCache.SetPlayerKnown(other);
+                return VisibilitySyncResult.AlreadyVisible;
+            }
+
+            CreatePlayerForPlayerInternal(player, other);
+            return VisibilitySyncResult.Created;
+        }
+
+        public static void RemovePlayerForPlayer(GamePlayer player, GamePlayer playerToDelete)
+        {
+            if (!IsValidPlayerPair(player, playerToDelete))
+                return;
+
+            RemovePlayerForPlayerInternal(player, playerToDelete);
+        }
+
+        private static void CreatePlayerForPlayerInternal(GamePlayer player, GamePlayer playerToCreate)
+        {
+            player.Out.SendPlayerCreate(playerToCreate);
+            player.Out.SendLivingEquipmentUpdate(playerToCreate);
+            player.PlayerObjectCache.SetPlayerKnown(playerToCreate);
+        }
+
+        private static void RemovePlayerForPlayerInternal(GamePlayer player, GamePlayer playerToDelete)
+        {
+            player.Out.SendObjectRemove(playerToDelete);
+            player.PlayerObjectCache.SetPlayerUnknown(playerToDelete);
+        }
+
+        private static bool IsValidPlayerPair(GamePlayer player, GamePlayer other)
+        {
+            return player != null && other != null && player != other;
+        }
+
+        private static bool CanCreatePlayerForPlayer(GamePlayer player, GamePlayer playerToCreate)
+        {
+            // Client state check ensures we don't send packets during log in before the cache is cleared by GameOpenRequestHandler.
+            // Distance check is assumed to have been performed already.
+            return player.Client.ClientState is GameClient.eClientState.Playing &&
+                player.CanDetect(playerToCreate) &&
+                playerToCreate.IsVisibleTo(player);
+        }
+
         private static void CheckPingTimeout(GameClient client)
         {
             if (GameServiceUtils.ShouldTick(client.PingTime + HARD_TIMEOUT))
@@ -1080,6 +1147,15 @@ namespace DOL.GS
                 LastUpdateTime = time;
                 HealthPercent = healthPercent;
             }
+        }
+
+        public enum VisibilitySyncResult
+        {
+            Invalid,        // Invalid arguments.
+            NotVisible,     // Cannot see and wasn't known.
+            AlreadyVisible, // Can see and already known.
+            Created,        // Can see and wasn't known.
+            Removed,        // Cannot see and was known.
         }
 
         public class CachedItemValues

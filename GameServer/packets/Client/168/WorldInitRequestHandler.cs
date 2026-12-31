@@ -142,10 +142,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                                                 //WARNING: This would change problems if a scripter changed the values for plvl
                                                 //GSMessages.SendDebugMode(client,client.Account.PrivLevel>1);
             player.UpdateEncumbrance(); // Update encumbrance on init.
-
-            // Automatically stealth GM/Admin players.
-            player.Stealth((ePrivLevel) player.Client.Account.PrivLevel >= ePrivLevel.GM);
-
             player.Out.SendSetControlledHorse(player);
 
             if (log.IsDebugEnabled)

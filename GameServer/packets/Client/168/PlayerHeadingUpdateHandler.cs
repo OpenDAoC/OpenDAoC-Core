@@ -45,7 +45,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             foreach (GamePlayer otherPlayer in client.Player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                if (otherPlayer == player || !otherPlayer.CanDetect(player))
+                if (ClientService.SyncPlayerVisibility(otherPlayer, player) is not ClientService.VisibilitySyncResult.AlreadyVisible)
                     continue;
 
                 if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1127)

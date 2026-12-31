@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
+using System.Threading;
 using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.Language;
@@ -21,12 +22,15 @@ namespace DOL.GS
         private long _nextHeadingBroadcast;
         private bool _needBroadcastHeading;
 
+        private uint _broadcastSequence;
+
         private PlayerMovementMonitor _playerMovementMonitor;
         private bool _validateMovementOnNextTick;
 
         private bool _isEncumberedMessageSent;
 
         public new GamePlayer Owner { get; }
+        public uint BroadcastSequence => Volatile.Read(ref _broadcastSequence);
         public int MaxSpeedPercent => MaxSpeed * 100 / GamePlayer.PLAYER_BASE_SPEED;
         public long LastPositionUpdatePacketReceivedTime { get; set; }
         public bool UseSafePosition { get; set; }
@@ -150,11 +154,13 @@ namespace DOL.GS
 
         public void BroadcastPosition(List<GamePlayer> players)
         {
+            Interlocked.Increment(ref _broadcastSequence);
             PlayerPositionUpdateHandler.BroadcastPosition(Owner.Client, players);
         }
 
         public void BroadcastHeading()
         {
+            Interlocked.Increment(ref _broadcastSequence);
             PlayerHeadingUpdateHandler.BroadcastHeading(Owner.Client);
         }
 
