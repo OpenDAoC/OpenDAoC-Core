@@ -10851,9 +10851,9 @@ namespace DOL.GS
                     if (distanceToPlayer > 125)
                         chanceMod = 1f - (distanceToPlayer - 125.0) / (detectRadius - 125.0);
 
-                    double chanceToUncover = 0.1 + (npc.Level - stealthLevel) * 0.01 * chanceMod;
+                    double chanceToUncover = (0.1 + (npcLevel - stealthLevel) * 0.01) * chanceMod;
 
-                    if (Util.Chance(chanceToUncover))
+                    if (chanceToUncover > 0 && Util.Chance(chanceToUncover))
                     {
                         if (canSeePlayer)
                             player.Out.SendLosCheckRequest(player, npc, this);
