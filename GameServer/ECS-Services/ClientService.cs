@@ -739,7 +739,7 @@ namespace DOL.GS
         {
             lock (player.PlayerObjectCache.ItemUpdateCacheLock)
             {
-                player.PlayerObjectCache.ItemUpdateCache[item] = new(GameLoop.GameLoopTime, false);
+                player.PlayerObjectCache.ItemUpdateCache[item] = GameLoop.GameLoopTime;
             }
         }
 
@@ -1029,7 +1029,7 @@ namespace DOL.GS
             // This means there's no way for us to know when the client actually needs a new packet.
 
             HashSet<GameStaticItem> inRangeSet = player.PlayerObjectCache.ItemInRangeCache;
-            Dictionary<GameStaticItem, CachedItemValues> itemUpdateCache = player.PlayerObjectCache.ItemUpdateCache;
+            Dictionary<GameStaticItem, long> itemUpdateCache = player.PlayerObjectCache.ItemUpdateCache;
 
             foreach (GameStaticItem item in player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE))
             {
@@ -1047,8 +1047,8 @@ namespace DOL.GS
 
             foreach (GameStaticItem itemInRange in inRangeSet)
             {
-                if (!itemUpdateCache.TryGetValue(itemInRange, out CachedItemValues cachedItemValues) ||
-                    GameServiceUtils.ShouldTick(cachedItemValues.LastUpdateTime + Properties.WORLD_OBJECT_UPDATE_INTERVAL))
+                if (!itemUpdateCache.TryGetValue(itemInRange, out long lastUpdate) ||
+                    GameServiceUtils.ShouldTick(lastUpdate + Properties.WORLD_OBJECT_UPDATE_INTERVAL))
                 {
                     // There'is no update packet for items.
                     CreateObjectForPlayerInternal(player, itemInRange);
@@ -1156,16 +1156,6 @@ namespace DOL.GS
             AlreadyVisible, // Can see and already known.
             Created,        // Can see and wasn't known.
             Removed,        // Cannot see and was known.
-        }
-
-        public class CachedItemValues
-        {
-            public long LastUpdateTime { get; set; }
-
-            public CachedItemValues(long lastUpdate, bool allowFurtherUpdate)
-            {
-                LastUpdateTime = lastUpdate;
-            }
         }
     }
 }

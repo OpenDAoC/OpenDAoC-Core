@@ -10,7 +10,7 @@ namespace DOL.GS
         private readonly ConcurrentDictionary<ushort, uint> _knownPlayers = new();
 
         public readonly Dictionary<GameNPC, ClientService.CachedNpcValues> NpcUpdateCache = new();
-        public readonly Dictionary<GameStaticItem, ClientService.CachedItemValues> ItemUpdateCache = new();
+        public readonly Dictionary<GameStaticItem, long> ItemUpdateCache = new();
         public readonly Dictionary<GameDoorBase, long> DoorUpdateCache = new();
         public readonly Dictionary<House, long> HouseUpdateCache = new();
         public readonly HashSet<GameNPC> NpcInRangeCache = new();
