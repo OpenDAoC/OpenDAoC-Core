@@ -702,6 +702,12 @@ namespace DOL.GS.ServerRules
             switch ((eObjectType)item.Object_Type)
             {
                 case eObjectType.GenericItem: return true;
+                // Siege engines are built and operated in the field, never equipped; no ability decides who can use them.
+                case eObjectType.SiegeBalista:
+                case eObjectType.SiegeCatapult:
+                case eObjectType.SiegeCauldron:
+                case eObjectType.SiegeRam:
+                case eObjectType.SiegeTrebuchet: return true;
                 case eObjectType.GenericArmor: return true;
                 case eObjectType.GenericWeapon: return true;
                 case eObjectType.Staff: abilityCheck = Abilities.Weapon_Staves; break;

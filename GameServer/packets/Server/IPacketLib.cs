@@ -440,6 +440,7 @@ namespace DOL.GS.PacketHandler
         HousingInsideMenu = 0x0B,
         HousingTicket = 0x0C,
         HousingGuildTicket = 0x0D,
+        Siegecraft = 0xFE, // Not a client type: shown like Normal, and sent back as is when buying.
     }
 
     /// <summary>
